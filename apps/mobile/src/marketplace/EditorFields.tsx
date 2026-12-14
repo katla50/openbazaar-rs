@@ -1,4 +1,5 @@
 import { cloneElement, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { t } from "../i18n";
 import { COUNTRIES, countryName, countryOf } from "../countries";
 import { sameChoice } from "../listingFields";
 
@@ -39,11 +40,11 @@ export function ChoiceOrOther({ label, value, options, onChange, maxLength, othe
       setOther(false);
       onChange(e.target.value);
     }}>
-      <option value="" disabled>Choose…</option>
+      <option value="" disabled>{t("editor.choose")}</option>
       {options.map(option => <option key={option} value={option}>{option}</option>)}
-      <option value={"\u0000other"}>Other…</option>
+      <option value={"\u0000other"}>{t("editor.other")}</option>
     </select>
-    {other && <input aria-label={`${label}, other`} value={value} maxLength={maxLength} placeholder={otherPlaceholder} autoFocus onChange={e => onChange(e.target.value)}/>}
+    {other && <input aria-label={t("editor.otherAria", { label })} value={value} maxLength={maxLength} placeholder={otherPlaceholder} autoFocus onChange={e => onChange(e.target.value)}/>}
   </div>;
 }
 
@@ -54,8 +55,8 @@ export function CountrySelect({ id, label, value, onChange, hint, error }: { id?
   const legacy = value.trim() && !country ? value : null;
   return <Field label={label} hint={hint} error={error}>
     <select id={id} value={country?.name ?? legacy ?? ""} aria-invalid={error ? true : undefined} onChange={e => onChange(e.target.value)}>
-      <option value="" disabled>Choose a country…</option>
-      {legacy && <option value={legacy}>{legacy} (saved earlier)</option>}
+      <option value="" disabled>{t("editor.chooseCountry")}</option>
+      {legacy && <option value={legacy}>{t("editor.savedEarlier", { name: legacy })}</option>}
       {COUNTRIES.map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
     </select>
   </Field>;
@@ -67,14 +68,14 @@ export function CountryPicker({ label, codes, onChange, max }: { label: string; 
   return <div className="ob-field ob-country-picker">
     <span>{label}</span>
     <div className="ob-chip-row" role="list" aria-label={label}>
-      {codes.length === 0 && <span className="ob-chip is-quiet" role="listitem">Worldwide</span>}
-      {codes.map(code => <span className="ob-chip" role="listitem" key={code}>{countryName(code)}<button type="button" aria-label={`Remove ${countryName(code)}`} onClick={() => onChange(codes.filter(c => c !== code))}>×</button></span>)}
+      {codes.length === 0 && <span className="ob-chip is-quiet" role="listitem">{t("editor.worldwide")}</span>}
+      {codes.map(code => <span className="ob-chip" role="listitem" key={code}>{countryName(code)}<button type="button" aria-label={t("editor.removeCountry", { name: countryName(code) })} onClick={() => onChange(codes.filter(c => c !== code))}>×</button></span>)}
     </div>
-    {codes.length < max && <select aria-label={`Add a country to ${label.toLowerCase()}`} aria-describedby={hint} value="" onChange={e => { if (e.target.value) onChange([...new Set([...codes, e.target.value])].sort()); }}>
-      <option value="">{codes.length ? "Add another country…" : "Limit to a country…"}</option>
+    {codes.length < max && <select aria-label={t("editor.addCountryTo", { label: label.toLowerCase() })} aria-describedby={hint} value="" onChange={e => { if (e.target.value) onChange([...new Set([...codes, e.target.value])].sort()); }}>
+      <option value="">{codes.length ? t("editor.addAnotherCountry") : t("editor.limitToCountry")}</option>
       {COUNTRIES.filter(c => !codes.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
     </select>}
-    <small className="ob-field-hint" id={hint}>{codes.length ? `Up to ${max} countries. Remove them all to ship worldwide.` : "Ships everywhere until you pick a country."}</small>
+    <small className="ob-field-hint" id={hint}>{codes.length ? t("editor.countryLimit", { count: max }) : t("editor.shipsEverywhere")}</small>
   </div>;
 }
 
