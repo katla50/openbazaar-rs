@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
 
 import {
   parseSalesSeen,
@@ -15,6 +15,10 @@ import {
   type SaleSight,
   type SalesSeen,
 } from "./salesBadge.ts";
+import { setLocale } from "./i18n/index.ts";
+
+// The badge wording is checked in English; the app itself starts in Norwegian.
+beforeEach(() => setLocale("en"));
 
 function sale(id: string, status: string, created = 50): SaleSight {
   return { id, created, status };
