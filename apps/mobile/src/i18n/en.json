@@ -1,0 +1,16 @@
+{
+  "listing.aboutSats": "About {{sats}} sats",
+  "listing.couponNote": "The seller applies the code. You see the discount in their price before you pay.",
+  "listing.couponOptional": "Coupon code (optional)",
+  "listing.daysRange": "{{min}}–{{max}} days",
+  "listing.free": "Free",
+  "listing.freeShipping": "free shipping",
+  "listing.freeShippingAvailable": "free shipping available",
+  "listing.localPickupIn": "Local pickup in {{place}}",
+  "listing.paidInSats": "paid in sats at the rate when you order",
+  "listing.pickupNote": "You arrange the time and place with the seller in private messages. Meeting in person shows each of you to the other.",
+  "listing.quoteNote": "Seller's price {{total}} {{shipping}}, paid in sats at the rate when you order.",
+  "listing.shipping": "Shipping",
+  "listing.shippingAdd": "+ {{amount}} shipping",
+  "listing.shippingFrom": "shipping from {{amount}}"
+}

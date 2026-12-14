@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import type { CartPackage } from "../cart";
 import { satsPerMinor, termsOf } from "../cart";
 import type { ListingHeader, RateTable } from "../catalog";
@@ -36,8 +37,8 @@ function shippingNote(listing: ListingHeader): string {
   const prices = services.length ? services.map(s => s.price) : [listing.price.shipping];
   const least = Math.min(...prices);
   const amount = formatMinor(least, listing.price.currency);
-  if (prices.some(p => p !== least)) return least ? `shipping from ${amount}` : "free shipping available";
-  return least ? `+ ${amount} shipping` : "free shipping";
+  if (prices.some(p => p !== least)) return least ? t("listing.shippingFrom", { amount }) : t("listing.freeShippingAvailable");
+  return least ? t("listing.shippingAdd", { amount }) : t("listing.freeShipping");
 }
 
 /// Price, options and quantity for a version 7 listing. The seller's fiat
@@ -50,7 +51,7 @@ export function ListingBuyTerms({ listing, buy, rates }: { listing: ListingHeade
   const sats = Math.round(unitToday(termsOf(listing), variant, today()) * satsPerMinor(listing, rates));
   return <>
     <PriceTag commerce={commerce} price={listing.price} unit={unit} today={today()}/>
-    <p className="ob-btc-price">{[sats > 0 && `About ${sats.toLocaleString("en-US")} sats`, shippingNote(listing), "paid in sats at the rate when you order"].filter(Boolean).join(" · ")}</p>
+    <p className="ob-btc-price">{[sats > 0 && t("listing.aboutSats", { sats: sats.toLocaleString("en-US") }), shippingNote(listing), t("listing.paidInSats")].filter(Boolean).join(" · ")}</p>
     <VariantPicker commerce={commerce} stock={listing.stock} selection={buy.selection} onSelect={buy.select} quantity={buy.quantity} onQuantity={buy.setQuantity} asOf={0}/>
   </>;
 }
@@ -66,18 +67,18 @@ export function PackageTerms({ pkg, coupon, onService, onCoupon }: { pkg: CartPa
   const currency = pkg.quote?.currency ?? pkg.items[0].listing.price?.currency ?? "USD";
   const pickup = pkg.items.find(i => i.listing.commerce?.shipping.pickup)?.listing.commerce?.shipping.pickup ?? null;
   return <div className="ob-package-terms">
-    {pkg.physical && (pkg.services.length > 0 || pickup) && <label className="ob-field">Shipping
+    {pkg.physical && (pkg.services.length > 0 || pickup) && <label className="ob-field">{t("listing.shipping")}
       <select value={pkg.service} onChange={e => onService(Number(e.target.value))}>
-        {pkg.services.map((s, i) => <option key={s.name} value={i}>{s.name} · {s.daysMin}–{s.daysMax} days · {s.price ? formatMinor(s.price, currency) : "Free"}</option>)}
-        {pickup && <option value={-1}>Local pickup in {pickup}</option>}
+        {pkg.services.map((s, i) => <option key={s.name} value={i}>{s.name} · {t("listing.daysRange", { min: s.daysMin, max: s.daysMax })} · {s.price ? formatMinor(s.price, currency) : t("listing.free")}</option>)}
+        {pickup && <option value={-1}>{t("listing.localPickupIn", { place: pickup })}</option>}
       </select>
     </label>}
-    {pkg.service === -1 && <p className="ob-pickup-note">You arrange the time and place with the seller in private messages. Meeting in person shows each of you to the other.</p>}
-    <label className="ob-field">Coupon code (optional)
+    {pkg.service === -1 && <p className="ob-pickup-note">{t("listing.pickupNote")}</p>}
+    <label className="ob-field">{t("listing.couponOptional")}
       <input value={coupon} maxLength={24} autoCapitalize="characters" onChange={e => onCoupon(e.target.value.toUpperCase())} placeholder="FALL-10"/>
     </label>
-    {coupon && <p className="ob-shipping-note">The seller applies the code. You see the discount in their price before you pay.</p>}
-    {pkg.quote && <p className="ob-shipping-note">Seller's price {formatMinor(pkg.quote.total, currency)} {pkg.service === -1 ? "for local pickup" : `including ${pkg.quote.shipping ? formatMinor(pkg.quote.shipping, currency) : "free"} shipping`}, paid in sats at the rate when you order.</p>}
+    {coupon && <p className="ob-shipping-note">{t("listing.couponNote")}</p>}
+    {pkg.quote && <p className="ob-shipping-note">{t("listing.quoteNote", { total: formatMinor(pkg.quote.total, pkg.quote.currency), shipping: pkg.quote.shipping ? formatMinor(pkg.quote.shipping, pkg.quote.currency) : t("listing.free") })}</p>}
     {pkg.problem && <p className="ob-form-error">{pkg.problem}</p>}
   </div>;
 }

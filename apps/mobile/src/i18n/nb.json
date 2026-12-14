@@ -1,0 +1,16 @@
+{
+  "listing.aboutSats": "Omtrent {{sats}} sats",
+  "listing.couponNote": "Selgeren bruker koden. Du ser rabatten i prisen før du betaler.",
+  "listing.couponOptional": "Rabattkode (valgfri)",
+  "listing.daysRange": "{{min}}–{{max}} dager",
+  "listing.free": "Gratis",
+  "listing.freeShipping": "fri frakt",
+  "listing.freeShippingAvailable": "fri frakt tilgjengelig",
+  "listing.localPickupIn": "Henting i {{place}}",
+  "listing.paidInSats": "betalt i sats etter kursen når du legger ordren",
+  "listing.pickupNote": "Du avtaler tid og sted med selgeren i private meldinger. Å møtes ansikt til ansikt viser hver av dere hverandre.",
+  "listing.quoteNote": "Selgers pris {{total}} {{shipping}}, betalt i sats etter kursen når du legger ordren.",
+  "listing.shipping": "Frakt",
+  "listing.shippingAdd": "+ {{amount}} i frakt",
+  "listing.shippingFrom": "frakt fra {{amount}}"
+}
