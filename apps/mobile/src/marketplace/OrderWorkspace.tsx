@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { t } from "../i18n";
 import type { CurrencyCode, RateTable } from "../catalog";
 import { indexOrders, orderPage, orderTime, selectOrders, type OrderFilter, type OrderListRow, type OrderQuery, type OrderSort, type OrderRange } from "../orderList";
+import { orderStatusText } from "../orderStatus";
 import { Money } from "./Marketplace";
 import { SalesLedger } from "./SalesLedger";
 
@@ -15,9 +17,9 @@ export function OrderMessageBadge({ count = 0, unread = 0 }: { count?: number; u
   if (count <= 0 && unread <= 0) return null;
   const hasUnread = unread > 0;
   const label = hasUnread
-    ? (unread === 1 ? "New message" : `${unread} unread`)
-    : (count === 1 ? "1 message" : `${count} messages`);
-  const title = hasUnread && count > unread ? `${unread} unread of ${count} messages` : undefined;
+    ? (unread === 1 ? t("orders.msgNew") : t("orders.msgUnread", { count: unread }))
+    : (count === 1 ? t("orders.msgOne") : t("orders.msgCount", { count }));
+  const title = hasUnread && count > unread ? t("orders.msgUnreadOf", { unread, count }) : undefined;
   return (
     <span className={`ob-order-msg-badge${hasUnread ? " is-unread" : ""}`} title={title}>
       {hasUnread && <span className="ob-order-msg-dot" aria-hidden="true"/>}
@@ -39,10 +41,11 @@ export function OrderWorkspace({ rows, rates, currency, onSelect, seller = false
   const selected = useMemo(() => selectOrders(indexed, query), [indexed, query]);
   const visible = orderPage(selected.rows, page, size, focusId);
   if (savedStateRef) savedStateRef.current = { query, page: visible.page, size, focusId };
-  const noun = seller ? "sales" : "orders";
-  const countNoun = selected.rows.length === 1 ? (seller ? "sale" : "order") : noun;
+  const noun = seller ? t("orders.noun.sales") : t("orders.noun.orders");
+  const one = seller ? t("orders.noun.sale") : t("orders.noun.order");
+  const countNoun = selected.rows.length === 1 ? one : noun;
   const invalidDates = query.range === "custom" && query.from && query.to && query.from > query.to;
-  const filters: [OrderFilter, string][] = seller ? [["attention", "To fulfill"], ["awaiting", "Awaiting payment"], ["progress", "In progress"], ["closed", "Completed"], ["all", "All"]] : [["all", "All"], ["attention", "Needs attention"], ["progress", "In progress"], ["closed", "Closed"]];
+  const filters: [OrderFilter, string][] = seller ? [["attention", t("orders.filter.toFulfill")], ["awaiting", t("orders.filter.awaitingPayment")], ["progress", t("orders.filter.inProgress")], ["closed", t("orders.filter.closed")], ["all", t("orders.filter.all")]] : [["all", t("orders.filter.all")], ["attention", t("orders.filter.needsAttention")], ["progress", t("orders.filter.inProgress")], ["closed", t("orders.filter.closedBuyer")]];
   useLayoutEffect(() => {
     const group = queue.current;
     if (!seller || !group) return;
@@ -81,43 +84,43 @@ export function OrderWorkspace({ rows, rates, currency, onSelect, seller = false
     onSelect(id);
   }
   function pagination(bottom = false) {
-    return <nav className="ob-order-pagination" aria-label={`${seller ? "Sales" : "Orders"} pagination${bottom ? " bottom" : ""}`}>
-      <button aria-label="First page" disabled={visible.page === 0} onClick={() => changePage(0, bottom)}>«</button>
-      <button disabled={visible.page === 0} onClick={() => changePage(visible.page - 1, bottom)}>Previous</button>
-      <span>Page {visible.page + 1} of {visible.pages.toLocaleString()}</span>
-      <button disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.page + 1, bottom)}>Next</button>
-      <button aria-label="Last page" disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.pages - 1, bottom)}>»</button>
+    return <nav className="ob-order-pagination" aria-label={t(bottom ? "orders.paginationBottom" : "orders.pagination", { noun })}>
+      <button aria-label={t("common.firstPage")} disabled={visible.page === 0} onClick={() => changePage(0, bottom)}>«</button>
+      <button disabled={visible.page === 0} onClick={() => changePage(visible.page - 1, bottom)}>{t("common.previous")}</button>
+      <span>{t("common.pageOf", { page: visible.page + 1, pages: visible.pages.toLocaleString() })}</span>
+      <button disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.page + 1, bottom)}>{t("common.next")}</button>
+      <button aria-label={t("common.lastPage")} disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.pages - 1, bottom)}>»</button>
     </nav>;
   }
   return <>
     <div className={seller ? "ob-sales-toolbar" : undefined}>
     <div className="ob-order-controls" ref={top} tabIndex={-1}>
-      <div ref={queue} role="group" aria-label={seller ? "Filter sales" : "Filter orders"}>{filters.map(([key, label]) => <button key={key} aria-pressed={query.filter === key} onClick={() => changeQuery({ filter: key })}>{label}<span>{selected.counts[key].toLocaleString()}</span></button>)}</div>
-      <input type="search" aria-label={seller ? "Search sales" : "Search orders"} placeholder={seller ? "Search product or order ID" : "Search product, seller or order ID"} value={query.search} onChange={event => changeQuery({ search: event.target.value })}/>
+      <div ref={queue} role="group" aria-label={t("orders.filterGroup", { noun })}>{filters.map(([key, label]) => <button key={key} aria-pressed={query.filter === key} onClick={() => changeQuery({ filter: key })}>{label}<span>{selected.counts[key].toLocaleString()}</span></button>)}</div>
+      <input type="search" aria-label={seller ? t("orders.searchSales") : t("orders.searchOrders")} placeholder={seller ? t("orders.searchSalesPlaceholder") : t("orders.searchOrdersPlaceholder")} value={query.search} onChange={event => changeQuery({ search: event.target.value })}/>
     </div>
     </div>
     <div className="ob-order-refine">
-      <label>Sort by<select aria-label={`Sort ${noun}`} value={query.sort} onChange={event => changeQuery({ sort: event.target.value as OrderSort })}><option value="priority">Action needed, oldest first</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest total</option><option value="lowest">Lowest total</option></select></label>
-      <label>Order date<select aria-label="Order date" value={query.range} onChange={event => changeQuery({ range: event.target.value as OrderRange })}><option value="all">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option></select></label>
-      <label>Per page<select aria-label="Orders per page" value={size} onChange={event => { setSize(Number(event.target.value)); setPage(0); setFocusId(null); startOfList(); }}><option value={25}>25</option><option value={50}>50</option></select></label>
-      {query.range === "custom" && <><label>From<input type="date" aria-label="From date" value={query.from} onChange={event => changeQuery({ from: event.target.value })}/></label><label>Through<input type="date" aria-label="Through date" min={query.from || undefined} value={query.to} onChange={event => changeQuery({ to: event.target.value })}/></label></>}
-      {(query.search || query.range !== "all") && <button className="ob-text-link" onClick={() => changeQuery({ search: "", range: "all", from: "", to: "" })}>Reset search & dates</button>}
+      <label>{t("orders.sortBy")}<select aria-label={t("orders.sort", { noun })} value={query.sort} onChange={event => changeQuery({ sort: event.target.value as OrderSort })}><option value="priority">{t("orders.sortPriority")}</option><option value="newest">{t("orders.sortNewest")}</option><option value="oldest">{t("orders.sortOldest")}</option><option value="highest">{t("orders.sortHighest")}</option><option value="lowest">{t("orders.sortLowest")}</option></select></label>
+      <label>{t("orders.rangeLabel")}<select aria-label={t("orders.rangeLabel")} value={query.range} onChange={event => changeQuery({ range: event.target.value as OrderRange })}><option value="all">{t("orders.rangeAll")}</option><option value="7">{t("orders.rangeLast", { days: 7 })}</option><option value="30">{t("orders.rangeLast", { days: 30 })}</option><option value="90">{t("orders.rangeLast", { days: 90 })}</option><option value="custom">{t("orders.rangeCustom")}</option></select></label>
+      <label>{t("common.perPage")}<select aria-label={t("orders.perPage")} value={size} onChange={event => { setSize(Number(event.target.value)); setPage(0); setFocusId(null); startOfList(); }}><option value={25}>25</option><option value={50}>50</option></select></label>
+      {query.range === "custom" && <><label>{t("orders.rangeFrom")}<input type="date" aria-label={t("orders.rangeFromAria")} value={query.from} onChange={event => changeQuery({ from: event.target.value })}/></label><label>{t("orders.rangeThrough")}<input type="date" aria-label={t("orders.rangeThroughAria")} min={query.from || undefined} value={query.to} onChange={event => changeQuery({ to: event.target.value })}/></label></>}
+      {(query.search || query.range !== "all") && <button className="ob-text-link" onClick={() => changeQuery({ search: "", range: "all", from: "", to: "" })}>{t("orders.resetSearch")}</button>}
     </div>
-    {invalidDates && <p className="ob-form-error" role="alert">The end date must be on or after the start date.</p>}
+    {invalidDates && <p className="ob-form-error" role="alert">{t("orders.invalidDates")}</p>}
     <div className="ob-order-list-meta">
-      <p role="status" aria-live="polite">{selected.rows.length ? `${(visible.start + 1).toLocaleString()}–${Math.min(visible.start + size, selected.rows.length).toLocaleString()} of ${selected.rows.length.toLocaleString()} ${countNoun}` : `0 ${noun}`}</p>
+      <p role="status" aria-live="polite">{selected.rows.length ? t("orders.rangeOf", { from: (visible.start + 1).toLocaleString(), to: Math.min(visible.start + size, selected.rows.length).toLocaleString(), total: selected.rows.length.toLocaleString(), noun: countNoun }) : t("orders.zero", { noun })}</p>
       {selected.rows.length > size && pagination()}
     </div>
-    {!selected.rows.length && <div className="ob-order-no-results"><h2>{seller && query.filter === "attention" && !query.search && query.range === "all" ? "No orders to fulfill" : `No matching ${noun}`}</h2><p>{seller && query.filter === "attention" && !query.search && query.range === "all" ? "Paid orders appear here when they are ready for delivery." : "Try another search, date range or status filter."}</p><button className="ob-text-link" onClick={() => changeQuery({ filter: "all", search: "", range: "all", from: "", to: "" })}>Clear filters</button></div>}
+    {!selected.rows.length && <div className="ob-order-no-results"><h2>{seller && query.filter === "attention" && !query.search && query.range === "all" ? t("orders.noFulfillTitle") : t("orders.noResultsTitle", { noun })}</h2><p>{seller && query.filter === "attention" && !query.search && query.range === "all" ? t("orders.noFulfillText") : t("orders.noResultsHint")}</p><button className="ob-text-link" onClick={() => changeQuery({ filter: "all", search: "", range: "all", from: "", to: "" })}>{t("orders.clearFilters")}</button></div>}
     {seller ? <SalesLedger rows={visible.rows} rates={rates} currency={currency} onSelect={selectRow}/> : selected.rows.length > 0 ? <>
       <div className="ob-order-ledger">{visible.rows.map(row => <article className={`ob-order-row ${row.attention ? "needs-action" : ""}${row.unreadMessages ? " has-unread" : ""}`} key={row.id}>
-        <button type="button" className="ob-order-toggle" aria-label={`Order from ${row.subtitle}: ${row.title}`} onClick={() => selectRow(row.id)}>
+        <button type="button" className="ob-order-toggle" aria-label={t("orders.searchRow", { seller: row.subtitle, title: row.title })} onClick={() => selectRow(row.id)}>
           <span className="ob-order-name">
             <span className="ob-order-row-meta">{new Date(orderTime(row.created)).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · #{row.id.slice(0, 8)}{row.rail ? ` · ${row.rail}` : ""}</span>
             <strong>{row.title}</strong>
             <span className="ob-order-row-sub"><span>{row.subtitle}</span><OrderMessageBadge count={row.messageCount} unread={row.unreadMessages}/></span>
           </span>
-          <span className={`ob-order-status ${row.attention ? "is-actionable" : ""}`}>{row.status}</span>
+          <span className={`ob-order-status ${row.attention ? "is-actionable" : ""}`}>{orderStatusText(row.status)}</span>
           <Money sats={row.amount} rates={rates} currency={currency}/>
           <span className="ob-order-row-open" aria-hidden="true">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 3 5 5-5 5"/></svg>
