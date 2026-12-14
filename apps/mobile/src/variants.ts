@@ -5,6 +5,7 @@
 // last published; the seller's node has the final word when it reads the order.
 
 import type { Availability, Commerce, Variant } from "./commerce.ts";
+import { t } from "./i18n/index.ts";
 
 /// One entry per axis: the index of the chosen value, or null.
 export type Selection = (number | null)[];
@@ -80,13 +81,13 @@ export type StockNote = { tone: "ok" | "low" | "out" | "info"; text: string };
 /// How the listing page words stock. `asOf` is the day the listing was
 /// signed, or 0 when that is not known.
 export function stockNote(available: number, availability: Availability, asOf: number): StockNote {
-  if (availability.kind === "away") return { tone: "out", text: "The seller is away and not taking orders" };
-  if (availability.kind === "made-to-order" && available === Infinity) return { tone: "info", text: `Made to order · ships in ${availability.days} days` };
-  if (available <= 0) return { tone: "out", text: "Sold out" };
-  const when = asOf ? `as of ${dayLabel(asOf)}` : "as of the seller's last update";
-  if (availability.kind === "pre-order") return { tone: "info", text: `Pre-order · ships ${dayLabel(availability.shipsOn)} · ${available} left ${when}` };
-  if (available <= LOW_STOCK) return { tone: "low", text: `Only ${available} left ${when}` };
-  return { tone: "ok", text: `${available} in stock ${when}` };
+  if (availability.kind === "away") return { tone: "out", text: t("stock.away") };
+  if (availability.kind === "made-to-order" && available === Infinity) return { tone: "info", text: t("stock.madeToOrder", { days: availability.days }) };
+  if (available <= 0) return { tone: "out", text: t("stock.soldOut") };
+  const when = asOf ? t("stock.asOfDate", { date: dayLabel(asOf) }) : t("stock.asOfLastUpdate");
+  if (availability.kind === "pre-order") return { tone: "info", text: t("stock.preOrder", { date: dayLabel(availability.shipsOn), count: available, when }) };
+  if (available <= LOW_STOCK) return { tone: "low", text: t("stock.low", { count: available, when }) };
+  return { tone: "ok", text: t("stock.inStock", { count: available, when }) };
 }
 
 /// Most a buyer can put in one order of this variant.

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { t } from "../i18n";
 import { CONDITION_LABELS, type Commerce, type FiatPrice } from "../commerce";
 import { formatMinor, off } from "../pricing";
 import { nextQuantity } from "../quantity";
@@ -15,7 +16,7 @@ export function useListingStyles() {
   }, []);
 }
 
-const STATE_LABEL = { available: "", "sold-out": " (sold out)", unavailable: " (not offered with this choice)" } as const;
+const STATE_LABEL = { available: "", "sold-out": t("variant.soldOut"), unavailable: t("variant.notOffered") } as const;
 
 /// The current quantity, and buttons that change it. Hidden only when nothing can be bought.
 export function QuantityStepper({ quantity, max, onQuantity, note }: { quantity: number; max: number; onQuantity: (n: number) => void; note?: string }) {
@@ -24,11 +25,11 @@ export function QuantityStepper({ quantity, max, onQuantity, note }: { quantity:
   const cap = Math.min(max, 99);
   return (
     <div className="ob-buy-quantity">
-      <span>Quantity</span>
+      <span>{t("bag.quantity")}</span>
       <div className="ob-stepper">
-        <button type="button" aria-label="One fewer" disabled={quantity <= 1} onClick={() => onQuantity(nextQuantity(quantity, -1, cap))}>−</button>
-        <output aria-live="polite" aria-label="Quantity">{quantity}</output>
-        <button type="button" aria-label="One more" disabled={quantity >= cap} onClick={() => onQuantity(nextQuantity(quantity, 1, cap))}>+</button>
+        <button type="button" aria-label={t("variant.oneFewer")} disabled={quantity <= 1} onClick={() => onQuantity(nextQuantity(quantity, -1, cap))}>−</button>
+        <output aria-live="polite" aria-label={t("bag.quantity")}>{quantity}</output>
+        <button type="button" aria-label={t("variant.oneMore")} disabled={quantity >= cap} onClick={() => onQuantity(nextQuantity(quantity, 1, cap))}>+</button>
       </div>
       {note && <small>{note}</small>}
     </div>
@@ -45,8 +46,8 @@ export function PriceTag({ commerce, price, unit, today }: { commerce: Commerce 
   return (
     <div className="ob-price-tag">
       <strong>{formatMinor(shown, price.currency)}</strong>
-      {struck > 0 && <s aria-label={sale ? "Regular price" : "List price"}>{formatMinor(struck, price.currency)}</s>}
-      {sale && <span className="ob-sale-badge">{sale.offBps / 100}% off until {String(sale.endsOn).replace(/(\d{4})(\d{2})(\d{2})/, "$2/$3")}</span>}
+      {struck > 0 && <s aria-label={sale ? t("variant.regularPrice") : t("variant.listPrice")}>{formatMinor(struck, price.currency)}</s>}
+      {sale && <span className="ob-sale-badge">{t("variant.percentOffUntil", { percent: sale.offBps / 100, date: String(sale.endsOn).replace(/(\d{4})(\d{2})(\d{2})/, "$2/$3") })}</span>}
     </div>
   );
 }
@@ -89,10 +90,10 @@ export function VariantPicker({ commerce, stock = 0, selection, onSelect, quanti
           </div>
         </fieldset>
       ))}
-      {commerce.axes.length > 0 && !variant && <p className="ob-stock-note is-info">Choose {commerce.axes.filter((_, a) => selection[a] === null).map(x => x.name.toLowerCase()).join(" and ")}.</p>}
+      {commerce.axes.length > 0 && !variant && <p className="ob-stock-note is-info">{t("variant.choose", { axes: commerce.axes.filter((_, a) => selection[a] === null).map(x => x.name.toLowerCase()).join(t("variant.chooseAnd")) })}</p>}
       {note && <p className={`ob-stock-note is-${note.tone}`} role="status">{note.text}</p>}
-      {chosen && max > 0 && <QuantityStepper quantity={quantity} max={max} onQuantity={onQuantity} note={commerce.maxPerOrder > 0 ? `Up to ${commerce.maxPerOrder} per order` : undefined}/>}
-      {(tier || next) && <p className="ob-tier-note">{tier ? `${tier.offBps / 100}% off for buying ${tier.minQty} or more` : ""}{tier && next ? " · " : ""}{next ? `Buy ${next.minQty}, save ${next.offBps / 100}%` : ""}</p>}
+      {chosen && max > 0 && <QuantityStepper quantity={quantity} max={max} onQuantity={onQuantity} note={commerce.maxPerOrder > 0 ? t("variant.maxPerOrder", { count: commerce.maxPerOrder }) : undefined}/>}
+      {(tier || next) && <p className="ob-tier-note">{tier ? t("variant.tierOff", { percent: tier.offBps / 100, count: tier.minQty }) : ""}{tier && next ? " · " : ""}{next ? t("variant.buyAndSave", { count: next.minQty, percent: next.offBps / 100 }) : ""}</p>}
     </div>
   );
 }
@@ -106,25 +107,25 @@ export function ListingFacts({ commerce, currency }: { commerce: Commerce; curre
     <div className="ob-listing-facts">
       {(specifics.length > 0 || commerce.conditionNote) && (
         <dl className="ob-specifics">
-          <div><dt>Condition</dt><dd>{CONDITION_LABELS[commerce.condition]}{commerce.conditionNote && <small>{commerce.conditionNote}</small>}</dd></div>
+          <div><dt>{t("product.condition")}</dt><dd>{CONDITION_LABELS[commerce.condition]}{commerce.conditionNote && <small>{commerce.conditionNote}</small>}</dd></div>
           {specifics.map(([key, value]) => <div key={key}><dt>{key.replace(/-/g, " ")}</dt><dd>{value}</dd></div>)}
-          {commerce.lotSize > 1 && <div><dt>Lot</dt><dd>{commerce.lotSize} pieces per unit</dd></div>}
+          {commerce.lotSize > 1 && <div><dt>{t("product.lot")}</dt><dd>{t("product.piecesPerUnit", { count: commerce.lotSize })}</dd></div>}
         </dl>
       )}
       {shipping.services.length > 0 && (
         <div className="ob-services">
-          <h3>Shipping{shipping.handlingDays > 0 && <small> · ships within {shipping.handlingDays} {shipping.handlingDays === 1 ? "day" : "days"}</small>}</h3>
+          <h3>{t("listing.shipping")}{shipping.handlingDays > 0 && <small> · {t("product.shipsWithin", { count: shipping.handlingDays })}</small>}</h3>
           {shipping.services.map(s => (
             <div className="ob-service" key={s.name}>
-              <span><strong>{s.name}</strong><small>{s.daysMin}–{s.daysMax} days{s.regions.length ? ` · ${s.regions.join(", ")}` : " · worldwide"}</small></span>
-              <span>{s.price ? formatMinor(s.price, currency) : "Free"}{s.extraItem > 0 && <small>+{formatMinor(s.extraItem, currency)} each extra</small>}</span>
+              <span><strong>{s.name}</strong><small>{t("listing.daysRange", { min: s.daysMin, max: s.daysMax })}{s.regions.length ? ` · ${s.regions.join(", ")}` : ` · ${t("product.worldwide")}`}</small></span>
+              <span>{s.price ? formatMinor(s.price, currency) : t("listing.free")}{s.extraItem > 0 && <small>{t("product.eachExtra", { amount: formatMinor(s.extraItem, currency) })}</small>}</span>
             </div>
           ))}
-          {shipping.freeOver > 0 && <p className="ob-shipping-note">Free shipping on orders from this seller over {formatMinor(shipping.freeOver, currency)}.</p>}
+          {shipping.freeOver > 0 && <p className="ob-shipping-note">{t("product.freeShippingOver", { amount: formatMinor(shipping.freeOver, currency) })}</p>}
         </div>
       )}
-      {shipping.pickup && <p className="ob-pickup-note">Local pickup available in {shipping.pickup}. You arrange the time and place with the seller in private messages.</p>}
-      <p className="ob-returns-note">{returns.kind === "none" ? "No returns." : returns.kind === "days" ? `Returns within ${returns.days} days, ${returns.sellerPays ? "seller pays" : "buyer pays"} return shipping.` : "Returns follow the store's policy."}</p>
+      {shipping.pickup && <p className="ob-pickup-note">{t("product.pickupAvailable", { place: shipping.pickup })}</p>}
+      <p className="ob-returns-note">{returns.kind === "none" ? t("product.noReturns") : returns.kind === "days" ? t("product.returnsWithin", { count: returns.days, payer: returns.sellerPays ? t("product.sellerPays") : t("product.buyerPays") }) : t("product.returnsStorePolicy")}</p>
     </div>
   );
 }
