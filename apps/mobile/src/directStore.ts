@@ -17,13 +17,15 @@ const ONION = /^[a-z2-7]{56}\.onion$/;
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_LISTINGS = 500;
 
+import { t } from "./i18n/index.ts";
+
 export const STORE_KEY = "ob-browse-store";
 
-export const NOT_A_STORE = "That is not a store address. Paste http:// and a .onion name, or https:// and the seller's node.";
-export const UNREACHABLE = "This page could not reach that store. An onion address has to be opened in Tor Browser. An https address has to be the seller's own node.";
-export const UNSIGNED = "This store's record is not signed by its key.";
-export const HOSTILE = "This store's text is not shown.";
-export const PAYMENT_NOTE = "Your bag stays on this device. Paying needs a wallet on your own node. This page does not hold coins and does not pay the seller.";
+export const NOT_A_STORE = t("direct.notAStore");
+export const UNREACHABLE = t("direct.unreachable");
+export const UNSIGNED = t("direct.unsigned");
+export const HOSTILE = t("direct.hostile");
+export const PAYMENT_NOTE = t("direct.paymentNote");
 
 /** A browser read of a public route: no cookies, no pairing header, no redirect. */
 export const DIRECT_GET: RequestInit = {
@@ -294,7 +296,7 @@ export function catalogFromPublic(value: unknown): ShopCatalog {
   const body = value && typeof value === "object" ? (value as { store?: unknown; listings?: unknown; catalogIndex?: unknown }) : null;
   const listings = body && Array.isArray(body.listings) ? body.listings : null;
   const verified = body ? verifyStoreRecord(body.store) : null;
-  if (!body || !listings || !verified) throw new Error(body && listings ? UNSIGNED : "That store's answer could not be read.");
+  if (!body || !listings || !verified) throw new Error(body && listings ? UNSIGNED : t("direct.answerUnreadable"));
   if (!storeTextOk(verified)) throw new Error(HOSTILE);
   if (listings.length > MAX_LISTINGS) throw new Error("That store sent too many listings.");
   const shown: ListingHeader[] = [];

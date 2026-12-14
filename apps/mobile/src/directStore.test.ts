@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { DIRECT_GET, NOT_A_STORE, UNSIGNED, UNREACHABLE, catalogFromPublic, directBrowseBase, directImageUrl, fetchHostStore, fetchPublicCatalog, isPlainText, onionOrigin, setDirectBrowse, shownListing, shownStore, storeBase, storeChoice, storeFromLocation } from "./directStore.ts";
+import { t } from "./i18n/index.ts";
 import { verifyListingRecord, verifyStoreRecord } from "./records.ts";
 
 const onion = `${"a".repeat(56)}.onion`;
@@ -52,7 +53,7 @@ test("a public store keeps signed listings from that store and drops the rest", 
   assert.equal(dropped.rejected, 1);
   assert.throws(() => catalogFromPublic({ store: "00", listings: [] }), new Error(UNSIGNED));
   assert.throws(() => catalogFromPublic({ store: stores[0].record, listings: Array(501).fill("00") }), /too many listings/);
-  assert.throws(() => catalogFromPublic(null), /could not be read/);
+  assert.throws(() => catalogFromPublic(null), new Error(t("direct.answerUnreadable")));
 });
 
 test("hostile text is not shown, and a plain title is", () => {
