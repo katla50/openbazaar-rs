@@ -7,6 +7,7 @@
 // earlier version still find their variant after an edit.
 
 import type { Availability, Axis, Commerce, Returns, Sale, Service, Tier, Variant } from "./commerce.ts";
+import { t } from "./i18n/index.ts";
 import { fromMinor, toMinor } from "./pricing.ts";
 
 export const MAX_AXES = 3;
@@ -60,18 +61,18 @@ export function parseValues(text: string): string[] {
 
 /// What to fix before saving, or null.
 export function axesProblem(axes: Axis[], rows: VariantRow[]): string | null {
-  if (axes.length > MAX_AXES) return `A listing has at most ${MAX_AXES} options.`;
+  if (axes.length > MAX_AXES) return t("variants.problemTooManyAxes", { count: MAX_AXES });
   const names = new Set<string>();
   for (const axis of axes) {
-    if (!axis.name.trim()) return "Name each option, like Size or Color.";
-    if (names.has(axis.name.trim().toLowerCase())) return `"${axis.name}" is used twice.`;
+    if (!axis.name.trim()) return t("variants.problemName");
+    if (names.has(axis.name.trim().toLowerCase())) return t("variants.problemDuplicate", { name: axis.name });
     names.add(axis.name.trim().toLowerCase());
-    if (!axis.values.length) return `Give ${axis.name} at least one value.`;
-    if (axis.values.length > MAX_VALUES) return `${axis.name} has more than ${MAX_VALUES} values.`;
+    if (!axis.values.length) return t("variants.problemNoValues", { name: axis.name });
+    if (axis.values.length > MAX_VALUES) return t("variants.problemTooManyValues", { name: axis.name, count: MAX_VALUES });
   }
   const offered = rows.filter(r => r.offered);
-  if (axes.length && !offered.length) return "Offer at least one combination.";
-  if (offered.length > MAX_VARIANTS) return `A listing has at most ${MAX_VARIANTS} variants; switch some combinations off.`;
+  if (axes.length && !offered.length) return t("variants.problemNoCombination");
+  if (offered.length > MAX_VARIANTS) return t("variants.problemTooManyVariants", { count: MAX_VARIANTS });
   return null;
 }
 
