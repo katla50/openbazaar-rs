@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n'
 import { portalHost } from './portalHost'
 import { shopPairingMessage } from '../catalog'
 import { nodeTarget, servedByHomeNode } from '../homeNode/transport'
@@ -121,12 +122,8 @@ function BackupCheck({
   if (!written)
     return (
       <div className='ob-wallet-lock'>
-        <h2>Write down your backup phrase</h2>
-        <p>
-          These {phrase.length} words restore this wallet if you forget the
-          passphrase or lose this device. Anyone with them can spend your
-          bitcoin. They are shown here once.
-        </p>
+        <h2>{t('walletLock.backupPhraseTitle')}</h2>
+        <p>{t('walletLock.backupPhraseBody', { count: phrase.length })}</p>
         <ol className='ob-backup-phrase'>
           {phrase.map((word, i) => (
             <li key={i}>{word}</li>
@@ -139,7 +136,7 @@ function BackupCheck({
               positions.length ? setWritten(true) : onDone(null)
             }
           >
-            I wrote it down
+            {t('walletLock.wroteItDown')}
           </button>
         </div>
       </div>
@@ -151,14 +148,14 @@ function BackupCheck({
         e.preventDefault()
         void run(
           async () => onDone(await confirmBackup(words.map(w => w.trim()))),
-          'The words could not be checked.'
+          t('walletLock.wordsCheckFailed')
         )
       }}
     >
-      <h2>Confirm your backup</h2>
+      <h2>{t('walletLock.confirmBackup')}</h2>
       {positions.map((position, i) => (
         <label className='ob-field' key={position}>
-          <span>Word {position}</span>
+          <span>{t('walletLock.word', { number: position })}</span>
           <input
             autoComplete='off'
             autoCapitalize='none'
@@ -173,10 +170,10 @@ function BackupCheck({
       <FormError message={error} />
       <div className='ob-form-actions'>
         <button className='ob-secondary' type='button' onClick={() => setWritten(false)}>
-          Show the words again
+          {t('walletLock.showWordsAgain')}
         </button>
         <button className='ob-primary' disabled={busy}>
-          {busy ? 'Checking…' : 'Confirm backup'}
+          {busy ? t('walletLock.checking') : t('walletLock.confirmBackupAction')}
         </button>
       </div>
     </form>
@@ -201,25 +198,21 @@ export function SetupWallet({ status, onCreated }: { status: LockStatus; onCreat
           setPassphrase('')
           setRepeat('')
           onCreated(created)
-        }, 'The wallet passphrase could not be set.')
+        }, t('walletLock.setPassphraseFailed'))
       }}
     >
-      <h2>Protect this wallet</h2>
-      <p>
-        Choose a wallet passphrase. Your node asks for it to unlock the wallet
-        and again before every payment. Until it is set, this node will not
-        spend.
-      </p>
-      <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus autoComplete='new-password' />
-      <Passphrase label='Repeat passphrase' value={repeat} onChange={setRepeat} autoComplete='new-password' />
+      <h2>{t('walletLock.protectTitle')}</h2>
+      <p>{t('walletLock.protectBody')}</p>
+      <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus autoComplete='new-password' />
+      <Passphrase label={t('walletLock.repeatPassphrase')} value={repeat} onChange={setRepeat} autoComplete='new-password' />
       {passphrase && short && (
-        <p className='ob-page-intro'>Use at least {status.minPassphraseChars} characters.</p>
+        <p className='ob-page-intro'>{t('walletLock.minChars', { count: status.minPassphraseChars })}</p>
       )}
-      {repeat && passphrase !== repeat && <p className='ob-page-intro'>The passphrases do not match.</p>}
+      {repeat && passphrase !== repeat && <p className='ob-page-intro'>{t('walletLock.mismatch')}</p>}
       <FormError message={error} />
       <div className='ob-form-actions'>
         <button className='ob-primary' disabled={busy || short || passphrase !== repeat}>
-          {busy ? 'Setting passphrase…' : 'Set passphrase'}
+          {busy ? t('walletLock.settingPassphrase') : t('walletLock.setPassphrase')}
         </button>
       </div>
     </form>
@@ -246,14 +239,14 @@ export function UnlockForm({
           const next = await unlockWallet(passphrase)
           setPassphrase('')
           onStatus(next)
-        }, 'The wallet could not be unlocked.')
+        }, t('walletLock.unlockFailed'))
       }}
     >
-      <h2>Wallet locked</h2>
-      <p>{reason ?? 'Unlock the wallet to pay or sign. Balances and receive addresses work while it is locked.'}</p>
-      <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus />
+      <h2>{t('walletLock.lockedTitle')}</h2>
+      <p>{reason ?? t('walletLock.unlockDefaultReason')}</p>
+      <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus />
       {status.retryAfterSecs > 0 && (
-        <p className='ob-page-intro'>Too many wrong tries. Wait {status.retryAfterSecs} seconds.</p>
+        <p className='ob-page-intro'>{t('walletLock.retryWait', { seconds: status.retryAfterSecs })}</p>
       )}
       <FormError message={error} />
       <div className='ob-form-actions'>
@@ -262,13 +255,13 @@ export function UnlockForm({
             className='ob-secondary'
             type='button'
             disabled={busy}
-            onClick={() => void run(async () => onStatus(await unlockRemembered()), 'This device could not unlock the wallet.')}
+            onClick={() => void run(async () => onStatus(await unlockRemembered()), t('walletLock.deviceUnlockFailed'))}
           >
-            Unlock with this device
+            {t('walletLock.unlockWithDevice')}
           </button>
         )}
         <button className='ob-primary' disabled={busy || !passphrase}>
-          {busy ? 'Unlocking…' : 'Unlock wallet'}
+          {busy ? t('walletLock.unlocking') : t('walletLock.unlockWallet')}
         </button>
       </div>
     </form>
@@ -280,7 +273,7 @@ function BackupReminder({ onStatus }: { onStatus: (s: LockStatus) => void }) {
   const [shown, setShown] = useState<{ phrase: string[]; confirmWords: number[] } | null>(null)
   const { busy, error, run } = useSubmit()
   const [localOnly, setLocalOnly] = useState(false)
-  if (localOnly) return <div className='ob-wallet-lock'><h2>Backup recovery is local only</h2><p>Open this node on its own computer to view the backup phrase. Remote access cannot reveal a confirmed backup.</p></div>
+  if (localOnly) return <div className='ob-wallet-lock'><h2>{t('walletLock.backupLocalTitle')}</h2><p>{t('walletLock.backupLocalBody')}</p></div>
   if (shown)
     return (
       <BackupCheck
@@ -308,16 +301,16 @@ function BackupReminder({ onStatus }: { onStatus: (s: LockStatus) => void }) {
             }
             throw err
           } finally { setPassphrase('') }
-        }, 'The backup phrase could not be shown.')
+        }, t('walletLock.backupShowFailed'))
       }}
     >
-      <h2>Back up this wallet</h2>
-      <p>The backup phrase has not been confirmed. Enter your passphrase to see it again.</p>
-      <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} />
+      <h2>{t('walletLock.backupTitle')}</h2>
+      <p>{t('walletLock.backupBody')}</p>
+      <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} />
       <FormError message={error} />
       <div className='ob-form-actions'>
         <button className='ob-secondary' disabled={busy || !passphrase}>
-          Show backup phrase
+          {t('walletLock.showBackupPhrase')}
         </button>
       </div>
     </form>
@@ -344,31 +337,30 @@ function LockSettings({ status, onStatus }: { status: LockStatus; onStatus: (s: 
         void run(async () => {
           onStatus(await updateLockSettings({ passphrase, autoLockMinutes: minutes, ...(!remote ? { rememberDevice: remember } : {}) }))
           setPassphrase('')
-        }, 'The lock settings could not be saved.')
+        }, t('walletLock.lockSettingsFailed'))
       }}
     >
       <label className='ob-field'>
-        <span>Lock after inactivity</span>
+        <span>{t('walletLock.lockAfter')}</span>
         <select value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
           {choices.map(m => (
             <option key={m} value={m}>
-              {m === 1 ? '1 minute' : `${m} minutes`}
+              {m === 1 ? t('walletLock.oneMinute') : t('walletLock.minutes', { count: m })}
             </option>
           ))}
         </select>
       </label>
       {status.rememberAvailable && !servedByHomeNode() && nodeTarget() !== "home" && (
         <label className='ob-checkbox'>
-          <input type='checkbox' checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember on this
-          device. Viewing stays open. Payments still ask for the passphrase.
+          <input type='checkbox' checked={remember} onChange={e => setRemember(e.target.checked)} /> {t('walletLock.rememberDevice')}
         </label>
       )}
-      {changed && <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} />}
+      {changed && <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} />}
       <FormError message={error} />
       {changed && passphrase ? (
         <div className='ob-form-actions'>
           <button className='ob-secondary' disabled={busy}>
-            {busy ? 'Saving…' : 'Save lock settings'}
+            {busy ? t('walletLock.saving') : t('walletLock.saveLockSettings')}
           </button>
         </div>
       ) : null}
@@ -406,36 +398,36 @@ export function WalletLockPanel({
     )
   if (!status) {
     if (lock.error && shopPairingMessage(lock.error)) return null
-    return <p role='status'>{lock.error || 'Checking the wallet lock…'}</p>
+    return <p role='status'>{lock.error || t('walletLock.checkingLock')}</p>
   }
   if (status.state === 'setup') return <SetupWallet status={status} onCreated={setBackup} />
-  if (status.state === 'locked') return <UnlockForm status={status} onStatus={lock.update} reason={purpose === "moderator" ? "Unlock this node’s wallet to sign a final escrow ruling. You can review disputes while it stays locked." : undefined} />
+  if (status.state === 'locked') return <UnlockForm status={status} onStatus={lock.update} reason={purpose === "moderator" ? t('walletLock.moderatorReason') : undefined} />
   const minutesLeft = status.lockInSecs == null ? null : Math.max(1, Math.ceil(status.lockInSecs / 60))
   return (
     <section className='ob-wallet-fund' aria-labelledby='ob-wallet-lock'>
       <div className='ob-section-heading ob-lock-line'>
-        <h2 id='ob-wallet-lock'>{purpose === 'moderator' ? 'Wallet unlocked · signing enabled' : 'Viewing unlocked · payments require passphrase'}</h2>
+        <h2 id='ob-wallet-lock'>{purpose === 'moderator' ? t('walletLock.unlockedSigning') : t('walletLock.unlockedViewing')}</h2>
         <button
           className='ob-secondary'
           type='button'
           onClick={() => {
             setError('')
             void lockWallet().then(lock.update, (e: unknown) =>
-              setError(e instanceof Error ? e.message : 'The wallet could not be locked.')
+              setError(e instanceof Error ? e.message : t('walletLock.lockError'))
             )
           }}
         >
-          Lock now
+          {t('walletLock.lockNow')}
         </button>
       </div>
       <FormError message={error} />
       {!status.backupConfirmed && <BackupReminder onStatus={lock.update} />}
       <details className='ob-lock-details'>
-        <summary>Lock settings</summary>
+        <summary>{t('walletLock.lockSettings')}</summary>
         <p>
           {minutesLeft == null
-            ? 'The wallet locks after a period without activity.'
-            : `The wallet locks after ${minutesLeft} more ${minutesLeft === 1 ? 'minute' : 'minutes'} without activity.`}
+            ? t('walletLock.locksAfterPeriod')
+            : t('walletLock.locksAfterMinutes', { count: minutesLeft })}
         </p>
         <LockSettings key={`${status.autoLockMinutes}-${status.rememberDevice}`} status={status} onStatus={lock.update} />
       </details>
@@ -484,7 +476,7 @@ export function UnlockDialog({
   status,
   onCancel,
   onUnlocked,
-  reason = 'Unlock the wallet to make this payment.'
+  reason = t('walletLock.unlockToPay')
 }: {
   status: LockStatus
   onCancel: () => void
@@ -492,15 +484,15 @@ export function UnlockDialog({
   reason?: string
 }) {
   return (
-    <Dialog label='Unlock wallet' onCancel={onCancel}>
+    <Dialog label={t('walletLock.unlockWallet')} onCancel={onCancel}>
       {status.state === 'setup' ? (
-        <p>Set a wallet passphrase on the wallet page before paying.</p>
+        <p>{t('walletLock.setPassphraseBeforePaying')}</p>
       ) : (
         <UnlockForm status={status} onStatus={onUnlocked} reason={reason} />
       )}
       <div className='ob-form-actions'>
         <button className='ob-secondary' onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </Dialog>
@@ -526,49 +518,45 @@ export function SpendConfirmDialog({
   const { busy, error, run } = useSubmit()
   const mainnet = quote.network === 'mainnet'
   return (
-    <Dialog label={mainnet ? 'Send real bitcoin?' : 'Confirm payment'} onCancel={onCancel}>
+    <Dialog label={mainnet ? t('walletLock.sendRealBitcoin') : t('walletLock.confirmPayment')} onCancel={onCancel}>
       <form className='ob-spend-confirm'
         onSubmit={(e: FormEvent) => {
           e.preventDefault()
-          void run(async () => onTicket(await issueTicket(quote.quote, passphrase)), 'The payment could not be confirmed.')
+          void run(async () => onTicket(await issueTicket(quote.quote, passphrase)), t('walletLock.paymentConfirmFailed'))
         }}
       >
-        <h2>{mainnet ? 'Send real bitcoin?' : 'Confirm payment'}</h2>
+        <h2>{mainnet ? t('walletLock.sendRealBitcoin') : t('walletLock.confirmPayment')}</h2>
         <dl className='ob-spend-terms'>
-          <dt>Pay</dt>
+          <dt>{t('walletLock.pay')}</dt>
           <dd>
-            <strong>
-              {quote.amountSats.toLocaleString()} sats ({bitcoinAmount(quote.amountSats)} BTC)
-            </strong>{' '}
-            to {seller}
+            {t('walletLock.satsTo', { sats: quote.amountSats.toLocaleString(), btc: bitcoinAmount(quote.amountSats), seller })}
           </dd>
-          <dt>Network fee</dt>
+          <dt>{t('walletLock.networkFee')}</dt>
           <dd>
-            At most {quote.feeCapSats.toLocaleString()} sats ({quote.feeRateSatVb} sat/vB now)
+            {t('walletLock.atMostFee', { sats: quote.feeCapSats.toLocaleString(), rate: quote.feeRateSatVb })}
           </dd>
-          <dt>Address</dt>
+          <dt>{t('walletLock.address')}</dt>
           <dd>
-            <CopyAddress value={quote.address} label='Copy payment address'/>
+            <CopyAddress value={quote.address} label={t('walletLock.copyPaymentAddress')}/>
           </dd>
-          <dt>Network</dt>
-          <dd>{mainnet ? 'Mainnet' : 'Testnet4 · test coins, no value'}</dd>
-          <dt>Order</dt>
+          <dt>{t('walletLock.network')}</dt>
+          <dd>{mainnet ? t('walletLock.mainnet') : t('walletLock.testnet4')}</dd>
+          <dt>{t('walletLock.order')}</dt>
           <dd>
             <code>{quote.orderId}</code>
           </dd>
         </dl>
         <p className='ob-page-intro'>
-          Your node will refuse to send anything else. Bitcoin payments cannot be reversed. This confirmation expires in{' '}
-          {quote.expiresInSecs} seconds.
+          {t('walletLock.nodeRefuse', { seconds: quote.expiresInSecs })}
         </p>
-        <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus />
+        <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus />
         <FormError message={error} />
         <div className='ob-form-actions'>
           <button className='ob-secondary' type='button' onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button className='ob-primary' disabled={busy || !passphrase}>
-            {busy ? 'Confirming…' : mainnet ? 'Confirm mainnet payment' : 'Confirm payment'}
+            {busy ? t('walletLock.confirming') : mainnet ? t('walletLock.confirmMainnetPayment') : t('walletLock.confirmPayment')}
           </button>
         </div>
       </form>
