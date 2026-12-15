@@ -1,7 +1,7 @@
 //! BTC prices for the shop's fiat estimate.
 //!
 //! The figure is not a payment rail. The node asks Coinbase's public exchange
-//! rates once for USD, EUR, GBP, and JPY, and keeps the answer for several
+//! rates once for USD, EUR, GBP, JPY, and NOK, and keeps the answer for several
 //! minutes. The shop never dials an exchange. If Coinbase is down and there
 //! is no cached answer, the response still succeeds with no currencies, and
 //! the page shows the bitcoin amount alone. A Coinbase that fails or refuses
@@ -22,7 +22,7 @@ use crate::egress::Egress;
 
 const SOURCE: &str = "https://api.coinbase.com/v2/exchange-rates?currency=BTC";
 const FRESH: Duration = Duration::from_secs(5 * 60);
-const CODES: [&str; 4] = ["USD", "EUR", "GBP", "JPY"];
+const CODES: [&str; 5] = ["USD", "EUR", "GBP", "JPY", "NOK"];
 
 struct Cached {
     at: Instant,
@@ -201,6 +201,7 @@ mod tests {
                     "EUR": "92100",
                     "GBP": "78440.25",
                     "JPY": "15100000",
+                    "NOK": "1120000",
                     "CAD": "130000"
                 }
             }
@@ -210,6 +211,7 @@ mod tests {
         assert_eq!(rates.get("EUR"), Some(&92100.0));
         assert_eq!(rates.get("GBP"), Some(&78440.25));
         assert_eq!(rates.get("JPY"), Some(&15100000.0));
+        assert_eq!(rates.get("NOK"), Some(&1120000.0));
         assert!(!rates.contains_key("CAD"));
     }
 
