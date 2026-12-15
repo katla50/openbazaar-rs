@@ -6,6 +6,7 @@
 // because those controls move different money.
 
 import { t } from './i18n/index.ts'
+import { formatNumber } from "./format.ts";
 import { formatXmr, XMR_CONFIRMATIONS } from './xmr.ts'
 import { formatZec, ZEC_CONFIRMATIONS } from './zec.ts'
 
@@ -181,7 +182,7 @@ export type ZcashDue = {
 export function sellerZcashNote(order: { remote?: unknown; totalSats: number; payment?: { rail?: string; zcash?: ZcashFields | null } | null }): string | null {
   const rate = order.payment?.rail === 'zec' ? order.payment.zcash?.satsPerZec : null
   if (!order.remote || !rate) return null
-  return t('orderState.sellerZcashNote', { sats: order.totalSats.toLocaleString('en-US'), rate: rate.toLocaleString('en-US') })
+  return t('orderState.sellerZcashNote', { sats: formatNumber(order.totalSats), rate: formatNumber(rate) })
 }
 
 /** What a Zcash order still asks for. Received counts Ironwood notes only, as the node does. */

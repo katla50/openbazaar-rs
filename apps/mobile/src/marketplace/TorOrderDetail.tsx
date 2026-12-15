@@ -3,6 +3,7 @@
 // reopening a saved or restored order).
 
 import { useEffect, useMemo, useState } from "react";
+import { formatNumber } from "../format";
 import QRCode from "qrcode";
 import { t } from "../i18n";
 import { orderStatusText } from "../orderStatus";
@@ -196,7 +197,7 @@ export function TorOrderDetail({
       <div className="ob-tor-card">
         <div className="ob-tor-status-header">
           <span className={`ob-tor-status-badge ${badgeClass}`}>{statusLabel}</span>
-          <strong className="ob-tor-total">{order.totalSats.toLocaleString()} sats</strong>
+          <strong className="ob-tor-total">{formatNumber(order.totalSats)} sats</strong>
         </div>
         {order.status === "Payment seen" && (
           <p className="ob-meta">
@@ -207,7 +208,7 @@ export function TorOrderDetail({
         )}
         {order.receivedSats > 0 && (
           <p className="ob-meta">
-            {t("torOrderDetail.received", { received: order.receivedSats.toLocaleString(), count: order.confirmations })}
+            {t("torOrderDetail.received", { received: formatNumber(order.receivedSats), count: order.confirmations })}
           </p>
         )}
         <div className="ob-tor-status-actions">
@@ -228,7 +229,7 @@ export function TorOrderDetail({
           <h3>{t("torOrderDetail.payTitle")}</h3>
           <p className="ob-meta">
             {t("torOrderDetail.sendExactly")}{" "}
-            <strong>{order.totalSats.toLocaleString()} sats</strong>{" "}
+            <strong>{formatNumber(order.totalSats)} sats</strong>{" "}
             {t("torOrderDetail.sendToAddress")}
           </p>
           <TorPaymentQr value={order.paymentUri} />

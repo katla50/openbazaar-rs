@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { hasNodeHost, type CurrencyCode } from "../catalog";
+import { DISPLAY_CURRENCIES } from "../format";
 import { servedByHomeNode } from "../homeNode/transport";
 import { t } from "../i18n";
 import { BuildLine, type BuildInfoState } from "./BuildInfo";
@@ -113,7 +114,7 @@ export function SidebarUtilities({
         : hasProfile && (seller
           ? <NavItem icon="home" active={section === "store"} onClick={() => onNavigate("store")}>{t("nav.storeSettings")}</NavItem>
           : <NavItem icon="home" active={false} onClick={onStartSelling}>{t("sidebar.startSelling")}</NavItem>)}
-      {!guest && <div className="ob-settings-currency"><label className="ob-field">{t("sidebar.displayCurrency")}<select aria-label={t("sidebar.displayCurrency")} value={currency} onChange={e => onCurrency(e.target.value as CurrencyCode)}><option value="USD">USD · US dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British pound</option><option value="JPY">JPY · Japanese yen</option></select></label><p>{t("sidebar.currencyNote")}</p></div>}
+      {!guest && <div className="ob-settings-currency"><label className="ob-field">{t("sidebar.displayCurrency")}<select aria-label={t("sidebar.displayCurrency")} value={currency} onChange={e => onCurrency(e.target.value as CurrencyCode)}>{DISPLAY_CURRENCIES.map(code => <option key={code} value={code}>{t(`currency.option.${code}`)}</option>)}</select></label><p>{t("sidebar.currencyNote")}</p></div>}
       {build.line ? <BuildLine build={build} onCopied={onCopied}/> : null}
     </nav>
     <div className="ob-node-status" title={tooltip}>

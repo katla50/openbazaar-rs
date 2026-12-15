@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatNumber } from "../format";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
@@ -343,7 +344,7 @@ function LightShopView({
         <Button label={t("native.buyerLight.backToListings")} kind="plain" onPress={() => setSelected(null)} />
         <Text style={ui.title}>{selected.title}</Text>
         <Text style={ui.muted}>
-          {selected.seller} · {selected.priceSats.toLocaleString("en-US")} sats ({formatBtc(selected.priceSats)})
+          {selected.seller} · {formatNumber(selected.priceSats)} sats ({formatBtc(selected.priceSats)})
         </Text>
         {selected.description ? <Text style={ui.subtitle}>{selected.description}</Text> : null}
         <Card title={t("native.buyerLight.checkoutTitle")}>
@@ -410,7 +411,7 @@ function LightShopView({
               >
                 <Text style={styles.listingTitle}>{item.title}</Text>
                 <Text style={ui.muted}>
-                  {item.priceSats.toLocaleString("en-US")} sats · {item.kind === "digital" ? t("native.buyerLight.digital") : t("native.buyerLight.shipsFrom", { place: item.shipFrom })}
+                  {formatNumber(item.priceSats)} sats · {item.kind === "digital" ? t("native.buyerLight.digital") : t("native.buyerLight.shipsFrom", { place: item.shipFrom })}
                 </Text>
               </Pressable>
             ))
@@ -435,7 +436,7 @@ function LightOrdersList({ orders, onSelect }: { orders: LightOrderRecord[]; onS
               {order.quantity} × {order.title}
             </Text>
             <Row label={t("native.buyerLight.status")} value={orderStatusText(order.status)} />
-            <Row label={t("sendRail.total")} value={`${order.totalSats.toLocaleString("en-US")} sats`} />
+            <Row label={t("sendRail.total")} value={`${formatNumber(order.totalSats)} sats`} />
           </Pressable>
         ))
       )}
@@ -520,8 +521,8 @@ function LightOrderDetail({
 
       <Card title={t("native.buyerLight.orderStatusTitle")}>
         <Row label={t("native.buyerLight.status")} value={orderStatusText(order.status)} />
-        <Row label={t("sendRail.total")} value={`${order.totalSats.toLocaleString("en-US")} sats (${formatBtc(order.totalSats)})`} />
-        <Row label={t("nodePayments.received")} value={t("native.buyerLight.receivedValue", { sats: order.receivedSats.toLocaleString("en-US"), confs: order.confirmations })} />
+        <Row label={t("sendRail.total")} value={`${formatNumber(order.totalSats)} sats (${formatBtc(order.totalSats)})`} />
+        <Row label={t("nodePayments.received")} value={t("native.buyerLight.receivedValue", { sats: formatNumber(order.receivedSats), confs: order.confirmations })} />
         <Row label={t("native.buyerLight.lastPulled")} value={ago(order.lastPulledAt)} />
         <Button label={t("native.buyerLight.refreshStatus")} busy={busy} onPress={() => void pullStatus()} />
         {order.status === "Shipped" ? (

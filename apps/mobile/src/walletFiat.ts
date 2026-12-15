@@ -2,10 +2,10 @@
 // over Tor by the node). An estimate is shown only with a usable price: a
 // missing or very old one shows "Price unavailable", never a guessed number.
 
-import { paired, type CurrencyCode, type RateTable } from './catalog.ts'
+import { paired, type RateTable } from './catalog.ts'
+import { CURRENCY_CODES, formatCurrency, resolvedCurrencyDigits, type CurrencyCode } from './format.ts'
 import { t } from './i18n/index.ts'
 
-const CURRENCIES: readonly CurrencyCode[] = ['USD', 'EUR', 'GBP', 'JPY']
 
 /**
  * One coin's fiat prices. `asOf` is when the node's price source answered, in
@@ -26,7 +26,7 @@ function coinRate(value: unknown, now: number): CoinRate | null {
   const r = value as { currencies?: unknown; ageSecs?: unknown; source?: unknown }
   const prices = (r.currencies && typeof r.currencies === 'object' ? r.currencies : {}) as Record<string, unknown>
   const currencies: RateTable = {}
-  for (const code of CURRENCIES) {
+  for (const code of CURRENCY_CODES) {
     const price = prices[code]
     if (typeof price === 'number' && Number.isFinite(price) && price > 0) currencies[code] = price
   }
@@ -45,11 +45,10 @@ export async function fetchWalletRates(): Promise<WalletRates> {
   return parseWalletRates(await paired('/rates'))
 }
 
-/** "$3.42", "¥512", or "< $0.01" for a value too small to show in the currency's smallest unit. */
+/** "$3.42", "kr 3,42", or "< $0.01" for a value too small to show in the currency's smallest unit. */
 export function formatFiat(value: number, currency: CurrencyCode): string {
-  const format = new Intl.NumberFormat('en-US', { style: 'currency', currency })
-  const smallest = 10 ** -(format.resolvedOptions().maximumFractionDigits ?? 2)
-  return value > 0 && value < smallest ? `< ${format.format(smallest)}` : format.format(value)
+  const smallest = 10 ** -(resolvedCurrencyDigits(currency) ?? 2)
+  return value > 0 && value < smallest ? `< ${formatCurrency(smallest, currency)}` : formatCurrency(value, currency)
 }
 
 export function rateAgeLabel(ageSecs: number): string {
@@ -73,5 +72,5 @@ export function fiatView({ coins, rate, currency, testCoins, now = Date.now() }:
   if (testCoins) notes.push(t(rate.fixed ? 'walletFiat.testFixedRate' : 'walletFiat.testMainnetRate'))
   if (ageSecs != null && ageSecs > STALE_AFTER_SECS) notes.push(rateAgeLabel(ageSecs))
   const value = formatFiat(coins * price, currency)
-  return { estimate: value.startsWith('<') ? value : `≈ ${value}`, note: notes.length ? notes.join(' · ') : null }
+  return { estimate: value.startsWith('<') ? value : t('money.approx') + ' ' + value, note: notes.length ? notes.join(' · ') : null }
 }

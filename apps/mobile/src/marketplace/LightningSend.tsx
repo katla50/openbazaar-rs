@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { lnNetworkLabel, type LnNetwork, type LnStatus } from '../lightning'
 import { lnAddressProblem, lnInvoiceProblem, payLnInvoice, quoteLnInvoice, quoteLnWithdraw, withdrawLn, type LnInvoiceQuote, type LnWithdrawQuote } from '../lnSend'
@@ -7,7 +8,7 @@ import { CopyAddress } from './CopyAddress'
 import { usePairedNode } from './NodePayments'
 import { SendDialog, type SendRail } from './SendDialog'
 
-const sats = (value: number) => `${value.toLocaleString('en-US')} sats`
+const sats = (value: number) => `${formatNumber(value)} sats`
 
 export function invoiceRail(network: LnNetwork): SendRail<LnInvoiceQuote> {
   return {

@@ -1,4 +1,5 @@
 import { t } from "./i18n/index.ts";
+import { formatNumber } from "./format.ts";
 
 /** `tor` from `GET /network`: whether the node's Tor works, and what waits on it. */
 export type TorStatus = {
@@ -86,7 +87,7 @@ export function torFeatures(network: unknown, tor: TorStatus | null): TorFeature
   const chain = record(r.chainBackend)
   if (Object.keys(chain).length) {
     const peers = typeof chain.peers === 'number' ? chain.peers : 0
-    const height = typeof chain.scannedHeight === 'number' ? chain.scannedHeight.toLocaleString() : null
+    const height = typeof chain.scannedHeight === 'number' ? formatNumber(chain.scannedHeight) : null
     const peerText = peers > 0 ? t(peers === 1 ? 'torStatus.peer.one' : 'torStatus.peer.other', { count: peers }) : ''
     features.push({
       name: t('torStatus.featureBitcoinPeers'),

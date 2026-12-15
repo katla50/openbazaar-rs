@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { DEFAULT_DISPLAY_CURRENCY, formatCurrency, formatNumber, isCurrencyCode } from "../format";
 import { WalletPage } from "./WalletPage";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { afterShopPair, fetchCatalog, fetchLabelers, fetchRates, hasNodeHost, NodeOfflineError, type LabelerState, type BuyerOrder, type CurrencyCode, type ListingHeader, type RateTable, type ShopCatalog } from "../catalog";
@@ -118,12 +119,12 @@ function readWatched(): WatchedListing[] {
     return [];
   }
 }
-function readCurrency(): CurrencyCode { try { const c = localStorage.getItem("ob-shop-currency"); return ["USD", "EUR", "GBP", "JPY"].includes(c ?? "") ? c as CurrencyCode : "USD"; } catch { return "USD"; } }
+function readCurrency(): CurrencyCode { try { const c = localStorage.getItem("ob-shop-currency"); return isCurrencyCode(c) ? c : DEFAULT_DISPLAY_CURRENCY; } catch { return DEFAULT_DISPLAY_CURRENCY; } }
 function readSidebarWidth() { try { const n = Number(localStorage.getItem("ob-sidebar-width")); return n >= 224 && n <= 360 ? n : 244; } catch { return 244; } }
 function readCollapsed() { try { return localStorage.getItem("ob-sidebar-collapsed") === "true"; } catch { return false; } }
-function fiat(sats: number, rates: RateTable, currency: CurrencyCode) { const r = rates[currency]; return r ? new Intl.NumberFormat("en-US", { style: "currency", currency }).format(sats / 1e8 * r) : null; }
+function fiat(sats: number, rates: RateTable, currency: CurrencyCode) { const r = rates[currency]; return r ? formatCurrency(sats / 1e8 * r, currency) : null; }
 function btc(sats: number) { return `${(sats / 1e8).toFixed(8).replace(/0+$/, "").replace(/\.$/, "")} BTC`; }
-export function Money({ sats, rates, currency, large = false }: { sats: number; rates: RateTable; currency: CurrencyCode; large?: boolean }) { const estimate = fiat(sats, rates, currency); return <div className={`ob-money ${large ? "ob-money-large" : ""}`}><span>{sats.toLocaleString("en-US")} <small>sats</small></span>{estimate && <span className="ob-estimate" title={t("money.estimatedIn", { currency })}>≈ {estimate}</span>}</div>; }
+export function Money({ sats, rates, currency, large = false }: { sats: number; rates: RateTable; currency: CurrencyCode; large?: boolean }) { const estimate = fiat(sats, rates, currency); return <div className={`ob-money ${large ? "ob-money-large" : ""}`}><span>{formatNumber(sats)} <small>sats</small></span>{estimate && <span className="ob-estimate" title={t("money.estimatedIn", { currency })}>{t("money.approx")} {estimate}</span>}</div>; }
 function Brand({ theme }: { theme: "light" | "dark" }) { return <span className="ob-brand"><span className="ob-brand-icon"><img src={theme === "light" ? "brand/ob-market-logo-light.png" : "brand/ob-market-logo-256.png"} alt="" width={42} height={42}/></span><span>OpenBazaar<span className="ob-brand-dot">.</span></span></span>; }
 
 export type Section = "discover" | "saved" | "orders" | "bag" | "addresses" | "safety" | "wallet" | "store-labels" | "home-node" | "browsers" | "lightning" | "zcash" | "monero" | "tor" | "updates" | "follows" | "classifieds" | "stores" | StoreSection;
@@ -177,7 +178,7 @@ function GuestStoreDirectory({ catalog, onOpen }: { catalog: ShopCatalog | null;
       </div>
     </div>
     {visible.length ? <>
-      <p className="ob-directory-status" role="status" aria-live="polite">{visible.length === all.length ? t("directory.storeCount", { count: all.length }) : t("directory.statusFiltered", { visible: visible.length.toLocaleString("en-US"), total: t("directory.storeCount", { count: all.length }) })}</p>
+      <p className="ob-directory-status" role="status" aria-live="polite">{visible.length === all.length ? t("directory.storeCount", { count: all.length }) : t("directory.statusFiltered", { visible: formatNumber(visible.length), total: t("directory.storeCount", { count: all.length }) })}</p>
       <div className="ob-directory-grid">{visible.map(store => <article key={store.key} className="ob-directory-card"><div className="ob-directory-banner" aria-hidden="true">{store.banner && <MediaImage hash={store.banner} alt="" className="ob-directory-banner-img"/>}</div><div className="ob-directory-body"><div className="ob-directory-head"><span className="ob-directory-avatar" aria-hidden="true">{store.avatar ? <MediaImage hash={store.avatar} alt="" fallback={store.name.charAt(0).toUpperCase()}/> : store.name.charAt(0).toUpperCase()}</span><div className="ob-directory-title"><h2><button type="button" className="ob-directory-open" aria-label={t("directory.openStore", { name: store.name })} onClick={() => onOpen(store.key)}>{store.name}</button></h2>{isDemoStore(store) && <span className="ob-directory-demo">{t("common.demo")}</span>}</div></div>{store.tagline && <p className="ob-directory-tagline">{store.tagline}</p>}<p className="ob-directory-meta">{store.region && <span>{store.region}</span>}<span>{t("directory.itemCount", { count: store.listingCount })}</span></p></div></article>)}</div>
     </> : <Empty icon="store" title={t("directory.emptyTitle")} text={t("directory.guestEmptyText")}/>}
   </section>;
@@ -524,7 +525,7 @@ export default function Marketplace() {
     return <nav className="ob-order-pagination" aria-label={t(bottom ? "products.paginationBottom" : "products.pagination")}>
       <button type="button" aria-label={t("common.firstPage")} disabled={paged.page === 0} onClick={() => changeListPage(0)}>«</button>
       <button type="button" disabled={paged.page === 0} onClick={() => changeListPage(paged.page - 1)}>{t("common.previous")}</button>
-      <span>{t("common.pageOf", { page: paged.page + 1, pages: paged.pages.toLocaleString() })}</span>
+      <span>{t("common.pageOf", { page: paged.page + 1, pages: formatNumber(paged.pages) })}</span>
       <button type="button" disabled={paged.page + 1 >= paged.pages} onClick={() => changeListPage(paged.page + 1)}>{t("common.next")}</button>
       <button type="button" aria-label={t("common.lastPage")} disabled={paged.page + 1 >= paged.pages} onClick={() => changeListPage(paged.pages - 1)}>»</button>
     </nav>;
@@ -743,7 +744,7 @@ export default function Marketplace() {
               {admittedNamed.length > 0 && page.name === "browse" && <div className="ob-store-results"><h2 className="ob-admitted-heading">{t("follows.admitted")}</h2>{admittedNamed.map(store => <button key={store.key} type="button" className="ob-store-result" onClick={() => void openStore(store.key)}><span className="ob-seller-avatar" aria-hidden="true">{store.name.charAt(0)}</span><span><strong>{store.name}</strong><small>{[store.region, store.tagline].filter(Boolean).join(" · ") || t("products.noGoodsYet")}</small></span></button>)}</div>}
               {otherNamed.length > 0 && page.name === "browse" && <div className="ob-store-results">{otherNamed.map(store => <button key={store.key} type="button" className="ob-store-result" onClick={() => void openStore(store.key)}><span className="ob-seller-avatar" aria-hidden="true">{store.name.charAt(0)}</span><span><strong>{store.name}</strong><small>{[store.region, store.tagline].filter(Boolean).join(" · ") || t("products.noGoodsYet")}</small></span></button>)}</div>}
               {visible.length ? <>
-                {visible.length > pageSize && <div className="ob-order-list-meta"><p role="status" aria-live="polite">{t("products.range", { from: (paged.start + 1).toLocaleString(), to: Math.min(paged.start + pageSize, visible.length).toLocaleString(), total: visible.length.toLocaleString() })}</p>{productsPagination()}</div>}
+                {visible.length > pageSize && <div className="ob-order-list-meta"><p role="status" aria-live="polite">{t("products.range", { from: formatNumber(paged.start + 1), to: formatNumber(Math.min(paged.start + pageSize, visible.length)), total: formatNumber(visible.length) })}</p>{productsPagination()}</div>}
                 <div className="ob-product-grid">{paged.items.map(listing => { const verdict = verdictOf(listing); return verdict.action === "cover" && !revealed.includes(listing.hash) ? <CoveredCard key={listing.hash} reason={verdict.reason} onShow={() => setRevealed(r => [...r, listing.hash])}/> : <ProductCard key={listing.hash} listing={listing} {...money} saved={saved.includes(listing.hash)} onSave={() => toggleSaved(listing)} onOpen={() => open(listing)} onStore={() => openStore(listing.storeId)}/>; })}</div>
                 {visible.length > pageSize && <div className="ob-order-pagination-footer">{productsPagination(true)}</div>}
               </> : namedStores.length ? null : <CatalogEmpty section={section} query={query} category={category} filterCount={filterCount} publicMode={publicMode} onionNote={onionNote} direct={direct} onDiscover={() => navigate("discover")} onResetFilters={() => { setQuery(""); setCategory(null); setFilters(emptyFilters()); setSellerScope("all"); if (section === "saved") navigate("discover"); }} onRetry={() => void load()}/>}

@@ -6,6 +6,7 @@
 // restore orders in a fresh Tor Browser session from their 12 words + store URL.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import type { LightOrderRecord } from "../buyerLight/contracts.ts";
 import {
@@ -367,7 +368,7 @@ export function TorOrders({
                 <div className="ob-tor-order-row-meta">
                   <span>{order.sellerName}</span>
                   <span>
-                    {order.quantity} × · {order.totalSats.toLocaleString()} sats
+                    {order.quantity} × · {formatNumber(order.totalSats)} sats
                   </span>
                 </div>
                 <div className="ob-tor-order-row-foot">

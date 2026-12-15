@@ -1,6 +1,7 @@
 // The seller side of the paired node: the storefront, its listings, its
 // sales, and the stores this node follows. Own listings come back as the
 // signed records the node serves and are checked here like any other.
+import { formatCurrency, formatMinorInput, formatNumber, parseMinorAmount } from "./format.ts";
 import { t } from "./i18n/index.ts";
 import { NodeApiError, paired, pairedResponse, type BuyerOrder, type ContentRating, type ListingHeader, type ListingKind, parseBuyerOrder } from "./catalog.ts";
 import { verifiedListings } from "./records.ts";
@@ -61,8 +62,8 @@ export function storeImageChange(field: StoreImageField, hash: string | null): P
 }
 
 /** "SAT" prices in sats; the rest in the currency's minor unit. */
-export type PriceCurrency = "SAT" | "USD" | "EUR" | "GBP" | "JPY";
-export const PRICE_CURRENCIES: readonly PriceCurrency[] = ["USD", "EUR", "GBP", "JPY", "SAT"];
+export type PriceCurrency = "SAT" | "USD" | "EUR" | "GBP" | "JPY" | "NOK";
+export const PRICE_CURRENCIES: readonly PriceCurrency[] = ["NOK", "USD", "EUR", "GBP", "JPY", "SAT"];
 /** Bytes in the signed store record's display name. */
 export const MAX_STORE_NAME = 64;
 
@@ -248,30 +249,24 @@ export function salesToShip(sales: Sale[]): number {
   return sales.filter((sale) => sale.status === "Paid").length;
 }
 
-const MINOR_DIGITS: Record<Exclude<PriceCurrency, "SAT">, number> = { USD: 2, EUR: 2, GBP: 2, JPY: 0 };
+const MINOR_DIGITS: Record<Exclude<PriceCurrency, "SAT">, number> = { USD: 2, EUR: 2, GBP: 2, JPY: 0, NOK: 2 };
 
 /// A typed amount ("12.50") in the unit the node takes: minor units, or sats.
 /// Null when it is not a plain non-negative number with at most the currency's decimals.
 export function toMinorUnits(input: string, currency: PriceCurrency): number | null {
-  const digits = currency === "SAT" ? 0 : MINOR_DIGITS[currency];
-  const trimmed = input.trim().replace(/,/g, "");
-  const pattern = digits ? new RegExp(`^\\d+(\\.\\d{0,${digits}})?$`) : /^\d+$/;
-  if (!pattern.test(trimmed)) return null;
-  const [whole, fraction = ""] = trimmed.split(".");
-  const value = Number(whole) * 10 ** digits + Number(fraction.padEnd(digits, "0") || 0);
-  return Number.isSafeInteger(value) ? value : null;
+  return parseMinorAmount(input, currency === "SAT" ? 0 : MINOR_DIGITS[currency]);
 }
 
 /// Minor units (or sats) back to the text a seller typed.
 export function fromMinorUnits(amount: number, currency: PriceCurrency): string {
   const digits = currency === "SAT" ? 0 : MINOR_DIGITS[currency];
-  return digits ? (amount / 10 ** digits).toFixed(digits) : String(amount);
+  return formatMinorInput(amount, digits);
 }
 
 export function formatPrice(amount: number, currency: string): string {
-  if (currency === "SAT") return `${amount.toLocaleString("en-US")} sats`;
+  if (currency === "SAT") return `${formatNumber(amount)} sats`;
   const digits = MINOR_DIGITS[currency as keyof typeof MINOR_DIGITS] ?? 2;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount / 10 ** digits);
+  return formatCurrency(amount / 10 ** digits, currency);
 }
 
 /// The editable fields of an own listing.

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import { caseCountsText, fetchOwnModerator, languagesOf, saveOwnModerator, shortKey, type OwnModerator } from "../moderators";
 import { isLocked } from "../walletLock";
@@ -20,7 +21,7 @@ export function ModeratorProfile({ unlocked, onUnlock }: { unlocked: boolean; on
   useEffect(() => { let active = true; fetchOwnModerator().then(next => { if (!active) return; setOwn(next); setFields(current => current ?? fieldsOf(next)); setError(""); }, e => { if (active) setError(e instanceof Error ? e.message : t("moderatorProfile.loadFailed")); }); return () => { active = false; }; }, [unlocked]);
   const set = (key: keyof Fields) => (value: string) => { setNotice(""); setFields(f => f && { ...f, [key]: value }); };
   const fee = Number(fields?.feeSats);
-  const feeError = own && fields && (!fields.feeSats || !Number.isSafeInteger(fee) || (fee !== 0 && fee < own.minFeeSats)) ? t("moderatorProfile.feeError", { min: own.minFeeSats.toLocaleString() }) : "";
+  const feeError = own && fields && (!fields.feeSats || !Number.isSafeInteger(fee) || (fee !== 0 && fee < own.minFeeSats)) ? t("moderatorProfile.feeError", { min: formatNumber(own.minFeeSats) }) : "";
   async function save(e: FormEvent) {
     e.preventDefault();
     if (busy || !fields || feeError || !fields.name.trim()) return;

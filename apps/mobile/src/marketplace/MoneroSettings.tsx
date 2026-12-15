@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { enableMonero, fetchXmrBackend, fetchXmrStores, setStoreAcceptsXmr, type XmrBackend, type XmrStores } from '../xmr'
 import { useNodeResource } from '../useNodeResource'
@@ -137,8 +138,8 @@ function DaemonCard({ xmr }: { xmr: XmrBackend }) {
           {xmr.scannedHeight == null
             ? t('moneroSettings.notYet')
             : xmr.tip != null
-              ? t('moneroSettings.scannedBlockOf', { height: xmr.scannedHeight.toLocaleString(), tip: xmr.tip.toLocaleString() })
-              : t('moneroSettings.scannedBlock', { height: xmr.scannedHeight.toLocaleString() })}
+              ? t('moneroSettings.scannedBlockOf', { height: formatNumber(xmr.scannedHeight), tip: formatNumber(xmr.tip) })
+              : t('moneroSettings.scannedBlock', { height: formatNumber(xmr.scannedHeight) })}
         </dd>
       </dl>
       {xmr.error && <p className='ob-form-error' role='alert'>{xmr.error}</p>}

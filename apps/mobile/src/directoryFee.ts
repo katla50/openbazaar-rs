@@ -1,6 +1,7 @@
 // This store's directory fee, from `GET /directory/fee`: the address any
 // wallet, exchange, or swap can pay, the amount, and whether the store is listed.
 import { paired } from "./catalog.ts";
+import { formatNumber } from "./format.ts";
 import { t } from "./i18n/index.ts";
 
 export type DirectoryFeeState = "listed" | "confirming" | "unpaid" | "checking";
@@ -77,11 +78,11 @@ export function fetchDirectoryFee(): Promise<DirectoryFee> {
 type AvailableFee = Extract<DirectoryFee, { available: true }>;
 
 function block(height: number): string {
-  return t("directoryFee.block", { height: height.toLocaleString("en-US") });
+  return t("directoryFee.block", { height: formatNumber(height) });
 }
 
 function sats(amount: number): string {
-  return `${amount.toLocaleString("en-US")} sats`;
+  return `${formatNumber(amount)} sats`;
 }
 
 function plural(count: number, unit: string): string {

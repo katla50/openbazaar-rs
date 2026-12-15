@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import type { CurrencyCode, RateTable } from "../catalog";
 import { indexOrders, orderPage, orderTime, selectOrders, type OrderFilter, type OrderListRow, type OrderQuery, type OrderSort, type OrderRange } from "../orderList";
@@ -87,7 +88,7 @@ export function OrderWorkspace({ rows, rates, currency, onSelect, seller = false
     return <nav className="ob-order-pagination" aria-label={t(bottom ? "orders.paginationBottom" : "orders.pagination", { noun })}>
       <button aria-label={t("common.firstPage")} disabled={visible.page === 0} onClick={() => changePage(0, bottom)}>«</button>
       <button disabled={visible.page === 0} onClick={() => changePage(visible.page - 1, bottom)}>{t("common.previous")}</button>
-      <span>{t("common.pageOf", { page: visible.page + 1, pages: visible.pages.toLocaleString() })}</span>
+      <span>{t("common.pageOf", { page: visible.page + 1, pages: formatNumber(visible.pages) })}</span>
       <button disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.page + 1, bottom)}>{t("common.next")}</button>
       <button aria-label={t("common.lastPage")} disabled={visible.page + 1 >= visible.pages} onClick={() => changePage(visible.pages - 1, bottom)}>»</button>
     </nav>;
@@ -95,7 +96,7 @@ export function OrderWorkspace({ rows, rates, currency, onSelect, seller = false
   return <>
     <div className={seller ? "ob-sales-toolbar" : undefined}>
     <div className="ob-order-controls" ref={top} tabIndex={-1}>
-      <div ref={queue} role="group" aria-label={t("orders.filterGroup", { noun })}>{filters.map(([key, label]) => <button key={key} aria-pressed={query.filter === key} onClick={() => changeQuery({ filter: key })}>{label}<span>{selected.counts[key].toLocaleString()}</span></button>)}</div>
+      <div ref={queue} role="group" aria-label={t("orders.filterGroup", { noun })}>{filters.map(([key, label]) => <button key={key} aria-pressed={query.filter === key} onClick={() => changeQuery({ filter: key })}>{label}<span>{formatNumber(selected.counts[key])}</span></button>)}</div>
       <input type="search" aria-label={seller ? t("orders.searchSales") : t("orders.searchOrders")} placeholder={seller ? t("orders.searchSalesPlaceholder") : t("orders.searchOrdersPlaceholder")} value={query.search} onChange={event => changeQuery({ search: event.target.value })}/>
     </div>
     </div>
@@ -108,7 +109,7 @@ export function OrderWorkspace({ rows, rates, currency, onSelect, seller = false
     </div>
     {invalidDates && <p className="ob-form-error" role="alert">{t("orders.invalidDates")}</p>}
     <div className="ob-order-list-meta">
-      <p role="status" aria-live="polite">{selected.rows.length ? t("orders.rangeOf", { from: (visible.start + 1).toLocaleString(), to: Math.min(visible.start + size, selected.rows.length).toLocaleString(), total: selected.rows.length.toLocaleString(), noun: countNoun }) : t("orders.zero", { noun })}</p>
+      <p role="status" aria-live="polite">{selected.rows.length ? t("orders.rangeOf", { from: formatNumber(visible.start + 1), to: formatNumber(Math.min(visible.start + size, selected.rows.length)), total: formatNumber(selected.rows.length), noun: countNoun }) : t("orders.zero", { noun })}</p>
       {selected.rows.length > size && pagination()}
     </div>
     {!selected.rows.length && <div className="ob-order-no-results"><h2>{seller && query.filter === "attention" && !query.search && query.range === "all" ? t("orders.noFulfillTitle") : t("orders.noResultsTitle", { noun })}</h2><p>{seller && query.filter === "attention" && !query.search && query.range === "all" ? t("orders.noFulfillText") : t("orders.noResultsHint")}</p><button className="ob-text-link" onClick={() => changeQuery({ filter: "all", search: "", range: "all", from: "", to: "" })}>{t("orders.clearFilters")}</button></div>}

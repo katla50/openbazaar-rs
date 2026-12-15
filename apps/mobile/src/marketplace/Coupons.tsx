@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { t } from "../i18n";
+import { CURRENCY_CODES } from "../format";
 import { couponEditorDraft, type CouponForm } from "../couponDraft";
 import { fetchCoupons, saveCoupon, formatPrice, type PriceCurrency } from "../seller";
 import { useNodeResource } from "../useNodeResource";
@@ -20,7 +21,7 @@ function emptyForm(): CouponForm {
   return { code: "", kind: "percent", amount: "", currency: "USD", minSubtotal: "", startsOn: formatIsoDate(start), endsOn: formatIsoDate(end), maxUses: "", listings: [] };
 }
 
-const CURRENCIES = ["USD", "EUR", "GBP", "JPY"] as const;
+const CURRENCIES = CURRENCY_CODES;
 
 function dateLabel(day: number) {
   const text = String(day);

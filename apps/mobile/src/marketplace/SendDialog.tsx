@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { isLocked, type LockStatus } from '../walletLock'
 import { heldBack, quoteExpired, sendError } from '../walletSend'
@@ -128,7 +129,7 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       return <form className='ob-spend-confirm' onSubmit={(e: FormEvent) => { e.preventDefault(); send(step.quote) }}>
         {heading}
         <dl className='ob-spend-terms'>{shown.rows.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}</dl>
-        {config.linkable && !!shown.heldBackSats && <p className='ob-page-intro'>{t('sendDialog.leftOut', { sats: shown.heldBackSats.toLocaleString('en-US') })} <button type='button' className='ob-text-link' onClick={linkAndReview}>{t('sendDialog.includeIt')}</button></p>}
+        {config.linkable && !!shown.heldBackSats && <p className='ob-page-intro'>{t('sendDialog.leftOut', { sats: formatNumber(shown.heldBackSats) })} <button type='button' className='ob-text-link' onClick={linkAndReview}>{t('sendDialog.includeIt')}</button></p>}
         <p className='ob-page-intro'>{t('sendDialog.expires', { note: shown.note, seconds: shown.expiresInSecs })}</p>
         <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus/>
         <FormError message={error}/>

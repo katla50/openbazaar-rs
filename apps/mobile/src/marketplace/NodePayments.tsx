@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import { formatNumber } from '../format'
 import QRCode from 'qrcode'
 import { t } from '../i18n'
 import {
@@ -157,7 +158,7 @@ export function WalletAmount({
   return (
     <div className='ob-wallet-amount'>
       <strong>
-        {sats.toLocaleString('en-US')} <small>sats</small>
+        {formatNumber(sats)} <small>sats</small>
       </strong>
       <span>{bitcoinAmount(sats)} BTC</span>
       <FiatEstimate coins={sats / 1e8} rate={rates.data?.btc} currency={currency} testCoins={testCoins} />
@@ -307,7 +308,7 @@ export function WalletPanel({ currency, onOrders, embedded = false }: {
             <h2>{stale && current ? t('wallet.lastKnownSpendable') : t('nodePayments.spendableBalance')}</h2>
             {current ? <WalletAmount sats={current.balance.spendableSats} currency={currency} testCoins={testCoins} />
               : <p className='ob-wallet-loading' role='status'>{wallet.loading ? t('wallet.loadingBalance') : t('wallet.balanceUnavailable')}</p>}
-            {!!current?.balance.heldBackSats && <p>{t('nodePayments.heldBack', { sats: current.balance.heldBackSats.toLocaleString('en-US') })}</p>}
+            {!!current?.balance.heldBackSats && <p>{t('nodePayments.heldBack', { sats: formatNumber(current.balance.heldBackSats) })}</p>}
           </article>
           <article className='ob-wallet-pending'>
             <h2>{t('wallet.pendingConfirmation')}</h2>
@@ -369,7 +370,7 @@ function WalletActivityList({ activity, available, stale }: { activity: WalletAc
     {!available ? <p className='ob-wallet-empty'>{t('nodePayments.activityUnavailable')}</p>
       : visible.length === 0 ? <p className='ob-wallet-empty'>{activity.length ? t('nodePayments.noMatchingActivity') : stale ? t('nodePayments.noActivityStale') : t('nodePayments.noTransactions')}</p>
       : <ul className='ob-wallet-activity'>{visible.map(tx => <li key={tx.txid}>
-        <details><summary><span className={`ob-wallet-direction ${tx.direction === 'in' ? 'is-incoming' : ''}`} aria-hidden='true'>{tx.direction === 'in' ? '↙' : '↗'}</span><span className='ob-wallet-transaction'><strong>{tx.label}</strong><span className='ob-activity-meta'>{tx.confirmed ? t('wallet.confirmed') : t('nodePayments.pending')}{tx.time ? ` · ${new Date(tx.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</span></span><span className='ob-activity-amount'>{tx.direction === 'in' ? '+' : '−'}{tx.sats.toLocaleString('en-US')} sats</span><span className='ob-wallet-expand' aria-hidden='true'>⌄</span></summary>
+        <details><summary><span className={`ob-wallet-direction ${tx.direction === 'in' ? 'is-incoming' : ''}`} aria-hidden='true'>{tx.direction === 'in' ? '↙' : '↗'}</span><span className='ob-wallet-transaction'><strong>{tx.label}</strong><span className='ob-activity-meta'>{tx.confirmed ? t('wallet.confirmed') : t('nodePayments.pending')}{tx.time ? ` · ${new Date(tx.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</span></span><span className='ob-activity-amount'>{tx.direction === 'in' ? '+' : '−'}{formatNumber(tx.sats)} sats</span><span className='ob-wallet-expand' aria-hidden='true'>⌄</span></summary>
           <div className='ob-wallet-transaction-details'><CopyPaymentValue label={t('nodePayments.transactionId')} value={tx.txid} help={<>{tx.direction === 'out' && <p>{t('nodePayments.netMovement')}</p>}<p>{EXTERNAL_TX_NOTE}</p></>} /></div>
         </details>
       </li>)}</ul>}
@@ -514,12 +515,12 @@ export function OrderPayment({
           </span>
         ) : !fulfilled || order.receivedSats > 0 ? (
           <span>
-            {t('nodePayments.receivedSats', { received: order.receivedSats.toLocaleString(), total: order.totalSats.toLocaleString() })}
+            {t('nodePayments.receivedSats', { received: formatNumber(order.receivedSats), total: formatNumber(order.totalSats) })}
           </span>
         ) : null}
         {(kind === 'btc' || kind === 'escrow') && (order.status === ORDER_STATUS.awaitingPayment || order.status === ORDER_STATUS.paymentSeen || order.status === ORDER_STATUS.awaitingFunding) && (
           <span>
-            {t('nodePayments.stillOwed', { sats: due.toLocaleString(), btc: bitcoinAmount(due) })}
+            {t('nodePayments.stillOwed', { sats: formatNumber(due), btc: bitcoinAmount(due) })}
           </span>
         )}
         <span>{view.confirmations}</span>
@@ -556,7 +557,7 @@ export function OrderPayment({
           ) : null}
           {order.escrow?.moderatorFeeSats && order.escrow.feeKind !== 'filing' ? (
             <p className='ob-page-intro'>
-              {t('nodePayments.moderatorFee', { sats: order.escrow.moderatorFeeSats.toLocaleString() })}
+              {t('nodePayments.moderatorFee', { sats: formatNumber(order.escrow.moderatorFeeSats) })}
             </p>
           ) : null}
           {order.escrow && 'checkoutId' in order ? (

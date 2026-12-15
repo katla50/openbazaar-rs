@@ -1,4 +1,5 @@
 import { paired } from './catalog.ts'
+import { formatNumber } from "./format.ts";
 import { t } from './i18n/index.ts'
 import { verifyDisputeDecision, verifyFeeReceipt, type FeeReceiptRecord } from './records.ts'
 
@@ -116,8 +117,8 @@ export function verifiedRecusal(fee: DisputeFee, moderator: string): boolean {
 
 /** What the filer reads about its fee. `tip` is the chain height, when known. */
 export function disputeFeeText(fee: DisputeFee, tip?: number): string {
-  const sats = fee.amountSats === null ? t('disputeFee.theFee') : `${fee.amountSats.toLocaleString()} sats`
-  const due = fee.dueHeight === null ? '' : t('disputeFee.dueBy', { height: fee.dueHeight.toLocaleString() })
+  const sats = fee.amountSats === null ? t('disputeFee.theFee') : `${formatNumber(fee.amountSats)} sats`
+  const due = fee.dueHeight === null ? '' : t('disputeFee.dueBy', { height: formatNumber(fee.dueHeight) })
   switch (fee.state) {
     case 'awaiting-request':
       return t('disputeFee.awaitingRequest')
@@ -129,7 +130,7 @@ export function disputeFeeText(fee: DisputeFee, tip?: number): string {
       return t('disputeFee.paying', { sats })
     case 'paid':
       return tip !== undefined && fee.dueHeight !== null && tip > fee.dueHeight
-        ? t('disputeFee.paidOverdue', { sats, height: fee.dueHeight.toLocaleString() })
+        ? t('disputeFee.paidOverdue', { sats, height: formatNumber(fee.dueHeight) })
         : t('disputeFee.paid', { sats }) + due
     case 'denied':
       return t('disputeFee.denied')
@@ -142,9 +143,9 @@ export function disputeFeeText(fee: DisputeFee, tip?: number): string {
 
 /** What opening a dispute costs, before it is filed. */
 export function filingFeeNote(kind: FeeKind | undefined, sats: number | undefined): string {
-  if (kind !== 'filing') return sats ? t('disputeFee.rulingFee', { sats: sats.toLocaleString() }) : ''
+  if (kind !== 'filing') return sats ? t('disputeFee.rulingFee', { sats: formatNumber(sats) }) : ''
   if (!sats) return t('disputeFee.noFilingFee')
-  return t('disputeFee.filingFee', { sats: sats.toLocaleString() })
+  return t('disputeFee.filingFee', { sats: formatNumber(sats) })
 }
 
 const post = (path: string, body: object) =>

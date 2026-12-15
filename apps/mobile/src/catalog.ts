@@ -1,4 +1,6 @@
 import { t } from "./i18n/index.ts";
+import { CURRENCY_CODES, type CurrencyCode } from "./format.ts";
+export type { CurrencyCode };
 import { verifiedListings, verifiedStore, type StoreSummary } from "./records.ts";
 import type { LabelerLabel } from "./safety/filter";
 import { hasSession, homeFetch, servedByHomeNode, servedByLocalShop, signedFetch, targetPrefix } from "./homeNode/transport.ts";
@@ -853,11 +855,7 @@ async function postPair(body: { code?: string }): Promise<{ status: number; toke
   };
 }
 
-export type CurrencyCode = "USD" | "EUR" | "GBP" | "JPY";
-
 export type RateTable = Partial<Record<CurrencyCode, number>>;
-
-const CURRENCIES: readonly CurrencyCode[] = ["USD", "EUR", "GBP", "JPY"];
 
 /// Bitcoin prices for the estimate beside a listing. A failure here is not
 /// the shop being offline: the bitcoin amount still stands on its own.
@@ -884,7 +882,7 @@ function parseRates(value: unknown): RateTable {
   }
   const record = currencies as Record<string, unknown>;
   const rates: RateTable = {};
-  for (const code of CURRENCIES) {
+  for (const code of CURRENCY_CODES) {
     const price = record[code];
     if (typeof price === "number" && Number.isFinite(price) && price > 0) {
       rates[code] = price;

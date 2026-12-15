@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { formatNumber } from "../../format";
 import { ScrollView, Text } from "react-native";
 import * as Clipboard from "expo-clipboard";
 

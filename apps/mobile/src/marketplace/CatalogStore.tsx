@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import { listPage } from "../listPage";
@@ -54,7 +55,7 @@ export function CatalogStore({ storeId, followable, onFollowChanged, store, list
     return <nav className="ob-order-pagination" aria-label={t(bottom ? "store.paginationBottom" : "store.pagination")}>
       <button type="button" aria-label={t("common.firstPage")} disabled={paged.page === 0} onClick={() => changePage(0)}>«</button>
       <button type="button" disabled={paged.page === 0} onClick={() => changePage(paged.page - 1)}>{t("common.previous")}</button>
-      <span>{t("common.pageOf", { page: paged.page + 1, pages: paged.pages.toLocaleString() })}</span>
+      <span>{t("common.pageOf", { page: paged.page + 1, pages: formatNumber(paged.pages) })}</span>
       <button type="button" disabled={paged.page + 1 >= paged.pages} onClick={() => changePage(paged.page + 1)}>{t("common.next")}</button>
       <button type="button" aria-label={t("common.lastPage")} disabled={paged.page + 1 >= paged.pages} onClick={() => changePage(paged.pages - 1)}>»</button>
     </nav>;
@@ -81,7 +82,7 @@ export function CatalogStore({ storeId, followable, onFollowChanged, store, list
           <div className="ob-order-list-meta">
             <p role="status" aria-live="polite">
               {ordered.length > pageSize
-                ? t("store.listingsRange", { from: (paged.start + 1).toLocaleString(), to: Math.min(paged.start + pageSize, ordered.length).toLocaleString(), total: ordered.length.toLocaleString() })
+                ? t("store.listingsRange", { from: formatNumber(paged.start + 1), to: formatNumber(Math.min(paged.start + pageSize, ordered.length)), total: formatNumber(ordered.length) })
                 : t("store.listingCount", { count: ordered.length })}
             </p>
             <label className="ob-sort">{t("common.perPage")} <select aria-label={t("store.listingsPerPage")} value={pageSize} onChange={e => setPageSize(Number(e.target.value))}><option value={24}>24</option><option value={48}>48</option></select></label>

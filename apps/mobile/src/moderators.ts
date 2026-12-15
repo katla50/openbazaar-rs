@@ -1,4 +1,5 @@
 import { paired } from "./catalog.ts";
+import { formatNumber } from "./format.ts";
 import { t } from "./i18n/index.ts";
 import { parseFeeKind, type FeeKind } from "./disputeFee.ts";
 
@@ -148,8 +149,8 @@ export function caseCountsText(cases: CaseCounts): string {
 
 /** What one dispute with `moderator` costs, as a buyer or seller compares them. */
 export function feeText(moderator: Pick<KnownModerator, "feeKind" | "feeSats">): string {
-  if (moderator.feeKind === "ruling") return t("moderators.feeRuling", { sats: moderator.feeSats.toLocaleString() });
-  return moderator.feeSats ? t("moderators.feeFiling", { sats: moderator.feeSats.toLocaleString() }) : t("moderators.feeNoFiling");
+  if (moderator.feeKind === "ruling") return t("moderators.feeRuling", { sats: formatNumber(moderator.feeSats) });
+  return moderator.feeSats ? t("moderators.feeFiling", { sats: formatNumber(moderator.feeSats) }) : t("moderators.feeNoFiling");
 }
 
 /** Language tags as the owner types them: "en, pt-br". */
