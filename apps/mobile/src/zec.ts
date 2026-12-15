@@ -6,6 +6,7 @@
 // Ironwood, the pool that pays orders. Escrow is bitcoin-only.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 export type ZecNetwork = 'testnet' | 'mainnet'
 
@@ -63,12 +64,12 @@ export type ZecTicket = ZecTerms & { ticket: string }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable Zcash response.')
+    throw new Error(t('zec.unreadable'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid Zcash value.')
+    throw new Error(t('zec.invalidValue'))
   return value
 }
 function countOrNull(value: unknown): number | null {
@@ -76,7 +77,7 @@ function countOrNull(value: unknown): number | null {
 }
 function text(value: unknown): string {
   if (typeof value !== 'string' || !value)
-    throw new Error('The node returned an incomplete Zcash response.')
+    throw new Error(t('zec.incomplete'))
   return value
 }
 function textOrNull(value: unknown): string | null {
@@ -84,7 +85,7 @@ function textOrNull(value: unknown): string | null {
 }
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
   if (typeof value !== 'string' || !allowed.includes(value as T))
-    throw new Error('The node returned an unknown Zcash state.')
+    throw new Error(t('zec.unknownState'))
   return value as T
 }
 function parseNetwork(value: unknown): ZecNetwork {
@@ -93,7 +94,7 @@ function parseNetwork(value: unknown): ZecNetwork {
 
 export function parseZatoshi(value: unknown): bigint {
   if (typeof value !== 'string' || !/^\d{1,20}$/.test(value))
-    throw new Error('The node returned an invalid Zcash amount.')
+    throw new Error(t('zec.invalidAmount'))
   return BigInt(value)
 }
 

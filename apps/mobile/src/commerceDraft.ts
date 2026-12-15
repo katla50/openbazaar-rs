@@ -7,6 +7,7 @@
 // earlier version still find their variant after an edit.
 
 import type { Availability, Axis, Commerce, Returns, Sale, Service, Tier, Variant } from "./commerce.ts";
+import { t } from "./i18n/index.ts";
 import { fromMinor, toMinor } from "./pricing.ts";
 
 export const MAX_AXES = 3;
@@ -60,18 +61,18 @@ export function parseValues(text: string): string[] {
 
 /// What to fix before saving, or null.
 export function axesProblem(axes: Axis[], rows: VariantRow[]): string | null {
-  if (axes.length > MAX_AXES) return `A listing has at most ${MAX_AXES} options.`;
+  if (axes.length > MAX_AXES) return t("variants.problemTooManyAxes", { count: MAX_AXES });
   const names = new Set<string>();
   for (const axis of axes) {
-    if (!axis.name.trim()) return "Name each option, like Size or Color.";
-    if (names.has(axis.name.trim().toLowerCase())) return `"${axis.name}" is used twice.`;
+    if (!axis.name.trim()) return t("variants.problemName");
+    if (names.has(axis.name.trim().toLowerCase())) return t("variants.problemDuplicate", { name: axis.name });
     names.add(axis.name.trim().toLowerCase());
-    if (!axis.values.length) return `Give ${axis.name} at least one value.`;
-    if (axis.values.length > MAX_VALUES) return `${axis.name} has more than ${MAX_VALUES} values.`;
+    if (!axis.values.length) return t("variants.problemNoValues", { name: axis.name });
+    if (axis.values.length > MAX_VALUES) return t("variants.problemTooManyValues", { name: axis.name, count: MAX_VALUES });
   }
   const offered = rows.filter(r => r.offered);
-  if (axes.length && !offered.length) return "Offer at least one combination.";
-  if (offered.length > MAX_VARIANTS) return `A listing has at most ${MAX_VARIANTS} variants; switch some combinations off.`;
+  if (axes.length && !offered.length) return t("variants.problemNoCombination");
+  if (offered.length > MAX_VARIANTS) return t("variants.problemTooManyVariants", { count: MAX_VARIANTS });
   return null;
 }
 
@@ -119,13 +120,13 @@ export function scheduledSale(regular: number, currency: string, fields: SaleFie
   const ends = fields.endsOn.trim();
   if (!price && !starts && !ends) return null;
   const amount = price ? toMinor(price, currency) : null;
-  if (amount == null || amount <= 0) return "Enter a sale price.";
-  if (amount >= regular) return "A sale price is below the regular price.";
-  if (!starts || !ends) return "A sale needs a start and an end.";
+  if (amount == null || amount <= 0) return t("commerceDraft.salePriceRequired");
+  if (amount >= regular) return t("commerceDraft.salePriceBelow");
+  if (!starts || !ends) return t("commerceDraft.saleNeedsDates");
   const startsOn = dayNumber(starts);
   const endsOn = dayNumber(ends);
-  if (startsOn == null || endsOn == null) return "A sale date is written as a day.";
-  if (endsOn < startsOn) return "A sale ends before it starts.";
+  if (startsOn == null || endsOn == null) return t("commerceDraft.saleDateInvalid");
+  if (endsOn < startsOn) return t("commerceDraft.saleEndsBeforeStart");
   const discount = regular - amount;
   let offBps: number | null = null;
   for (let bps = 1; bps <= 9_000; bps++) {
@@ -134,7 +135,7 @@ export function scheduledSale(regular: number, currency: string, fields: SaleFie
       break;
     }
   }
-  if (offBps == null) return "A sale takes 0.01% to 90% off.";
+  if (offBps == null) return t("commerceDraft.saleRange");
   return { offBps, startsOn, endsOn };
 }
 
@@ -152,9 +153,9 @@ const MAX_WEIGHT = 0xffff_ffff;
 export function signedWeight(text: string): number | string {
   const trimmed = text.trim();
   if (!trimmed) return 0;
-  if (!/^\d+$/.test(trimmed)) return "Variant weight is a whole number of grams.";
+  if (!/^\d+$/.test(trimmed)) return t("commerceDraft.variantWeightWhole");
   const value = Number(trimmed);
-  if (!Number.isSafeInteger(value) || value > MAX_WEIGHT) return "Variant weight is a whole number of grams.";
+  if (!Number.isSafeInteger(value) || value > MAX_WEIGHT) return t("commerceDraft.variantWeightWhole");
   return value;
 }
 
@@ -182,13 +183,13 @@ export function volumeTiers(regular: number, currency: string, rows: TierRow[]):
     const qtyText = row.qty.trim();
     const priceText = row.price.trim();
     if (!qtyText && !priceText) continue;
-    if (!qtyText || !priceText) return "A volume tier is empty.";
-    if (!/^\d+$/.test(qtyText)) return "A volume tier starts at 2 and takes 0.01% to 90% off.";
+    if (!qtyText || !priceText) return t("commerceDraft.tierEmpty");
+    if (!/^\d+$/.test(qtyText)) return t("commerceDraft.tierRange");
     const minQty = Number(qtyText);
     const amount = toMinor(priceText, currency);
-    if (amount == null || amount <= 0) return "A volume tier is empty.";
-    if (amount >= regular) return "A volume tier price is below the regular price.";
-    if (minQty < 2 || minQty > 65_535) return "A volume tier starts at 2 and takes 0.01% to 90% off.";
+    if (amount == null || amount <= 0) return t("commerceDraft.tierEmpty");
+    if (amount >= regular) return t("commerceDraft.tierBelowRegular");
+    if (minQty < 2 || minQty > 65_535) return t("commerceDraft.tierRange");
     const discount = regular - amount;
     let offBps: number | null = null;
     for (let bps = 1; bps <= 9_000; bps += 1) {
@@ -197,12 +198,12 @@ export function volumeTiers(regular: number, currency: string, rows: TierRow[]):
         break;
       }
     }
-    if (offBps == null) return "A volume tier starts at 2 and takes 0.01% to 90% off.";
+    if (offBps == null) return t("commerceDraft.tierRange");
     tiers.push({ minQty, offBps });
   }
-  if (tiers.length > 4) return "A listing has at most 4 volume tiers.";
+  if (tiers.length > 4) return t("commerceDraft.tierMax");
   for (let i = 1; i < tiers.length; i += 1) {
-    if (tiers[i].minQty <= tiers[i - 1].minQty || tiers[i].offBps <= tiers[i - 1].offBps) return "Volume tiers rise in quantity and discount.";
+    if (tiers[i].minQty <= tiers[i - 1].minQty || tiers[i].offBps <= tiers[i - 1].offBps) return t("commerceDraft.tierRise");
   }
   return tiers;
 }
@@ -237,7 +238,7 @@ export const TAXONOMY: readonly { id: number; name: string }[] = [
 export function signedTaxonomy(value: string): number | string {
   const text = value.trim();
   if (!text) return 0;
-  if (!/^\d+$/.test(text) || Number(text) > 65_535) return "The category number must be a whole number up to 65535.";
+  if (!/^\d+$/.test(text) || Number(text) > 65_535) return t("commerceDraft.categoryNumber");
   return Number(text);
 }
 
@@ -257,12 +258,12 @@ export function compareAtText(amount: number, currency: string): string {
 /// The compare-at price and offers flag the listing signs. An empty compare-at means none.
 /// The record stores a yes-or-no flag, and a compare-at above every price it is compared with.
 export function priceTerms(regular: number, currency: string, compareAt: string, acceptsOffers: unknown, variantPrices: readonly number[] = []): PriceTerms | string {
-  if (typeof acceptsOffers !== "boolean") return "An offers flag is yes or no.";
+  if (typeof acceptsOffers !== "boolean") return t("commerceDraft.offersFlag");
   const text = compareAt.trim();
   const amount = text ? toMinor(text, currency) : 0;
-  if (amount == null) return "Enter a compare-at price, or leave it empty.";
+  if (amount == null) return t("commerceDraft.compareAtInvalid");
   const highest = variantPrices.reduce((top, price) => Math.max(top, price > 0 ? price : regular), regular);
-  if (amount > 0 && amount <= highest) return "A compare-at price is above every price it is compared with.";
+  if (amount > 0 && amount <= highest) return t("commerceDraft.compareAtBelow");
   return { compareAt: amount, acceptsOffers };
 }
 
@@ -293,18 +294,18 @@ export function purchaseFields(commerce: Commerce | null | undefined): { lotSize
 /// Zero is refused, and so is a size or an availability the record cannot store.
 export function purchaseTerms(lotSize: string, availability: AvailabilityDraft): PurchaseTerms | string {
   const text = lotSize.trim();
-  if (text === "0") return "A unit is at least one piece.";
-  if (text && (!/^\d+$/.test(text) || Number(text) > 65_535)) return "The lot size must be a whole number up to 65535.";
+  if (text === "0") return t("commerceDraft.unitAtLeastOne");
+  if (text && (!/^\d+$/.test(text) || Number(text) > 65_535)) return t("commerceDraft.lotSizeWhole");
   const pieces = text ? Number(text) : 1;
-  if (!knownAvailability(availability.kind)) return "Availability is in-stock, pre-order, made-to-order, or away.";
+  if (!knownAvailability(availability.kind)) return t("commerceDraft.availabilityKinds");
   if (availability.kind === "pre-order") {
     const shipsOn = dayNumber(availability.shipsOn.trim());
-    if (shipsOn == null) return "The pre-order ship date must be a date written YYYYMMDD.";
+    if (shipsOn == null) return t("commerceDraft.preorderDate");
     return { lotSize: pieces, availability: { kind: "pre-order", shipsOn } };
   }
   if (availability.kind === "made-to-order") {
     const daysText = availability.days.trim();
-    if (!/^\d+$/.test(daysText) || Number(daysText) > 365) return "The making time must be a whole number up to 365.";
+    if (!/^\d+$/.test(daysText) || Number(daysText) > 365) return t("commerceDraft.makingTime");
     return { lotSize: pieces, availability: { kind: "made-to-order", days: Number(daysText) } };
   }
   if (availability.kind === "away") return { lotSize: pieces, availability: { kind: "away" } };
@@ -350,8 +351,8 @@ function whole(text: string, max: number, label: string): number | string {
 /// Country codes the way the signed service stores them: uppercase, unique, sorted.
 export function regionList(text: string): string[] | string {
   const codes = text.split(/[\s,]+/).map(code => code.trim().toUpperCase()).filter(Boolean);
-  if (codes.length > 32) return "A service ships to at most 32 countries.";
-  if (codes.some(code => !/^[A-Z]{2}$/.test(code))) return "A region is a two-letter country code.";
+  if (codes.length > 32) return t("commerceDraft.regionMax");
+  if (codes.some(code => !/^[A-Z]{2}$/.test(code))) return t("commerceDraft.regionCode");
   return [...new Set(codes)].sort();
 }
 
@@ -371,19 +372,19 @@ export function packageFieldsOf(shipping: Commerce["shipping"] | null | undefine
 
 /// The package, handling time, free-shipping threshold and ships-to list the listing signs.
 export function shippingTerms(currency: string, input: PackageInput): PackageTerms | string {
-  const weightG = whole(input.weightG, 0xffff_ffff, "Package weight is a whole number of grams.");
+  const weightG = whole(input.weightG, 0xffff_ffff, t("commerceDraft.packageWeightWhole"));
   if (typeof weightG === "string") return weightG;
-  const lengthMm = whole(input.lengthMm, 65_535, "A package side is at most 65535 mm.");
+  const lengthMm = whole(input.lengthMm, 65_535, t("commerceDraft.sideMax"));
   if (typeof lengthMm === "string") return lengthMm;
-  const widthMm = whole(input.widthMm, 65_535, "A package side is at most 65535 mm.");
+  const widthMm = whole(input.widthMm, 65_535, t("commerceDraft.sideMax"));
   if (typeof widthMm === "string") return widthMm;
-  const heightMm = whole(input.heightMm, 65_535, "A package side is at most 65535 mm.");
+  const heightMm = whole(input.heightMm, 65_535, t("commerceDraft.sideMax"));
   if (typeof heightMm === "string") return heightMm;
-  const handlingDays = whole(input.handlingDays, 30, "Handling time is at most 30 days.");
+  const handlingDays = whole(input.handlingDays, 30, t("commerceDraft.handlingMax"));
   if (typeof handlingDays === "string") return handlingDays;
   const freeText = input.freeOver.trim();
   const freeOver = freeText ? toMinor(freeText, currency) : 0;
-  if (freeOver == null) return "Enter the free-shipping amount, or leave it empty.";
+  if (freeOver == null) return t("commerceDraft.freeShippingInvalid");
   const regions: string[][] = [];
   for (const text of input.regions) {
     const list = regionList(text);
@@ -460,20 +461,20 @@ export function listingFacts(rows: SpecificRow[], returns: ReturnsDraft): Listin
     const key = specificKey(row.key);
     const value = row.value.trim();
     if (!key && !value) continue;
-    if (!key) return "Name each item specific.";
-    if (!/^[a-z0-9-]+$/.test(key) || bytes(key) > 32) return "An item specific key is lowercase letters, digits and dashes.";
-    if (!value || bytes(value) > 120) return "An item specific value is empty or too long.";
-    if (specifics.has(key)) return "Each item specific is named once.";
-    if ((key === "gtin" || key === "upc" || key === "ean" || key === "isbn") && !validCode(key, value)) return "A product code's check digit is wrong.";
+    if (!key) return t("commerceDraft.specificName");
+    if (!/^[a-z0-9-]+$/.test(key) || bytes(key) > 32) return t("commerceDraft.specificKey");
+    if (!value || bytes(value) > 120) return t("commerceDraft.specificValue");
+    if (specifics.has(key)) return t("commerceDraft.specificDuplicate");
+    if ((key === "gtin" || key === "upc" || key === "ean" || key === "isbn") && !validCode(key, value)) return t("commerceDraft.productCode");
     specifics.set(key, value);
   }
-  if (specifics.size > 24) return "A listing has at most 24 item specifics.";
+  if (specifics.size > 24) return t("commerceDraft.specificMax");
   let signedReturns: Returns = { kind: "store" };
   if (returns.kind === "none") signedReturns = { kind: "none" };
   if (returns.kind === "days") {
-    if (!/^\d+$/.test(returns.days.trim())) return "A returns window is 1 to 365 days.";
+    if (!/^\d+$/.test(returns.days.trim())) return t("commerceDraft.returnsWindow");
     const days = Number(returns.days.trim());
-    if (days < 1 || days > 365) return "A returns window is 1 to 365 days.";
+    if (days < 1 || days > 365) return t("commerceDraft.returnsWindow");
     signedReturns = { kind: "days", days, sellerPays: returns.sellerPays };
   }
   const ordered: Record<string, string> = {};

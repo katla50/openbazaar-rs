@@ -4,6 +4,7 @@
 // URL `#fragment` — never in query `?` parameters — so browsers never send it
 // over HTTP to the moderator or vendor server.
 
+import { t } from "../i18n/index.ts";
 import { isValidBuyerPhrase, normalizeBuyerPhrase } from "../buyerLight/keys.ts";
 
 export type ParsedReceiptHash = {
@@ -22,8 +23,7 @@ export function normalizeReceiptCheckoutId(raw: string): string | null {
   return clean;
 }
 
-export const RECEIPT_LINK_HELPER_TEXT =
-  "Save in Notes or Bookmarks — opens your orders in 1 tap on a fresh Tor session. The link fragment stays on your device and is never sent to the server.";
+export const RECEIPT_LINK_HELPER_TEXT = t("torReceiptLink.helperText");
 
 function normalizeOrigin(raw: string): string | null {
   try {
@@ -74,11 +74,11 @@ export function buildReceiptRestoreUrl(
 ): string {
   const baseOrigin = normalizeOrigin(origin);
   if (!baseOrigin) {
-    throw new Error("Invalid origin for receipt restore link.");
+    throw new Error(t("torReceiptLink.invalidOrigin"));
   }
   const cleanPhrase = normalizeBuyerPhrase(phrase);
   if (!isValidBuyerPhrase(cleanPhrase)) {
-    throw new Error("Invalid 12-word BIP-39 receipt phrase.");
+    throw new Error(t("torReceiptLink.invalidPhrase"));
   }
 
   const params = new URLSearchParams();

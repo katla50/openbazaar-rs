@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { formatZec, parseZatoshi, parseZecBackend, parseZecRate, parseZecStores, parseZecWallet, ZEC_CONFIRMATIONS } from "./zec.ts";
+
+setLocale("en");
 
 test("the wallet balance and receive address parse as exact amounts", () => {
   const wallet = parseZecWallet({

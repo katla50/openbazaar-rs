@@ -6,6 +6,7 @@
 // restore orders in a fresh Tor Browser session from their 12 words + store URL.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { t } from "../i18n";
 import type { LightOrderRecord } from "../buyerLight/contracts.ts";
 import {
   pullLightOrderStatus,
@@ -24,7 +25,6 @@ import { PageHeading } from "./PageHeading.tsx";
 import { TorOrderDetail, torStatusMeta, WordGrid } from "./TorOrderDetail.tsx";
 import {
   buildReceiptRestoreUrl,
-  RECEIPT_LINK_HELPER_TEXT,
   type ParsedReceiptHash,
 } from "./torReceiptLink.ts";
 
@@ -109,7 +109,7 @@ export function TorOrders({
     setPhrase(pendingRestore.phrase);
     void store.savePhrase(pendingRestore.phrase);
     setError("");
-    setNotice("Restoring orders from your receipt link…");
+    setNotice(t("torOrders.restoringFromLink"));
     // If the link already carries explicit store URL(s), probe them immediately
     // without waiting for the public catalog to finish loading.
     if (pendingRestore.stores.length === 0 && catalogLoading) return;
@@ -129,7 +129,7 @@ export function TorOrders({
     void (async () => {
       if (urls.length === 0) {
         if (!isStillCurrent()) return;
-        setNotice("Receipt code restored from link. Choose a store below to pull your orders.");
+        setNotice(t("torOrders.restoredChooseStore"));
         onConsumeRef.current?.();
         return;
       }
@@ -146,7 +146,7 @@ export function TorOrders({
             });
             allRecovered.push(...found);
           } catch (err) {
-            lastErr = err instanceof Error ? err.message : `Could not reach ${url}.`;
+            lastErr = err instanceof Error ? err.message : t("torOrders.couldNotReach", { url });
           }
         }
         if (!isStillCurrent()) return;
@@ -158,20 +158,18 @@ export function TorOrders({
         setShowRestore(false);
         if (allRecovered.length > 0) {
           setError("");
-          setNotice(
-            `Restored ${allRecovered.length} ${allRecovered.length === 1 ? "order" : "orders"} from your receipt link.`,
-          );
+          setNotice(t("torOrders.restoredFromLink", { count: allRecovered.length }));
         } else if (lastErr && urls.length === 1) {
           setNotice("");
           setError(lastErr);
         } else {
           setError("");
-          setNotice("Receipt code restored from link. No matching orders were found at the checked stores.");
+          setNotice(t("torOrders.restoredNoOrders"));
         }
       } catch (err) {
         if (!isStillCurrent()) return;
         setNotice("");
-        setError(err instanceof Error ? err.message : "Could not restore orders from receipt link.");
+        setError(err instanceof Error ? err.message : t("torOrders.restoreFromLinkFailed"));
       } finally {
         if (isStillCurrent()) onConsumeRef.current?.();
       }
@@ -225,13 +223,13 @@ export function TorOrders({
         latest = [refreshed, ...latest.filter((o) => o.id !== refreshed.id)];
         updatedCount += 1;
       } catch (err) {
-        failed.push(`${order.title}: ${err instanceof Error ? err.message : "could not refresh"}`);
+        failed.push(t("torOrders.refreshFailed", { title: order.title, reason: err instanceof Error ? err.message : t("torOrders.couldNotRefresh") }));
       }
     }
     persistOrders(latest);
     setRefreshingAll(false);
     if (updatedCount > 0) {
-      setNotice(`Refreshed ${updatedCount} ${updatedCount === 1 ? "order" : "orders"} from ${updatedCount === 1 ? "the seller" : "sellers"}.`);
+      setNotice(t("torOrders.refreshed", { count: updatedCount }));
     }
     if (failed.length > 0) {
       setError(failed[0]);
@@ -241,7 +239,7 @@ export function TorOrders({
   if (booting) {
     return (
       <section className="ob-tor-checkout">
-        <p className="ob-meta" role="status">Loading your orders…</p>
+        <p className="ob-meta" role="status">{t("torOrders.loading")}</p>
       </section>
     );
   }
@@ -255,7 +253,7 @@ export function TorOrders({
         phrase={phrase ?? undefined}
         onUpdated={upsertOrder}
         onBack={() => setSelectedId(null)}
-        backLabel="Back to my orders"
+        backLabel={t("torOrders.backToMyOrders")}
       />
     );
   }
@@ -264,8 +262,8 @@ export function TorOrders({
     <section className="ob-tor-checkout" aria-labelledby="ob-tor-orders-title">
       <div className="ob-tor-orders-head">
         <PageHeading
-          title="My orders"
-          description="Your direct-pay orders saved in this browser. Refresh status or restore from your 12-word receipt code anytime."
+          title={t("nav.myOrders")}
+          description={t("torOrders.description")}
         />
         <div className="ob-tor-status-actions">
           {orders.length > 0 && seed && (
@@ -275,7 +273,7 @@ export function TorOrders({
               disabled={refreshingAll}
               onClick={() => void refreshAll()}
             >
-              {refreshingAll ? "Refreshing…" : "Refresh all"}
+              {refreshingAll ? t("torOrders.refreshing") : t("torOrders.refreshAll")}
             </button>
           )}
           {orders.length > 0 && (
@@ -288,7 +286,7 @@ export function TorOrders({
                 setNotice("");
               }}
             >
-              {showRestore ? "Hide restore" : "Restore with 12 words"}
+              {showRestore ? t("torOrders.hideRestore") : t("torOrders.restoreWith12Words")}
             </button>
           )}
         </div>
@@ -301,29 +299,29 @@ export function TorOrders({
       {phrase && (
         <div className="ob-tor-card">
           <div className="ob-tor-card-header">
-            <h3>Your 12-word receipt code</h3>
+            <h3>{t("torOrders.receiptCodeTitle")}</h3>
             <div className="ob-tor-card-actions">
-              <CopyButton value={phrase} label="Copy 12 words" />
+              <CopyButton value={phrase} label={t("torOrders.copy12Words")} />
               <button
                 className="ob-text-link"
                 type="button"
                 aria-expanded={showReceiptCode}
                 onClick={() => setShowReceiptCode((v) => !v)}
               >
-                {showReceiptCode ? "Hide" : "Show"}
+                {showReceiptCode ? t("safety.hide") : t("safety.show")}
               </button>
             </div>
           </div>
           <p className="ob-meta">
-            Keep these 12 words offline to recover your orders and check status in a new Tor Browser session.
+            {t("torOrders.receiptCodeNote")}
           </p>
           {showReceiptCode && <WordGrid words={phrase.split(" ")} />}
           {receiptLink && (
             <div className="ob-tor-receipt-link-block">
               <div className="ob-tor-receipt-link-row">
-                <CopyButton value={receiptLink} label="Copy 1-tap receipt link" className="ob-secondary" />
+                <CopyButton value={receiptLink} label={t("torOrders.copyReceiptLink")} className="ob-secondary" />
               </div>
-              <p className="ob-meta">{RECEIPT_LINK_HELPER_TEXT}</p>
+              <p className="ob-meta">{t("torOrders.receiptLinkHelper")}</p>
             </div>
           )}
         </div>
@@ -343,8 +341,8 @@ export function TorOrders({
             setError("");
             setNotice(
               recovered.length > 0
-                ? `Restored ${recovered.length} ${recovered.length === 1 ? "order" : "orders"} from your 12-word receipt code.`
-                : "Receipt code saved. No matching orders were found at the selected store.",
+                ? t("torOrders.restoredFromCode", { count: recovered.length })
+                : t("torOrders.receiptSavedNoOrders"),
             );
           }}
         />
@@ -382,13 +380,13 @@ export function TorOrders({
         </div>
       ) : (
         <div className="ob-tor-card">
-          <h3>No orders saved in this browser yet</h3>
+          <h3>{t("torOrders.emptyTitle")}</h3>
           <p className="ob-meta">
-            Place a direct-pay order on any product, or restore previous orders above with your 12-word receipt code.
+            {t("torOrders.emptyText")}
           </p>
           <div className="ob-tor-status-actions">
             <button className="ob-primary" type="button" onClick={onBrowse}>
-              Browse products
+              {t("bag.browseProducts")}
             </button>
           </div>
         </div>
@@ -425,7 +423,7 @@ function RestoreOrdersCard({
   const handleRestore = async () => {
     if (busy) return;
     if (!isValidBuyerPhrase(phraseText)) {
-      setError("Enter a valid 12-word BIP-39 receipt code.");
+      setError(t("torOrders.invalidPhrase"));
       return;
     }
     const cleanPhrase = normalizeBuyerPhrase(phraseText);
@@ -437,7 +435,7 @@ function RestoreOrdersCard({
           : [target];
 
     if (urls.length === 0) {
-      setError("Choose a store or enter a seller's .onion URL.");
+      setError(t("torOrders.chooseStoreOrUrl"));
       return;
     }
 
@@ -452,7 +450,7 @@ function RestoreOrdersCard({
           const found = await recoverLightOrdersFromStore({ seed, vendorUrl: url });
           allRecovered.push(...found);
         } catch (err) {
-          lastErr = err instanceof Error ? err.message : `Could not reach ${url}.`;
+          lastErr = err instanceof Error ? err.message : t("torOrders.couldNotReach", { url });
         }
       }
       if (allRecovered.length === 0 && lastErr && urls.length === 1) {
@@ -461,7 +459,7 @@ function RestoreOrdersCard({
       }
       onRestored(cleanPhrase, allRecovered);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not restore orders.");
+      setError(err instanceof Error ? err.message : t("torOrders.restoreFailed"));
     } finally {
       setBusy(false);
     }
@@ -469,9 +467,9 @@ function RestoreOrdersCard({
 
   return (
     <div className="ob-tor-card">
-      <h3>Restore with 12 words</h3>
+      <h3>{t("torOrders.restoreWith12Words")}</h3>
       <p className="ob-meta">
-        Enter or autofill your 12-word receipt code to pull your order status, payment details, and seller messages directly from the seller's node.
+        {t("torOrders.restoreDescription")}
       </p>
       {error && <p className="ob-error" role="alert">{error}</p>}
       <form
@@ -486,14 +484,14 @@ function RestoreOrdersCard({
           type="text"
           name="username"
           autoComplete="username"
-          value="OpenBazaar Receipt"
+          value={t("torCheckout.receiptAutofillName")}
           readOnly
           tabIndex={-1}
           aria-hidden="true"
           className="ob-autofill-username"
         />
         <label className="ob-tor-compact-field">
-          <span>12-word receipt code</span>
+          <span>{t("torOrders.receiptCodeLabel")}</span>
           <div className="ob-tor-secret-row">
             <input
               className="ob-tor-input"
@@ -502,7 +500,7 @@ function RestoreOrdersCard({
               autoComplete="current-password"
               value={phraseText}
               onChange={(e) => setPhraseText(e.target.value)}
-              placeholder="twelve space-separated BIP 39 words"
+              placeholder={t("torOrders.receiptCodePlaceholder")}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
@@ -513,35 +511,35 @@ function RestoreOrdersCard({
               aria-pressed={showPhrase}
               onClick={() => setShowPhrase((v) => !v)}
             >
-              {showPhrase ? "Hide" : "Show"}
+              {showPhrase ? t("safety.hide") : t("safety.show")}
             </button>
           </div>
         </label>
 
         {knownStores.length > 0 ? (
           <label className="ob-tor-compact-field">
-            <span>Store to check</span>
+            <span>{t("torOrders.storeToCheck")}</span>
             <select
               className="ob-tor-select"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             >
               {knownStores.length > 1 && (
-                <option value="__all__">All known stores ({knownStores.length})</option>
+                <option value="__all__">{t("torOrders.allKnownStores", { total: knownStores.length })}</option>
               )}
               {knownStores.map((s) => (
                 <option key={s.url} value={s.url}>
                   {s.name} ({s.url.replace(/^https?:\/\//, "").slice(0, 20)}…)
                 </option>
               ))}
-              <option value="__custom__">Custom store .onion URL…</option>
+              <option value="__custom__">{t("torOrders.customStoreOption")}</option>
             </select>
           </label>
         ) : null}
 
         {(target === "__custom__" || knownStores.length === 0) && (
           <label className="ob-tor-compact-field">
-            <span>Seller store URL</span>
+            <span>{t("torOrders.sellerStoreUrl")}</span>
             <input
               className="ob-tor-input"
               type="text"
@@ -560,7 +558,7 @@ function RestoreOrdersCard({
             type="submit"
             disabled={busy || !phraseText.trim()}
           >
-            {busy ? "Restoring orders…" : "Restore orders"}
+            {busy ? t("torOrders.restoring") : t("torOrders.restoreOrders")}
           </button>
         </div>
       </form>

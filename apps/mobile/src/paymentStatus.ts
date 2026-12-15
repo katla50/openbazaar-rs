@@ -1,4 +1,5 @@
 import type { NetworkName } from './catalog'
+import { t } from './i18n/index.ts'
 import { ORDER_STATUS } from './orderState.ts'
 
 // The node does not expose a fee estimate, so the client keeps this much back
@@ -44,23 +45,23 @@ export function paymentStatusView(input: PaymentStatusInput): PaymentStatusView 
 
 function confirmationsText({ status, confirmations, requiredConfirmations }: PaymentStatusInput): string {
   if (status === 'Shipped' || status === ORDER_STATUS.completed)
-    return confirmations > 0 ? `Confirmations: ${confirmations}` : 'Local confirmation details unavailable'
-  if (status === ORDER_STATUS.paid) return 'Confirmed'
+    return confirmations > 0 ? t('paymentStatus.confirmations', { count: confirmations }) : t('paymentStatus.localUnavailable')
+  if (status === ORDER_STATUS.paid) return t('paymentStatus.confirmed')
   return requiredConfirmations === undefined
-    ? `Confirmations: ${confirmations}`
-    : `Confirmations: ${confirmations} / ${requiredConfirmations}`
+    ? t('paymentStatus.confirmations', { count: confirmations })
+    : t('paymentStatus.confirmationsOf', { count: confirmations, required: requiredConfirmations })
 }
 
 function progressText({ status, confirmations, receivedSats = 0, requiredConfirmations, sending, payTxid }: PaymentStatusInput): string | null {
   if (status === 'Shipped' || status === ORDER_STATUS.completed) return null
-  if (sending) return 'Sending payment from your node wallet…'
+  if (sending) return t('paymentStatus.sending')
   if (status === ORDER_STATUS.paid) return null
   if (status === ORDER_STATUS.paymentSeen) {
-    if (requiredConfirmations === undefined) return 'Payment seen. Waiting for confirmations.'
+    if (requiredConfirmations === undefined) return t('paymentStatus.seenWaiting')
     const left = Math.max(1, requiredConfirmations - confirmations)
-    return `Payment seen. Waiting for ${left} more confirmation${left === 1 ? '' : 's'}.`
+    return t('paymentStatus.seenWaitingMore', { count: left })
   }
-  if (payTxid && confirmations === 0 && receivedSats === 0) return 'Payment sent. Waiting for the node to see it on the chain.'
+  if (payTxid && confirmations === 0 && receivedSats === 0) return t('paymentStatus.sentWaiting')
   return null
 }
 
@@ -78,12 +79,12 @@ function balanceNote({ network, status, dueSats, wallet }: PaymentStatusInput): 
   if (wallet.spendableSats + unconfirmed >= needed)
     return {
       kind: 'pending',
-      message: `${sats(unconfirmed)} sats are waiting for a confirmation. You can pay once they confirm.`
+      message: t('paymentStatus.pendingConfirm', { sats: sats(unconfirmed) })
     }
-  const waiting = (unconfirmed > 0 ? ` ${sats(unconfirmed)} more sats are waiting for a confirmation.` : '')
-    + (heldBack > 0 ? ` ${sats(heldBack)} sats of change from earlier payments is held back so those payments stay unlinked on chain.` : '')
+  const waiting = (unconfirmed > 0 ? t('paymentStatus.moreWaiting', { sats: sats(unconfirmed) }) : '')
+    + (heldBack > 0 ? t('paymentStatus.heldBack', { sats: sats(heldBack) }) : '')
   return {
     kind: 'short',
-    message: `Your wallet has ${sats(wallet.spendableSats)} spendable sats. This payment needs about ${sats(needed)}, including up to ${sats(reserve)} sats kept for the network fee.${waiting}`
+    message: t('paymentStatus.short', { spendable: sats(wallet.spendableSats), needed: sats(needed), reserve: sats(reserve), waiting })
   }
 }

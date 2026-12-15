@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
+import { t } from "../i18n";
+import { orderStatusText } from "../orderStatus.ts";
 import type { ListingHeader } from "../catalog.ts";
 import {
   buildOfflineDisputeBundle,
@@ -47,7 +49,7 @@ export function BuyerLightApp({ onPairHomeNode }: { onPairHomeNode: () => void }
   if (Platform.OS === "web") {
     return (
       <ScrollView contentContainerStyle={ui.screen}>
-        <Notice text="Buyer-only checkout runs only in the signed OpenBazaar app, never in seller-served web pages." tone="error" />
+        <Notice text={t("native.buyerLight.webOnly")} tone="error" />
       </ScrollView>
     );
   }
@@ -90,7 +92,7 @@ export function BuyerLightApp({ onPairHomeNode }: { onPairHomeNode: () => void }
   if (booting) {
     return (
       <View style={styles.center}>
-        <Text style={ui.muted}>Loading buyer-only mode…</Text>
+        <Text style={ui.muted}>{t("native.buyerLight.loading")}</Text>
       </View>
     );
   }
@@ -114,15 +116,15 @@ export function BuyerLightApp({ onPairHomeNode }: { onPairHomeNode: () => void }
     <View style={styles.fill}>
       <View style={styles.banner}>
         <Text style={styles.bannerText}>
-          Buyer-only mode · {seed.network === "testnet4" ? "Testnet4 (test coins, no value)" : "Mainnet"} · No home node required
+          {t("native.buyerLight.banner", { network: seed.network === "testnet4" ? t("native.buyerLight.testnet4") : t("nodePayments.mainnet") })}
         </Text>
       </View>
       <View style={styles.navBar}>
         {(
           [
-            ["shop", "Shop"],
-            ["orders", `Orders (${orders.length})`],
-            ["seed", "Recovery seed"],
+            ["shop", t("native.tabs.shop")],
+            ["orders", t("native.buyerLight.ordersCount", { count: orders.length })],
+            ["seed", t("native.buyerLight.recoverySeed")],
           ] as const
         ).map(([id, label]) => (
           <Pressable
@@ -189,11 +191,11 @@ function SeedSetup({ onReady, onPairHomeNode }: { onReady: (phrase: string) => P
     const words = generated.split(" ");
     return (
       <ScrollView contentContainerStyle={ui.screen}>
-        <Text style={ui.title}>Write down your 12 recovery words</Text>
+        <Text style={ui.title}>{t("native.buyerLight.writeWordsTitle")}</Text>
         <Text style={ui.subtitle}>
-          These 12 words deterministically derive all of your buyer order, escrow, and payout keys. If you lose this phone, these words recover your orders and escrow control.
+          {t("native.buyerLight.writeWordsBody")}
         </Text>
-        <Card title="12-word BIP 39 recovery phrase">
+        <Card title={t("native.buyerLight.phraseCard")}>
           <View style={styles.wordGrid}>
             {words.map((word, index) => (
               <Text key={`${index}-${word}`} style={styles.wordChip} selectable>
@@ -209,10 +211,10 @@ function SeedSetup({ onReady, onPairHomeNode }: { onReady: (phrase: string) => P
           style={styles.checkRow}
         >
           <View style={[styles.checkbox, backedUp && styles.checkboxOn]} />
-          <Text style={ui.subtitle}>I wrote down all 12 words in order.</Text>
+          <Text style={ui.subtitle}>{t("native.buyerLight.wroteWords")}</Text>
         </Pressable>
-        <Button label="Continue to buyer-only mode" disabled={!backedUp} onPress={() => void onReady(generated)} />
-        <Button label="Back" kind="plain" onPress={() => setMode("choose")} />
+        <Button label={t("native.buyerLight.continue")} disabled={!backedUp} onPress={() => void onReady(generated)} />
+        <Button label={t("sendDialog.back")} kind="plain" onPress={() => setMode("choose")} />
       </ScrollView>
     );
   }
@@ -220,59 +222,59 @@ function SeedSetup({ onReady, onPairHomeNode }: { onReady: (phrase: string) => P
   if (mode === "restore") {
     return (
       <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
-        <Text style={ui.title}>Restore from 12 recovery words</Text>
+        <Text style={ui.title}>{t("native.buyerLight.restoreTitle")}</Text>
         <Text style={ui.subtitle}>
-          Enter your 12-word BIP 39 recovery phrase to restore your deterministic buyer order and escrow keys.
+          {t("native.buyerLight.restoreBody")}
         </Text>
         {error ? <Notice text={error} tone="error" /> : null}
         <TextInput
           style={[ui.input, styles.multiline]}
           value={restoreText}
           onChangeText={setRestoreText}
-          placeholder="twelve space-separated BIP 39 words"
+          placeholder={t("native.buyerLight.restorePlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           multiline
-          accessibilityLabel="12-word recovery phrase"
+          accessibilityLabel={t("native.buyerLight.restoreAria")}
         />
         <Button
-          label="Restore keys"
+          label={t("native.buyerLight.restoreKeys")}
           disabled={!restoreText.trim()}
           onPress={() => {
             if (!isValidBuyerPhrase(restoreText)) {
-              setError("That is not a valid 12-word BIP 39 recovery phrase.");
+              setError(t("native.buyerLight.invalidPhrase"));
               return;
             }
             setError(null);
             void onReady(restoreText);
           }}
         />
-        <Button label="Back" kind="plain" onPress={() => setMode("choose")} />
+        <Button label={t("sendDialog.back")} kind="plain" onPress={() => setMode("choose")} />
       </ScrollView>
     );
   }
 
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Buy without a home node</Text>
+      <Text style={ui.title}>{t("native.buyerLight.buyTitle")}</Text>
       <Text style={ui.subtitle}>
-        Verify listings and escrow addresses locally in signed app code, fund orders via QR from any wallet, pull sealed seller updates on demand, and retain signed contracts for disputes.
+        {t("native.buyerLight.buyBody")}
       </Text>
-      <Card title="12-word recovery seed">
+      <Card title={t("native.buyerLight.seedCard")}>
         <Text style={ui.muted}>
-          Your keys stay on this device and are recoverable from a standard 12-word BIP 39 seed. No store hosting or 24/7 Tor mailbox is needed.
+          {t("native.buyerLight.seedNote")}
         </Text>
         <Button
-          label="Create new 12-word recovery seed"
+          label={t("native.buyerLight.createSeed")}
           onPress={() => {
             setGenerated(generateBuyerPhrase());
             setBackedUp(false);
             setMode("create");
           }}
         />
-        <Button label="Restore existing 12-word seed" kind="plain" onPress={() => setMode("restore")} />
+        <Button label={t("native.buyerLight.restoreSeed")} kind="plain" onPress={() => setMode("restore")} />
       </Card>
-      <Button label="Pair with a home node instead" kind="plain" onPress={onPairHomeNode} />
+      <Button label={t("native.buyerLight.pairHomeInstead")} kind="plain" onPress={onPairHomeNode} />
     </ScrollView>
   );
 }
@@ -301,7 +303,7 @@ function LightShopView({
       setStore(verified);
       setSelected(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open that store.");
+      setError(err instanceof Error ? err.message : t("native.buyerLight.openFailed"));
     } finally {
       setBusy(false);
     }
@@ -311,7 +313,7 @@ function LightShopView({
     if (!store || !selected || busy) return;
     const quantity = Number.parseInt(quantityText, 10);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-      setError("Enter a whole quantity between 1 and 99.");
+      setError(t("native.buyerLight.quantityInvalid"));
       return;
     }
     setBusy(true);
@@ -329,7 +331,7 @@ function LightShopView({
       });
       await onOrderPlaced(record);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not place order.");
+      setError(err instanceof Error ? err.message : t("native.buyerLight.placeFailed"));
     } finally {
       setBusy(false);
     }
@@ -338,35 +340,35 @@ function LightShopView({
   if (store && selected) {
     return (
       <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
-        <Button label="Back to store listings" kind="plain" onPress={() => setSelected(null)} />
+        <Button label={t("native.buyerLight.backToListings")} kind="plain" onPress={() => setSelected(null)} />
         <Text style={ui.title}>{selected.title}</Text>
         <Text style={ui.muted}>
           {selected.seller} · {selected.priceSats.toLocaleString("en-US")} sats ({formatBtc(selected.priceSats)})
         </Text>
         {selected.description ? <Text style={ui.subtitle}>{selected.description}</Text> : null}
-        <Card title="Pull-mode checkout">
+        <Card title={t("native.buyerLight.checkoutTitle")}>
           <Text style={ui.muted}>
-            Your order is sealed locally to the store's verified mailbox key. You will get a verified Bitcoin payment address & QR code to pay from any wallet.
+            {t("native.buyerLight.checkoutNote")}
           </Text>
-          <Text style={ui.rowLabel}>Quantity</Text>
+          <Text style={ui.rowLabel}>{t("bag.quantity")}</Text>
           <TextInput
             style={ui.input}
             value={quantityText}
             onChangeText={setQuantityText}
             keyboardType="number-pad"
-            accessibilityLabel="Quantity"
+            accessibilityLabel={t("bag.quantity")}
           />
-          <Text style={ui.rowLabel}>{selected.kind === "physical" ? "Shipping address" : "Delivery note"}</Text>
+          <Text style={ui.rowLabel}>{selected.kind === "physical" ? t("torCheckout.shippingAddress") : t("torCheckout.deliveryNote")}</Text>
           <TextInput
             style={[ui.input, styles.multiline]}
             value={shipTo}
             onChangeText={setShipTo}
             multiline
-            placeholder={selected.kind === "physical" ? "Name, street, city, region, postal code, country" : "How should the seller deliver this?"}
-            accessibilityLabel={selected.kind === "physical" ? "Shipping address" : "Delivery note"}
+            placeholder={selected.kind === "physical" ? t("torCheckout.shippingPlaceholder") : t("torCheckout.deliveryPlaceholder")}
+            accessibilityLabel={selected.kind === "physical" ? t("torCheckout.shippingAddress") : t("torCheckout.deliveryNote")}
           />
           {error ? <Notice text={error} tone="error" /> : null}
-          <Button label="Seal & place order" busy={busy} onPress={() => void placeOrder()} />
+          <Button label={t("native.buyerLight.sealOrder")} busy={busy} onPress={() => void placeOrder()} />
         </Card>
       </ScrollView>
     );
@@ -374,26 +376,26 @@ function LightShopView({
 
   return (
     <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
-      <Card title="Open a verified store">
+      <Card title={t("native.buyerLight.openStoreTitle")}>
         <Text style={ui.muted}>
-          Paste a seller's .onion or https:// store address. Signatures and hostile-text filters run locally inside this app.
+          {t("native.buyerLight.openStoreNote")}
         </Text>
         <TextInput
           style={ui.input}
           value={urlDraft}
           onChangeText={setUrlDraft}
-          placeholder="http://….onion or https://…"
+          placeholder={t("native.buyerLight.openStorePlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Store address"
+          accessibilityLabel={t("directBrowse.storeAddress")}
         />
         {error ? <Notice text={error} tone="error" /> : null}
-        <Button label="Open & verify store" busy={busy} disabled={!urlDraft.trim()} onPress={() => void openStore()} />
+        <Button label={t("native.buyerLight.openStoreAction")} busy={busy} disabled={!urlDraft.trim()} onPress={() => void openStore()} />
       </Card>
       {store ? (
-        <Card title={`${store.catalog.store.name} (${store.catalog.listings.length} verified listings)`}>
+        <Card title={t("native.buyerLight.verifiedListings", { name: store.catalog.store.name, count: store.catalog.listings.length })}>
           {store.catalog.listings.length === 0 ? (
-            <Text style={ui.muted}>No verified listings in this store.</Text>
+            <Text style={ui.muted}>{t("native.buyerLight.noVerified")}</Text>
           ) : (
             store.catalog.listings.map((item) => (
               <Pressable
@@ -408,7 +410,7 @@ function LightShopView({
               >
                 <Text style={styles.listingTitle}>{item.title}</Text>
                 <Text style={ui.muted}>
-                  {item.priceSats.toLocaleString("en-US")} sats · {item.kind === "digital" ? "Digital" : `Ships from ${item.shipFrom}`}
+                  {item.priceSats.toLocaleString("en-US")} sats · {item.kind === "digital" ? t("native.buyerLight.digital") : t("native.buyerLight.shipsFrom", { place: item.shipFrom })}
                 </Text>
               </Pressable>
             ))
@@ -422,9 +424,9 @@ function LightShopView({
 function LightOrdersList({ orders, onSelect }: { orders: LightOrderRecord[]; onSelect: (id: string) => void }) {
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Your local orders</Text>
+      <Text style={ui.title}>{t("native.buyerLight.localOrders")}</Text>
       {orders.length === 0 ? (
-        <Text style={ui.muted}>No orders yet. Open a store in the Shop tab to place a pull-mode order.</Text>
+        <Text style={ui.muted}>{t("native.buyerLight.localOrdersEmpty")}</Text>
       ) : (
         orders.map((order) => (
           <Pressable key={order.id} accessibilityRole="button" onPress={() => onSelect(order.id)} style={styles.orderCard}>
@@ -432,8 +434,8 @@ function LightOrdersList({ orders, onSelect }: { orders: LightOrderRecord[]; onS
             <Text style={ui.subtitle}>
               {order.quantity} × {order.title}
             </Text>
-            <Row label="Status" value={order.status} />
-            <Row label="Total" value={`${order.totalSats.toLocaleString("en-US")} sats`} />
+            <Row label={t("native.buyerLight.status")} value={orderStatusText(order.status)} />
+            <Row label={t("sendRail.total")} value={`${order.totalSats.toLocaleString("en-US")} sats`} />
           </Pressable>
         ))
       )}
@@ -472,7 +474,7 @@ function LightOrderDetail({
       const updated = await pullLightOrderStatus(order, seed, nativeLightFetcher);
       await onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not pull order status.");
+      setError(err instanceof Error ? err.message : t("native.buyerLight.pullStatusFailed"));
     } finally {
       setBusy(false);
     }
@@ -487,7 +489,7 @@ function LightOrderDetail({
       setChatDraft("");
       await onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send message.");
+      setError(err instanceof Error ? err.message : t("native.buyerLight.sendMessageFailed"));
     } finally {
       setBusy(false);
     }
@@ -500,7 +502,7 @@ function LightOrderDetail({
       const updated = await confirmLightOrderComplete(order, seed, nativeLightFetcher);
       await onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm order arrival.");
+      setError(err instanceof Error ? err.message : t("native.buyerLight.confirmFailed"));
     } finally {
       setBusy(false);
     }
@@ -508,7 +510,7 @@ function LightOrderDetail({
 
   return (
     <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
-      <Button label="Back to orders" kind="plain" onPress={onBack} />
+      <Button label={t("native.buyerLight.backToOrders")} kind="plain" onPress={onBack} />
       <Text style={ui.title}>{order.sellerName}</Text>
       <Text style={ui.subtitle}>
         {order.quantity} × {order.title}
@@ -516,31 +518,31 @@ function LightOrderDetail({
       {error ? <Notice text={error} tone="error" /> : null}
       {order.declinedReason ? <Notice text={order.declinedReason} tone="error" /> : null}
 
-      <Card title="Order status (pull-based)">
-        <Row label="Status" value={order.status} />
-        <Row label="Total" value={`${order.totalSats.toLocaleString("en-US")} sats (${formatBtc(order.totalSats)})`} />
-        <Row label="Received" value={`${order.receivedSats.toLocaleString("en-US")} sats (${order.confirmations} confs)`} />
-        <Row label="Last pulled" value={ago(order.lastPulledAt)} />
-        <Button label="Refresh status from seller" busy={busy} onPress={() => void pullStatus()} />
+      <Card title={t("native.buyerLight.orderStatusTitle")}>
+        <Row label={t("native.buyerLight.status")} value={orderStatusText(order.status)} />
+        <Row label={t("sendRail.total")} value={`${order.totalSats.toLocaleString("en-US")} sats (${formatBtc(order.totalSats)})`} />
+        <Row label={t("nodePayments.received")} value={t("native.buyerLight.receivedValue", { sats: order.receivedSats.toLocaleString("en-US"), confs: order.confirmations })} />
+        <Row label={t("native.buyerLight.lastPulled")} value={ago(order.lastPulledAt)} />
+        <Button label={t("native.buyerLight.refreshStatus")} busy={busy} onPress={() => void pullStatus()} />
         {order.status === "Shipped" ? (
-          <Button label="Confirm it arrived" kind="plain" busy={busy} onPress={() => void confirmArrival()} />
+          <Button label={t("remoteOrder.confirmArrived")} kind="plain" busy={busy} onPress={() => void confirmArrival()} />
         ) : null}
       </Card>
 
       {order.paymentAddress && order.paymentUri ? (
-        <Card title="Pay from any external wallet">
+        <Card title={t("native.buyerLight.payExternal")}>
           <Text style={ui.muted}>
-            Scan this BIP-21 QR code or copy the verified {order.network} address to fund from any wallet you already use.
+            {t("native.buyerLight.payNote", { network: order.network })}
           </Text>
           <Qr value={order.paymentUri} />
-          <Row label="Address" value={order.paymentAddress} />
+          <Row label={t("walletLock.address")} value={order.paymentAddress} />
           <Button
-            label={copied === "address" ? "Copied address" : "Copy payment address"}
+            label={copied === "address" ? t("native.buyerLight.copiedAddress") : t("sales.copyPayment")}
             kind="plain"
             onPress={() => void copyValue("address", order.paymentAddress!)}
           />
           <Button
-            label={copied === "uri" ? "Copied BIP-21 URI" : "Copy BIP-21 URI"}
+            label={copied === "uri" ? t("native.buyerLight.copiedUri") : t("native.buyerLight.copyUri")}
             kind="plain"
             onPress={() => void copyValue("uri", order.paymentUri!)}
           />
@@ -548,22 +550,22 @@ function LightOrderDetail({
       ) : null}
 
       {order.fulfillment ? (
-        <Card title={order.fulfillment.content ? "Digital delivery" : "Shipment"}>
-          {order.fulfillment.carrier ? <Row label="Carrier" value={order.fulfillment.carrier} /> : null}
-          {order.fulfillment.tracking ? <Row label="Tracking" value={order.fulfillment.tracking} /> : null}
-          {order.trackingStatus ? <Row label="Tracking status" value={order.trackingStatus} /> : null}
+        <Card title={order.fulfillment.content ? t("bag.digitalDelivery") : t("torOrderDetail.shipment")}>
+          {order.fulfillment.carrier ? <Row label={t("sales.carrier")} value={order.fulfillment.carrier} /> : null}
+          {order.fulfillment.tracking ? <Row label={t("native.buyerLight.tracking")} value={order.fulfillment.tracking} /> : null}
+          {order.trackingStatus ? <Row label={t("native.buyerLight.trackingStatus")} value={order.trackingStatus} /> : null}
           {order.fulfillment.note ? <Text style={ui.subtitle}>{order.fulfillment.note}</Text> : null}
           {order.fulfillment.content ? <Text style={ui.subtitle} selectable>{order.fulfillment.content}</Text> : null}
         </Card>
       ) : null}
 
-      <Card title="Messages">
+      <Card title={t("messageThread.title")}>
         {order.messages.length === 0 ? (
-          <Text style={ui.muted}>No messages yet.</Text>
+          <Text style={ui.muted}>{t("classifieds.noMessages")}</Text>
         ) : (
           order.messages.map((msg) => (
             <View key={msg.id} style={styles.messageRow}>
-              <Text style={ui.rowLabel}>{msg.from === "buyer" ? "You" : order.sellerName}</Text>
+              <Text style={ui.rowLabel}>{msg.from === "buyer" ? t("native.buyerLight.you") : order.sellerName}</Text>
               <Text style={ui.subtitle}>{msg.text}</Text>
             </View>
           ))
@@ -572,44 +574,44 @@ function LightOrderDetail({
           style={ui.input}
           value={chatDraft}
           onChangeText={setChatDraft}
-          placeholder="Message seller…"
-          accessibilityLabel="Message seller"
+          placeholder={t("torOrderDetail.messageSellerPlaceholder")}
+          accessibilityLabel={t("torOrderDetail.messageSeller")}
         />
-        <Button label="Send message" kind="plain" busy={busy} disabled={!chatDraft.trim()} onPress={() => void sendMessage()} />
+        <Button label={t("torOrderDetail.sendMessage")} kind="plain" busy={busy} disabled={!chatDraft.trim()} onPress={() => void sendMessage()} />
       </Card>
 
-      <Card title="Locally retained signed contract">
+      <Card title={t("native.buyerLight.contractTitle")}>
         <Text style={ui.muted}>
-          Signed store record and listing record are stored locally on this device so you can prove your order terms even if the seller shuts off their node.
+          {t("native.buyerLight.contractNote")}
         </Text>
-        <Row label="Store key" value={`${order.storeId.slice(0, 16)}…`} />
-        <Row label="Order drop id" value={order.dropIdHex} />
+        <Row label={t("native.buyerLight.storeKey")} value={`${order.storeId.slice(0, 16)}…`} />
+        <Row label={t("native.buyerLight.dropId")} value={order.dropIdHex} />
         {order.escrow ? (
           <>
-            <Text style={ui.rowLabel}>Offline-seller dispute (direct to moderator)</Text>
+            <Text style={ui.rowLabel}>{t("native.buyerLight.offlineDispute")}</Text>
             <TextInput
               style={[ui.input, styles.multiline]}
               value={disputeMemo}
               onChangeText={setDisputeMemo}
               multiline
-              placeholder="Describe what went wrong for the moderator"
-              accessibilityLabel="Dispute memo"
+              placeholder={t("native.buyerLight.disputePlaceholder")}
+              accessibilityLabel={t("native.buyerLight.disputeMemo")}
             />
             <Button
-              label="Build signed dispute payload"
+              label={t("native.buyerLight.buildDispute")}
               disabled={!disputeMemo.trim()}
               onPress={() => {
                 try {
                   setError(null);
                   setDisputeBundle(buildOfflineDisputeBundle(order, seed, disputeMemo));
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not build dispute payload.");
+                  setError(err instanceof Error ? err.message : t("native.buyerLight.buildDisputeFailed"));
                 }
               }}
             />
             {disputeBundle ? (
               <Notice
-                text={`Dispute payload signed for moderator at ${disputeBundle.moderatorUrl} (verified escrow ${disputeBundle.verifiedFundingAddress}).`}
+                text={t("native.buyerLight.disputeSigned", { url: disputeBundle.moderatorUrl, address: disputeBundle.verifiedFundingAddress })}
               />
             ) : null}
           </>
@@ -634,22 +636,22 @@ function SeedBackupView({
   const payout0 = useMemo(() => derivePayoutAddress(seed, 0), [seed]);
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Recovery seed</Text>
-      <Card title="Deterministic buyer identity">
-        <Row label="Network" value={seed.network} />
-        <Row label="First Taproot payout" value={payout0} />
+      <Text style={ui.title}>{t("native.buyerLight.recoverySeed")}</Text>
+      <Card title={t("native.buyerLight.identityCard")}>
+        <Row label={t("walletLock.network")} value={seed.network} />
+        <Row label={t("native.buyerLight.firstTaproot")} value={payout0} />
         <Text style={ui.muted}>
-          Keep your 12-word phrase offline. Anyone with these 12 words can control your buyer order and escrow keys.
+          {t("native.buyerLight.seedNote2")}
         </Text>
         {reveal ? (
           <Text style={styles.seedReveal} selectable>
             {phrase}
           </Text>
         ) : null}
-        <Button label={reveal ? "Hide 12 words" : "Reveal 12 recovery words"} kind="plain" onPress={() => setReveal((v) => !v)} />
+        <Button label={reveal ? t("native.buyerLight.hideWords") : t("native.buyerLight.revealWords")} kind="plain" onPress={() => setReveal((v) => !v)} />
       </Card>
-      <Button label="Pair with a home node" kind="plain" onPress={onPairHomeNode} />
-      <Button label="Reset buyer-only seed on this phone" kind="danger" onPress={() => void onReset()} />
+      <Button label={t("native.buyerLight.pairHome")} kind="plain" onPress={onPairHomeNode} />
+      <Button label={t("native.buyerLight.resetSeed")} kind="danger" onPress={() => void onReset()} />
     </ScrollView>
   );
 }

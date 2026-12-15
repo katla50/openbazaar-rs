@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import { displayNameError, setVacation, storeImageChange, updateProfile, type ProfileChanges, type SellerProfile, type StoreImageField } from "../seller";
 import { DirectoryListing } from "./DirectoryListing";
 import { PageHeading } from "./PageHeading";
@@ -44,7 +45,7 @@ export function StoreSetup({ profile, onSaved, onViewStore }: { profile: SellerP
     if (!profile.setUp) return;
     await run(async () => {
       const next = await updateProfile(storeImageChange(field, hash));
-      onSaved(next, "Store saved and signed", false);
+      onSaved(next, t("storeSetup.saved"), false);
     });
   }
   async function pause(away: boolean) {
@@ -53,7 +54,7 @@ export function StoreSetup({ profile, onSaved, onViewStore }: { profile: SellerP
     setError("");
     await run(async () => {
       const next = await setVacation(away);
-      onSaved(next, next.away ? "Your store is paused" : "Your store is taking orders again");
+      onSaved(next, next.away ? t("storeSetup.paused") : t("storeSetup.resumed"));
     });
     setBusy(false);
   }
@@ -64,7 +65,7 @@ export function StoreSetup({ profile, onSaved, onViewStore }: { profile: SellerP
       await run(async () => {
         const next = await updateProfile({ avatar: fields.avatar, banner: fields.banner });
         setFields(fieldsOf(next));
-        onSaved(next, "Store saved and signed");
+        onSaved(next, t("storeSetup.saved"));
       });
       setBusy(false);
       return;
@@ -81,62 +82,62 @@ export function StoreSetup({ profile, onSaved, onViewStore }: { profile: SellerP
     await run(async () => {
       const next = await updateProfile({ ...fields, shipsTo });
       setFields(fieldsOf(next));
-      onSaved(next, first ? "Your store is open" : "Store saved and signed");
+      onSaved(next, first ? t("storeSetup.opened") : t("storeSetup.saved"));
     });
     setBusy(false);
   }
   return <section className="ob-store-setup">
-    <PageHeading title={first ? "Set up your store" : "Store settings"} description="Manage store identity, customer policies, shipping coverage, and payment methods." action={profile.setUp ? <button className="ob-secondary" onClick={() => void view()}>View your store</button> : undefined}/>
+    <PageHeading title={first ? "storeSetup.setupTitle" : "nav.storeSettings"} description="storeSetup.description" action={profile.setUp ? <button className="ob-secondary" onClick={() => void view()}>{t("storeSetup.viewStore")}</button> : undefined}/>
     <form className="ob-store-form" onSubmit={e => void save(e)}>
       <div className="ob-store-images">
         <div className="ob-store-banner-edit">
-          {fields.banner ? <MediaImage hash={fields.banner} alt="Store banner" className="ob-store-banner-img"/> : <span className="ob-store-banner-empty">No banner</span>}
+          {fields.banner ? <MediaImage hash={fields.banner} alt={t("storeSetup.bannerAlt")} className="ob-store-banner-img"/> : <span className="ob-store-banner-empty">{t("storeSetup.noBanner")}</span>}
           <div className="ob-store-image-actions">
-            <ImageUpload label={fields.banner ? "Change banner" : "Add banner"} onUploaded={hash => keepImage("banner", hash)}/>
-            {fields.banner && <button type="button" className="ob-text-link" onClick={() => void keepImage("banner", null)}>Remove</button>}
+            <ImageUpload label={fields.banner ? t("storeSetup.changeBanner") : t("storeSetup.addBanner")} onUploaded={hash => keepImage("banner", hash)}/>
+            {fields.banner && <button type="button" className="ob-text-link" onClick={() => void keepImage("banner", null)}>{t("bag.remove")}</button>}
           </div>
         </div>
         <div className="ob-store-avatar-edit">
-          <span className="ob-store-avatar">{fields.avatar ? <MediaImage hash={fields.avatar} alt="Store avatar"/> : (fields.name.charAt(0) || "?")}</span>
-          <ImageUpload label={fields.avatar ? "Change avatar" : "Add avatar"} onUploaded={hash => keepImage("avatar", hash)}/>
-          {fields.avatar && <button type="button" className="ob-text-link" onClick={() => void keepImage("avatar", null)}>Remove</button>}
+          <span className="ob-store-avatar">{fields.avatar ? <MediaImage hash={fields.avatar} alt={t("storeSetup.avatarAlt")}/> : (fields.name.charAt(0) || "?")}</span>
+          <ImageUpload label={fields.avatar ? t("storeSetup.changeAvatar") : t("storeSetup.addAvatar")} onUploaded={hash => keepImage("avatar", hash)}/>
+          {fields.avatar && <button type="button" className="ob-text-link" onClick={() => void keepImage("avatar", null)}>{t("bag.remove")}</button>}
         </div>
       </div>
       <fieldset className="ob-store-section">
-        <legend>Store identity</legend>
+        <legend>{t("storeSetup.identity")}</legend>
         <div className="ob-field-grid">
-          <TextField label="Display name" value={fields.name} onChange={set("name")} max={64} placeholder="Brook and Pine"/>
+          <TextField label={t("storeSetup.displayName")} value={fields.name} onChange={set("name")} max={64} placeholder={t("storeSetup.displayNamePlaceholder")}/>
         </div>
-        <p className="ob-field-hint">Buyers see this name on your listings. It is the store's public name.</p>
-        <p className="ob-saved-name" role="status">Saved name: {profile.name}</p>
+        <p className="ob-field-hint">{t("storeSetup.displayNameHint")}</p>
+        <p className="ob-saved-name" role="status">{t("storeSetup.savedName", { name: profile.name })}</p>
         {nameError && <p className="ob-form-error" role="alert">{nameError}</p>}
       </fieldset>
       <fieldset className="ob-store-section">
-        <legend>About your store</legend>
+        <legend>{t("storeSetup.aboutStore")}</legend>
         <div className="ob-field-grid">
-          <TextField label="Based in" value={fields.region} onChange={set("region")} max={40} placeholder="Region or country"/>
-          <TextField label="Tagline" value={fields.tagline} onChange={set("tagline")} max={120} wide placeholder="One line about what you make or sell"/>
-          <TextField label="Description" value={fields.about} onChange={set("about")} max={2000} wide multiline/>
+          <TextField label={t("storeSetup.basedIn")} value={fields.region} onChange={set("region")} max={40} placeholder={t("storeSetup.regionPlaceholder")}/>
+          <TextField label={t("storeSetup.tagline")} value={fields.tagline} onChange={set("tagline")} max={120} wide placeholder={t("storeSetup.taglinePlaceholder")}/>
+          <TextField label={t("storeSetup.aboutLabel")} value={fields.about} onChange={set("about")} max={2000} wide multiline/>
         </div>
       </fieldset>
       <fieldset className="ob-store-section">
-        <legend>Shipping and returns</legend>
+        <legend>{t("storeSetup.shippingReturns")}</legend>
         <div className="ob-field-grid">
-          <TextField label="Ships to (country codes)" value={fields.shipsTo} onChange={set("shipsTo")} max={400} placeholder="US, CA, GB"/>
-          <TextField label="Processing time" value={fields.processingTime} onChange={set("processingTime")} max={120} placeholder="Ships in 2–3 days"/>
-          <TextField label="Shipping policy" value={fields.shippingPolicy} onChange={set("shippingPolicy")} max={500} multiline placeholder="Delivery coverage, tracking, customs and duties, and lost or damaged shipments."/>
-          <TextField label="Returns policy" value={fields.returnsPolicy} onChange={set("returnsPolicy")} max={500} multiline placeholder="Return window, eligibility, item condition, return postage, refunds and exclusions."/>
+          <TextField label={t("storeSetup.shipsTo")} value={fields.shipsTo} onChange={set("shipsTo")} max={400} placeholder={t("storeSetup.shipsToPlaceholder")}/>
+          <TextField label={t("storeSetup.processingTime")} value={fields.processingTime} onChange={set("processingTime")} max={120} placeholder={t("storeSetup.processingPlaceholder")}/>
+          <TextField label={t("storeSetup.shippingPolicy")} value={fields.shippingPolicy} onChange={set("shippingPolicy")} max={500} multiline placeholder={t("storeSetup.shippingPolicyPlaceholder")}/>
+          <TextField label={t("storeSetup.returnsPolicy")} value={fields.returnsPolicy} onChange={set("returnsPolicy")} max={500} multiline placeholder={t("storeSetup.returnsPolicyPlaceholder")}/>
         </div>
       </fieldset>
       <StorePayments profile={profile} onChanged={(next, message) => onSaved(next, message, false)} />
       {profile.setUp ? <fieldset className="ob-store-section">
-        <legend>Vacation</legend>
-        <p className="ob-field-hint">Pause the store. Listings stay up with no stock, and new orders are refused. Buyers are not told where you are.</p>
-        <button type="button" className="ob-secondary" disabled={busy} onClick={() => void pause(!profile.away)}>{profile.away ? "End vacation" : "Pause the store"}</button>
+        <legend>{t("storeSetup.vacation")}</legend>
+        <p className="ob-field-hint">{t("storeSetup.vacationHint")}</p>
+        <button type="button" className="ob-secondary" disabled={busy} onClick={() => void pause(!profile.away)}>{profile.away ? t("storeSetup.endVacation") : t("storeSetup.pauseStore")}</button>
       </fieldset> : null}
       {error && <p className="ob-form-error" role="alert">{error}</p>}
       <div className="ob-form-actions">
-        <button className="ob-primary" disabled={busy || nameError !== null}>{busy ? "Signing…" : first ? "Open my store" : "Save store"}</button>
+        <button className="ob-primary" disabled={busy || nameError !== null}>{busy ? t("storeSetup.signing") : first ? t("storeSetup.openStore") : t("storeSetup.saveStore")}</button>
       </div>
     </form>
     {profile.setUp && <StoreModerators escrow={profile.network === "testnet4"} ownListings={profile.escrowAvailable}/>}

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { lnBlockedReason, lnCatalogNetwork, lnCheckoutNote, lnStoreKeys, parseLnInvoice, parseLnStatus, parseLnStores, parseLnTerms } from './lightning.ts'
+
+setLocale("en");
 
 const invoice = 'lntbs188u1p4w75evdp0facx2mjzv9axzctjy'
 

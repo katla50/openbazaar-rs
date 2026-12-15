@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { afterShopPair } from './catalog'
+import { t } from './i18n/index.ts'
 
 // Resources are scoped to mounted panels. Background browser tabs pause polling;
 // returning to the app refreshes immediately, without overlapping requests.
@@ -53,7 +54,7 @@ export function useNodeResource<T>(
         } catch (e) {
           if (generation.current === current)
             setError(
-              e instanceof Error ? e.message : 'The node could not be reached.'
+              e instanceof Error ? e.message : t('useNodeResource.unreachable')
             )
         } finally {
           inFlight.current = null

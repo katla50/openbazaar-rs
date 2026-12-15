@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { parseZecAmount, parseZecSendQuote, zecAddressProblem } from './zecSend.ts'
+
+setLocale("en");
 
 test('a ZEC amount is zatoshi, and a blank or oversized one is not', () => {
   assert.equal(parseZecAmount('0.1'), 10_000_000n)

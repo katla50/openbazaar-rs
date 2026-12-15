@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import { setContentLabel, type ContentRating, type ShopCatalog } from "../catalog";
 import { CONTENT_TAGS } from "../safety/filter";
 
@@ -22,29 +23,29 @@ export function VendorLabelPicker({ catalog, onCatalog }: { catalog: ShopCatalog
   }
 
   async function save() {
-    setStatus("Signing…");
+    setStatus(t("vendorLabel.signing"));
     try {
       const result = await setContentLabel({ target, rating, tags: current ? tags : [] });
       onCatalog(result.catalog);
       if (result.hash) setTarget(result.hash);
-      setStatus(result.hash ? `Signed. The listing's new address is ${result.hash.slice(0, 12)}…` : "Signed.");
+      setStatus(result.hash ? t("vendorLabel.signedListingHash", { hash: result.hash.slice(0, 12) }) : t("vendorLabel.signed"));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "The label could not be saved.");
+      setStatus(e instanceof Error ? e.message : t("vendorLabel.saveFailed"));
     }
   }
 
   return <section className="ob-settings-card ob-store-labels">
-    <h2>Content rating</h2>
-    <p className="ob-page-intro">Rate what you sell. Buyers' devices use this to decide what to show. Relabeling a listing signs it again, which gives it a new address.</p>
-    <label className="ob-field"><span>Store or listing</span><select value={target} onChange={e => choose(e.target.value)}>
-      <option value="store">The whole store</option>
+    <h2>{t("vendorLabel.title")}</h2>
+    <p className="ob-page-intro">{t("vendorLabel.description")}</p>
+    <label className="ob-field"><span>{t("vendorLabel.target")}</span><select value={target} onChange={e => choose(e.target.value)}>
+      <option value="store">{t("vendorLabel.wholeStore")}</option>
       {catalog.listings.map(l => <option key={l.hash} value={l.hash}>{l.title}</option>)}
     </select></label>
-    <label className="ob-field"><span>Rating</span><select value={rating} onChange={e => setRating(e.target.value as Rating)}>
-      {RATINGS.map(r => <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>)}
+    <label className="ob-field"><span>{t("vendorLabel.rating")}</span><select value={rating} onChange={e => setRating(e.target.value as Rating)}>
+      {RATINGS.map(r => <option key={r} value={r}>{t(`vendorLabel.rating.${r}`)}</option>)}
     </select></label>
-    {current ? <fieldset className="ob-store-tags"><legend>Content tags</legend>{CONTENT_TAGS.map(tag => <label key={tag}><input type="checkbox" checked={tags.includes(tag)} onChange={() => setTags(t => t.includes(tag) ? t.filter(x => x !== tag) : [...t, tag])}/> {tag} </label>)}</fieldset> : null}
-    <button className="ob-primary" onClick={() => void save()}>Save label</button>
+    {current ? <fieldset className="ob-store-tags"><legend>{t("safety.tagsTitle")}</legend>{CONTENT_TAGS.map(tag => <label key={tag}><input type="checkbox" checked={tags.includes(tag)} onChange={() => setTags(t => t.includes(tag) ? t.filter(x => x !== tag) : [...t, tag])}/> {t(`safety.tag.${tag}`)} </label>)}</fieldset> : null}
+    <button className="ob-primary" onClick={() => void save()}>{t("vendorLabel.save")}</button>
     {status ? <p className="ob-page-intro" role="status">{status}</p> : null}
   </section>;
 }

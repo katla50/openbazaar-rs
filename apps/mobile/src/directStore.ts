@@ -17,13 +17,15 @@ const ONION = /^[a-z2-7]{56}\.onion$/;
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_LISTINGS = 500;
 
+import { t } from "./i18n/index.ts";
+
 export const STORE_KEY = "ob-browse-store";
 
-export const NOT_A_STORE = "That is not a store address. Paste http:// and a .onion name, or https:// and the seller's node.";
-export const UNREACHABLE = "This page could not reach that store. An onion address has to be opened in Tor Browser. An https address has to be the seller's own node.";
-export const UNSIGNED = "This store's record is not signed by its key.";
-export const HOSTILE = "This store's text is not shown.";
-export const PAYMENT_NOTE = "Your bag stays on this device. Paying needs a wallet on your own node. This page does not hold coins and does not pay the seller.";
+export const NOT_A_STORE = t("direct.notAStore");
+export const UNREACHABLE = t("direct.unreachable");
+export const UNSIGNED = t("direct.unsigned");
+export const HOSTILE = t("direct.hostile");
+export const PAYMENT_NOTE = t("direct.paymentNote");
 
 /** A browser read of a public route: no cookies, no pairing header, no redirect. */
 export const DIRECT_GET: RequestInit = {
@@ -211,7 +213,7 @@ export function shownStore(record: StoreRecord, listingCount: number): StoreSumm
         shipsTo: details.shipsTo.map((code) => displayText(code, 8)).filter(Boolean),
       }
     : null;
-  const name = displayText(record.name, 64) || "Store";
+  const name = displayText(record.name, 64) || t("store.fallbackName");
   const region = displayText(record.region, 64);
   return {
     key: record.key,
@@ -294,9 +296,9 @@ export function catalogFromPublic(value: unknown): ShopCatalog {
   const body = value && typeof value === "object" ? (value as { store?: unknown; listings?: unknown; catalogIndex?: unknown }) : null;
   const listings = body && Array.isArray(body.listings) ? body.listings : null;
   const verified = body ? verifyStoreRecord(body.store) : null;
-  if (!body || !listings || !verified) throw new Error(body && listings ? UNSIGNED : "That store's answer could not be read.");
+  if (!body || !listings || !verified) throw new Error(body && listings ? UNSIGNED : t("direct.answerUnreadable"));
   if (!storeTextOk(verified)) throw new Error(HOSTILE);
-  if (listings.length > MAX_LISTINGS) throw new Error("That store sent too many listings.");
+  if (listings.length > MAX_LISTINGS) throw new Error(t("direct.tooManyListings"));
   const shown: ListingHeader[] = [];
   let rejected = 0;
   for (const item of listings) {
@@ -339,18 +341,18 @@ export async function fetchPublicCatalog(base: string, fetcher: Getter = globalT
     throw new Error(UNREACHABLE);
   }
   const claimed = Number(response.headers.get("content-length") ?? "0");
-  if (Number.isFinite(claimed) && claimed > MAX_BODY) throw new Error("That store's answer is too large.");
+  if (Number.isFinite(claimed) && claimed > MAX_BODY) throw new Error(t("direct.answerTooLarge"));
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_BODY) throw new Error("That store's answer is too large.");
+  if (bytes.byteLength > MAX_BODY) throw new Error(t("direct.answerTooLarge"));
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new Error("That store's answer could not be read.");
+    throw new Error(t("direct.answerUnreadable"));
   }
   if (!response.ok) {
     const message = parsed && typeof parsed === "object" && typeof (parsed as { error?: unknown }).error === "string" ? (parsed as { error: string }).error : "";
-    if (response.status === 404 && message.toLowerCase().includes("not selling")) throw new Error("That node answered, but it has no open store yet.");
+    if (response.status === 404 && message.toLowerCase().includes("not selling")) throw new Error(t("direct.noOpenStore"));
     throw new Error(UNREACHABLE);
   }
   return catalogFromPublic(parsed);

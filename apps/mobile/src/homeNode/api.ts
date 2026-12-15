@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { ownNodeJson, paired } from "../catalog.ts";
 import { parseTorHealth, type TorHealth } from "./torHealth.ts";
 
@@ -46,7 +47,7 @@ function parseDevices(value: unknown): RemoteDevice[] {
   const list = record(value).devices;
   return (Array.isArray(list) ? list : []).map(record).map(item => ({
     id: text(item.id) ?? "",
-    name: text(item.name) ?? "Unnamed device",
+    name: text(item.name) ?? t("homeNode.unnamedDevice"),
     platform: text(item.platform) ?? "desktop",
     pairedAt: count(item.pairedAt),
     lastSeen: count(item.lastSeen),
@@ -86,7 +87,7 @@ export async function revokeDevice(id: string, rotate: boolean): Promise<RemoteD
 export async function createPairingCode(): Promise<PairingCode> {
   const body = record(await paired("/remote/pairing", { method: "POST", body: "{}", headers: json }));
   const link = text(body.link);
-  if (!link) throw new Error("The node sent no pairing code.");
+  if (!link) throw new Error(t("homeNode.noPairingCode"));
   return { words: texts(body.words), link, expiresInSecs: count(body.expiresInSecs), codeId: text(body.codeId) ?? "", onion: onionState(body.onion), lan: body.lan === true };
 }
 
@@ -97,7 +98,7 @@ export async function fetchPairing(): Promise<{ pending: PendingDevice[]; codes:
   return {
     pending: list(body.pending).map(item => ({
       requestId: text(item.requestId) ?? "",
-      name: text(item.name) ?? "Unnamed device",
+      name: text(item.name) ?? t("homeNode.unnamedDevice"),
       platform: text(item.platform) ?? "",
       sas: texts(item.sas),
       sasNames: texts(item.sasNames),
@@ -118,7 +119,7 @@ export async function createBrowserCredential(name: string): Promise<BrowserCred
   const body = record(await paired("/remote/browser-credential", { method: "POST", body: JSON.stringify({ name }), headers: json }));
   const accessKey = text(body.accessKey);
   const discoverySecret = text(body.discoverySecret);
-  if (!accessKey || !discoverySecret) throw new Error("The node sent no credential.");
+  if (!accessKey || !discoverySecret) throw new Error(t("homeNode.noCredential"));
   return { accessKey, discoverySecret, onion: text(body.onion) };
 }
 
@@ -138,7 +139,7 @@ export async function fetchHomeLink(): Promise<HomeLink> {
 export async function startHomePairing(code: string, name: string): Promise<HomePairing> {
   const body = record(await ownNodeJson("/home/pair", { method: "POST", body: JSON.stringify({ code: code.trim(), name: name.trim() }), headers: json }));
   const requestId = text(body.requestId);
-  if (!requestId) throw new Error("The home node sent no request id.");
+  if (!requestId) throw new Error(t("homeNode.noRequestId"));
   return { requestId, sas: texts(body.sas), sasNames: texts(body.sasNames) };
 }
 
@@ -173,7 +174,7 @@ export async function homeNodeMode(): Promise<boolean> {
 
 export async function setHomeNodeMode(on: boolean): Promise<boolean> {
   const invoke = shellInvoke();
-  if (!invoke) throw new Error("Only the desktop app can run as a home node.");
+  if (!invoke) throw new Error(t("homeNode.desktopOnly"));
   return (await invoke("set_home_node_mode", { on })) === true;
 }
 

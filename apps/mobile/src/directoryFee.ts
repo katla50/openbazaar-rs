@@ -1,6 +1,7 @@
 // This store's directory fee, from `GET /directory/fee`: the address any
 // wallet, exchange, or swap can pay, the amount, and whether the store is listed.
 import { paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 
 export type DirectoryFeeState = "listed" | "confirming" | "unpaid" | "checking";
 
@@ -53,7 +54,7 @@ function refusedOf(value: unknown): { sequence: number; reason: string } | null 
 export function directoryFeeOf(value: unknown): DirectoryFee {
   const item = record(value);
   if (item.available !== true || typeof item.address !== "string" || typeof item.sats !== "number") {
-    return { available: false, reason: typeof item.reason === "string" ? item.reason : "The node did not say where to pay the directory fee." };
+    return { available: false, reason: typeof item.reason === "string" ? item.reason : t("directoryFee.noAddressReason") };
   }
   const state = STATES.find(known => known === item.state) ?? "checking";
   return {
@@ -76,7 +77,7 @@ export function fetchDirectoryFee(): Promise<DirectoryFee> {
 type AvailableFee = Extract<DirectoryFee, { available: true }>;
 
 function block(height: number): string {
-  return `block ${height.toLocaleString("en-US")}`;
+  return t("directoryFee.block", { height: height.toLocaleString("en-US") });
 }
 
 function sats(amount: number): string {
@@ -84,14 +85,14 @@ function sats(amount: number): string {
 }
 
 function plural(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+  return t(`directoryFee.${unit}`, { count });
 }
 
 /** How long one payment lists the store, in words: "two weeks" for 2,016 blocks. */
 export function epochWords(blocks: number): string {
   const days = blocks / BLOCKS_PER_DAY;
-  if (!Number.isInteger(days)) return plural(blocks, "block");
-  if (days === 14) return "two weeks";
+  if (!Number.isInteger(days)) return plural(blocks, "blocks");
+  if (days === 14) return t("directoryFee.twoWeeks");
   return days % 7 === 0 ? plural(days / 7, "week") : plural(days, "day");
 }
 
@@ -99,23 +100,23 @@ export function directoryFeeStatus(fee: AvailableFee): string {
   switch (fee.state) {
     case "listed":
       return fee.listedUntilHeight === null
-        ? "Your store is listed in the directory."
-        : `Your store is listed in the directory until ${block(fee.listedUntilHeight)}. Pay again before then to stay listed.`;
+        ? t("directoryFee.listed")
+        : t("directoryFee.listedUntil", { block: block(fee.listedUntilHeight) });
     case "confirming":
-      return `Payment seen. Your store is listed after ${plural(fee.confirmations, "confirmation")}.`;
+      return t("directoryFee.confirming", { confirmations: plural(fee.confirmations, "confirmations") });
     case "unpaid":
-      return `Not listed yet. Your node could not pay from its bitcoin wallet. Send ${sats(fee.sats)} to this address from any wallet, exchange, or swap.`;
+      return t("directoryFee.unpaid", { sats: sats(fee.sats) });
     case "checking":
-      return "Checking for a payment. This takes up to a minute.";
+      return t("directoryFee.checking");
   }
 }
 
 function changeWords(before: DirectoryTerms, after: ScheduledTerms): string[] {
   const words: string[] = [];
-  if (after.sats !== before.sats) words.push(`the fee ${after.sats > before.sats ? "rises" : "drops"} to ${sats(after.sats)}`);
-  if (after.confirmations !== before.confirmations) words.push(`a payment needs ${plural(after.confirmations, "confirmation")}`);
-  if (after.epochBlocks !== before.epochBlocks) words.push(`each payment lists the store for ${epochWords(after.epochBlocks)}`);
-  if (after.addressChanges) words.push("the fee address changes");
+  if (after.sats !== before.sats) words.push(after.sats > before.sats ? t("directoryFee.changeFeeRises", { sats: sats(after.sats) }) : t("directoryFee.changeFeeDrops", { sats: sats(after.sats) }));
+  if (after.confirmations !== before.confirmations) words.push(t("directoryFee.changeConfirmations", { confirmations: plural(after.confirmations, "confirmations") }));
+  if (after.epochBlocks !== before.epochBlocks) words.push(t("directoryFee.changeEpoch", { epoch: epochWords(after.epochBlocks) }));
+  if (after.addressChanges) words.push(t("directoryFee.changeAddress"));
   return words;
 }
 
@@ -125,12 +126,18 @@ export function directoryFeeChanges(fee: AvailableFee): string[] {
   return fee.upcoming.map(entry => {
     const words = changeWords(before, entry);
     before = entry;
-    const what = words.length === 0 ? "the terms stay the same" : words.length < 3 ? words.join(" and ") : `${words.slice(0, -1).join(", ")}, and ${words[words.length - 1]}`;
-    return `From ${block(entry.startHeight)}, ${what}. The directory announced this at ${block(entry.announcedHeight)}.`;
+    const what = words.length === 0
+      ? t("directoryFee.staysSame")
+      : words.length === 2
+        ? t("directoryFee.joinTwo", { a: words[0], b: words[1] })
+        : words.length < 3
+          ? words.join(" and ")
+          : t("directoryFee.joinMany", { lead: words.slice(0, -1).join(", "), last: words[words.length - 1] });
+    return t("directoryFee.fromBlock", { block: block(entry.startHeight), what, announced: block(entry.announcedHeight) });
   });
 }
 
 export function directoryHeadRefusal(fee: AvailableFee): string | null {
   if (!fee.headRefused) return null;
-  return `Your node refused directory update ${fee.headRefused.sequence}: ${fee.headRefused.reason}. It keeps the terms shown here.`;
+  return t("directoryFee.headRefused", { sequence: fee.headRefused.sequence, reason: fee.headRefused.reason });
 }

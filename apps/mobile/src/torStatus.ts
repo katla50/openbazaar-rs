@@ -1,3 +1,5 @@
+import { t } from "./i18n/index.ts";
+
 /** `tor` from `GET /network`: whether the node's Tor works, and what waits on it. */
 export type TorStatus = {
   /** `builtin`: the node's own Tor. `system`: a Tor proxy already on this computer. */
@@ -26,7 +28,7 @@ export function parseTorStatus(value: unknown): TorStatus | null {
       : 'off'
   const progress = typeof r.progress === 'number' && r.progress >= 0 && r.progress <= 100 ? Math.round(r.progress) : null
   const onionServices = Array.isArray(r.onionServices)
-    ? r.onionServices.map(onion => ({ name: text(record(onion).name) ?? 'unknown', published: record(onion).published === true }))
+    ? r.onionServices.map(onion => ({ name: text(record(onion).name) ?? t("torStatus.unknown"), published: record(onion).published === true }))
     : []
   return { mode, state, progress, error: text(r.error), onionServices }
 }
@@ -39,68 +41,71 @@ export function waitingForTor(tor: TorStatus | null | undefined): boolean {
 /** The sidebar line: a dot tone, a short label, and a longer title. `null` without Tor. */
 export function torIndicator(tor: TorStatus | null | undefined): { tone: TorTone; label: string; title: string } | null {
   if (!tor || tor.mode === 'none') return null
-  const kind = tor.mode === 'builtin' ? 'built-in' : 'system'
-  if (tor.state === 'connected') return { tone: 'ok', label: `Tor connected (${kind})`, title: 'Tor is connected and can build circuits.' }
+  const kind = t(tor.mode === 'builtin' ? 'torStatus.modeBuiltin' : 'torStatus.modeSystem')
+  if (tor.state === 'connected') return { tone: 'ok', label: t('torStatus.connectedLabel', { kind }), title: t('torStatus.connectedTitle') }
   if (tor.state === 'degraded') {
     return {
       tone: 'busy',
-      label: `Tor having trouble (${kind})`,
-      title: tor.error ?? 'Tor is up but having trouble building circuits or publishing onion addresses.'
+      label: t('torStatus.degradedLabel', { kind }),
+      title: tor.error ?? t('torStatus.degradedTitleFallback')
     }
   }
   if (tor.state === 'connecting') {
     const progress = tor.progress != null ? ` ${tor.progress}%` : ''
-    return { tone: 'busy', label: `Tor connecting…${progress}`, title: tor.error ?? `Connecting to the Tor network (${kind}).` }
+    return { tone: 'busy', label: t('torStatus.connectingLabel', { progress }), title: tor.error ?? t('torStatus.connectingTitle', { kind }) }
   }
-  return { tone: 'down', label: `Tor not connected (${kind})`, title: tor.error ?? 'Tor is not connected.' }
+  return { tone: 'down', label: t('torStatus.disconnectedLabel', { kind }), title: tor.error ?? t('torStatus.disconnectedTitle') }
 }
 
 /** One plain sentence about the connection, for the top of the details. */
 export function torSummary(tor: TorStatus): string {
-  const which = tor.mode === 'builtin' ? 'OpenBazaar’s built-in Tor' : 'The Tor proxy on this computer'
-  if (tor.mode === 'none') return 'This node does not use Tor. Public servers are not contacted.'
-  if (tor.state === 'connected') return `${which} is connected.`
-  if (tor.state === 'degraded') {
-    return `${which} is having trouble${tor.error ? `: ${tor.error}` : ''}. Payments and onion addresses may stall until it recovers.`
+  if (tor.mode === 'none') return t('torStatus.noTor')
+  const which = t(tor.mode === 'builtin' ? 'torStatus.summaryBuiltin' : 'torStatus.summarySystem')
+  const error = tor.error ? t('torStatus.errorSuffix', { error: tor.error }) : ''
+  if (tor.state === 'connected') return t('torStatus.summaryConnected', { which })
+  if (tor.state === 'degraded') return t('torStatus.summaryDegraded', { which, error })
+  if (tor.state === 'connecting') {
+    const progress = tor.progress != null ? t('torStatus.progressSuffix', { progress: tor.progress }) : ''
+    return t('torStatus.summaryConnecting', { which, progress })
   }
-  if (tor.state === 'connecting') return `${which} is connecting to the Tor network${tor.progress != null ? ` (${tor.progress}%)` : ''}. Payments, prices, and peers wait until it is ready.`
-  return `${which} is not connected${tor.error ? `: ${tor.error}` : ''}. The node keeps trying.`
+  return t('torStatus.summaryDisconnected', { which, error })
 }
 
 const ONION_NAMES: Record<string, string> = {
-  store: 'Public store page',
-  'remote access': 'Remote access for your devices',
-  lightning: 'Lightning payments'
+  store: 'torStatus.onionStore',
+  'remote access': 'torStatus.onionRemote',
+  lightning: 'torStatus.onionLightning'
 }
-export const onionLabel = (name: string) => ONION_NAMES[name] ?? name
+export const onionLabel = (name: string) => ONION_NAMES[name] ? t(ONION_NAMES[name]) : name
 
 /** What depends on Tor, from the rest of `GET /network`, in plain words. */
 export function torFeatures(network: unknown, tor: TorStatus | null): TorFeature[] {
   const r = record(network)
-  const waiting = waitingForTor(tor) ? 'Waiting for Tor' : null
+  const waiting = waitingForTor(tor) ? t('torStatus.waiting') : null
   const features: TorFeature[] = []
   const chain = record(r.chainBackend)
   if (Object.keys(chain).length) {
     const peers = typeof chain.peers === 'number' ? chain.peers : 0
     const height = typeof chain.scannedHeight === 'number' ? chain.scannedHeight.toLocaleString() : null
+    const peerText = peers > 0 ? t(peers === 1 ? 'torStatus.peer.one' : 'torStatus.peer.other', { count: peers }) : ''
     features.push({
-      name: 'Bitcoin peers',
-      state: waiting ?? (chain.fallbackActive === true ? 'No filter peer yet; a public server gives the tip and fees'
-        : peers > 0 ? `${peers} ${peers === 1 ? 'peer' : 'peers'}${height ? `, scanned to block ${height}` : ''}`
-        : chain.syncing === true ? `Syncing${height ? `, block ${height}` : ''}` : height ? `Scanned to block ${height}` : 'Looking for peers')
+      name: t('torStatus.featureBitcoinPeers'),
+      state: waiting ?? (chain.fallbackActive === true ? t('torStatus.peersFallback')
+        : peers > 0 ? `${peerText}${height ? t('torStatus.scannedToBlockSuffix', { height }) : ''}`
+        : chain.syncing === true ? (height ? t('torStatus.syncingBlock', { height }) : t('torStatus.syncing')) : height ? t('torStatus.scannedToBlock', { height }) : t('torStatus.lookingForPeers'))
     })
   }
   const xmr = record(r.xmrBackend)
   if (xmr.backend && xmr.backend !== 'none' && xmr.proxied === true) {
-    features.push({ name: 'Monero', state: waiting ?? (xmr.connecting === true ? 'Connecting to a Monero node' : text(xmr.error) ? 'Nodes are not answering' : 'Connected') })
+    features.push({ name: t('torStatus.featureMonero'), state: waiting ?? (xmr.connecting === true ? t('torStatus.xmrConnecting') : text(xmr.error) ? t('torStatus.nodesNotAnswering') : t('torStatus.connected')) })
   }
   const ln = record(r.lightning)
-  if (ln.enabled === true) features.push({ name: 'Lightning', state: waiting ?? (ln.running === true ? 'Running' : 'Starting') })
+  if (ln.enabled === true) features.push({ name: t('torStatus.featureLightning'), state: waiting ?? (ln.running === true ? t('torStatus.running') : t('torStatus.starting')) })
   const zec = record(r.zecBackend)
   if (zec.enabled === true && zec.proxied === true) {
-    features.push({ name: 'Zcash indexer', state: waiting ?? (text(zec.error) ? 'Not answering' : zec.active ? 'Connected' : 'Connecting') })
+    features.push({ name: t('torStatus.featureZcashIndexer'), state: waiting ?? (text(zec.error) ? t('torStatus.notAnswering') : zec.active ? t('torStatus.connected') : t('torStatus.connecting')) })
   }
-  if (r.liveRates === true && r.proxy) features.push({ name: 'Exchange rates', state: waiting ?? 'Fetched over Tor' })
-  if (r.proxy) features.push({ name: 'Package tracking', state: waiting ?? 'Looked up over Tor' })
+  if (r.liveRates === true && r.proxy) features.push({ name: t('torStatus.featureRates'), state: waiting ?? t('torStatus.fetchedOverTor') })
+  if (r.proxy) features.push({ name: t('torStatus.featureTracking'), state: waiting ?? t('torStatus.lookedUpOverTor') })
   return features
 }

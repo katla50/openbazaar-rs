@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { t } from '../i18n'
 import {
   closeLnChannel,
   enableLightning,
@@ -31,7 +32,7 @@ export function LightningSettings() {
       stores.update(await setStoreAcceptsLightning(seller, on, acknowledgeLsp))
       setPending(null)
       await status.refresh()
-    }, 'The store could not be signed again.')
+    }, t('lightningSettings.storeSignFailed'))
   }
   function choose(seller: string, on: boolean, list: LnStores) {
     if (on && list.lspNotice && !list.lspAcknowledged) setPending(seller)
@@ -41,21 +42,21 @@ export function LightningSettings() {
     <div className='ob-settings-page'>
       <header className='ob-settings-heading'>
         <h1 className='ob-rail'><RailMark rail='lightning' /> Lightning</h1>
-        <p>Take Lightning payments for direct orders. Your node issues one invoice per order. Escrow stays on-chain. Experimental.</p>
-        {ln?.network === 'signet' && <p>Mutinynet signet is a test network of its own: its coins are not your testnet4 bitcoin and have no value. The Mutinynet faucet (faucet.mutinynet.com) can pay a test invoice.</p>}
+        <p>{t('lightningSettings.description')}</p>
+        {ln?.network === 'signet' && <p>{t('lightningSettings.signetNote')}</p>}
       </header>
       {(status.error || stores.error) && <p className='ob-form-error' role='alert'>{status.error || stores.error}</p>}
       {!ln ? (
-        <p className='ob-page-intro' role='status'>{status.loading ? 'Checking Lightning…' : 'Lightning status unavailable.'}</p>
+        <p className='ob-page-intro' role='status'>{status.loading ? t('lightningSettings.checking') : t('lightningSettings.unavailable')}</p>
       ) : ln.blocked ? (
         <section className='ob-settings-card'>
-          <h2>Lightning is off</h2>
+          <h2>{t('lightningSettings.off')}</h2>
           <p>{ln.blocked}</p>
         </section>
       ) : !ln.enabled ? (
         <section className='ob-settings-card'>
-          <h2>Lightning is off on this node</h2>
-          <p>Turn Lightning on now to run an LDK node for direct orders. On testnet4 it connects to Mutinynet signet through the public Mutinynet LSP.</p>
+          <h2>{t('lightningSettings.offNode')}</h2>
+          <p>{t('lightningSettings.offNodeText')}</p>
           <FormError message={toggle.error} />
           <div className='ob-form-actions'>
             <button
@@ -65,9 +66,9 @@ export function LightningSettings() {
               onClick={() => void toggle.run(async () => {
                 status.update(await enableLightning())
                 await stores.refresh()
-              }, 'Lightning could not be enabled.')}
+              }, t('lightningSettings.enableFailed'))}
             >
-              {toggle.busy ? 'Enabling…' : 'Enable Lightning'}
+              {toggle.busy ? t('lightningSettings.enabling') : t('lightningSettings.enable')}
             </button>
           </div>
         </section>
@@ -77,15 +78,15 @@ export function LightningSettings() {
           {stores.data && (
             <section className='ob-settings-card' aria-labelledby='ob-ln-stores'>
               <header className='ob-settings-card-heading'>
-                <h2 id='ob-ln-stores'>Stores that take Lightning</h2>
-                <p>Turning Lightning on signs your store record again so buyers see it at checkout.</p>
+                <h2 id='ob-ln-stores'>{t('lightningSettings.storesTitle')}</h2>
+                <p>{t('lightningSettings.storesNote')}</p>
               </header>
-              {!stores.data.stores.some(store => store.own) && <p className='ob-page-intro'>Your store shows here once it is open. Open it in Store settings.</p>}
+              {!stores.data.stores.some(store => store.own) && <p className='ob-page-intro'>{t('lightningSettings.noStore')}</p>}
               {stores.data.stores.map(store => (
                 <div className='ob-setting-row' key={store.seller}>
                   <label htmlFor={`ob-ln-${store.seller}`}>
                     <strong>{store.seller}</strong>
-                    <span>{store.own ? 'Your store' : 'Demo store on this node'}</span>
+                    <span>{store.own ? t('lightningSettings.yourStore') : t('lightningSettings.demoStore')}</span>
                   </label>
                   <span className='ob-setting-switch'>
                     <input
@@ -105,23 +106,23 @@ export function LightningSettings() {
           )}
           <ChannelsCard ln={ln} onOpen={(peer, sats) => setPassphraseFor({ kind: 'open', peer, sats })} onClose={channel => setPassphraseFor({ kind: 'close', channel })} />
           <section className='ob-settings-card' aria-labelledby='ob-ln-reveals'>
-            <h2 id='ob-ln-reveals'>Who sees what</h2>
+            <h2 id='ob-ln-reveals'>{t('lightningSettings.whoSees')}</h2>
             <ul className='ob-ln-reveals'>{ln.reveals.map(line => <li key={line}>{line}</li>)}</ul>
-            <p className='ob-settings-footnote'>An invoice shows buyers your Lightning node ID and the LSP, not your IP address.</p>
+            <p className='ob-settings-footnote'>{t('lightningSettings.invoiceNote')}</p>
           </section>
         </>
       )}
       {pending && stores.data?.lspNotice && (
-        <Dialog label='How the LSP sees your payments' onCancel={() => setPending(null)}>
+        <Dialog label={t('lightningSettings.lspTitle')} onCancel={() => setPending(null)}>
           <div className='ob-spend-confirm'>
-            <h2>How the LSP sees your payments</h2>
+            <h2>{t('lightningSettings.lspTitle')}</h2>
             <p className='ob-page-intro'>{stores.data.lspNotice}</p>
-            {ln?.lsp && <CopyAddress value={`${ln.lsp.nodeId}@${ln.lsp.address}`} label='Copy LSP connection'/>}
+            {ln?.lsp && <CopyAddress value={`${ln.lsp.nodeId}@${ln.lsp.address}`} label={t('lightningSettings.copyLsp')}/>}
             <FormError message={toggle.error} />
             <div className='ob-form-actions'>
-              <button className='ob-secondary' type='button' onClick={() => setPending(null)}>Cancel</button>
+              <button className='ob-secondary' type='button' onClick={() => setPending(null)}>{t('common.cancel')}</button>
               <button className='ob-primary' disabled={toggle.busy} onClick={() => void accept(pending, true, true)}>
-                {toggle.busy ? 'Signing…' : 'I understand, take Lightning'}
+                {toggle.busy ? t('lightningSettings.signing') : t('lightningSettings.understand')}
               </button>
             </div>
           </div>
@@ -129,7 +130,7 @@ export function LightningSettings() {
       )}
       {passphraseFor && (
         <ChannelPassphrase
-          title={passphraseFor.kind === 'open' ? `Open a ${passphraseFor.sats.toLocaleString()}-sat channel` : 'Close this channel'}
+          title={passphraseFor.kind === 'open' ? t('lightningSettings.openChannelTitle', { sats: passphraseFor.sats.toLocaleString() }) : t('lightningSettings.closeChannelTitle')}
           onCancel={() => setPassphraseFor(null)}
           onConfirm={async passphrase => {
             if (passphraseFor.kind === 'open') await openLnChannel(passphraseFor.peer, passphraseFor.sats, passphrase)
@@ -147,27 +148,27 @@ function NodeCard({ ln }: { ln: LnStatus }) {
   return (
     <section className='ob-settings-card' aria-labelledby='ob-ln-node'>
       <header className='ob-settings-card-heading'>
-        <h2 id='ob-ln-node'>Your Lightning node</h2>
+        <h2 id='ob-ln-node'>{t('lightningSettings.nodeTitle')}</h2>
         <p>{ln.network ? lnNetworkLabel(ln.network) : ''}</p>
       </header>
       <dl className='ob-spend-terms'>
-        <dt>State</dt>
+        <dt>{t('lightningSettings.state')}</dt>
         <dd>
           <span className={`ob-status-dot ${ln.running ? '' : ln.error ? 'is-offline' : 'is-loading'}`} aria-hidden='true' />{' '}
-          {ln.running ? 'Running' : ln.keys === 'unlock-to-create' ? 'Unlock the wallet once to create its Lightning keys' : 'Starting'}
+          {ln.running ? t('lightningSettings.running') : ln.keys === 'unlock-to-create' ? t('lightningSettings.unlockToCreate') : t('lightningSettings.starting')}
         </dd>
         <dt>LSP</dt>
-        <dd>{ln.lsp ? <><CopyAddress value={`${ln.lsp.nodeId}@${ln.lsp.address}`} label='Copy LSP connection'/><span className='ob-meta'>{ln.lsp.connected ? 'Connected' : 'Not connected'}</span></> : 'None. Open channels yourself.'}</dd>
+        <dd>{ln.lsp ? <><CopyAddress value={`${ln.lsp.nodeId}@${ln.lsp.address}`} label={t('lightningSettings.copyLsp')}/><span className='ob-meta'>{ln.lsp.connected ? t('lightningSettings.connected') : t('lightningSettings.notConnected')}</span></> : t('lightningSettings.noLsp')}</dd>
         {ln.balances && (
           <>
-            <dt>Can receive</dt>
-            <dd>{ln.balances.inboundSats.toLocaleString()} sats in open channels{ln.lsp ? '; the LSP opens a channel for larger payments' : ''}</dd>
+            <dt>{t('wallet.canReceive')}</dt>
+            <dd>{t('lightningSettings.satsInOpenChannels', { sats: ln.balances.inboundSats.toLocaleString() })}{ln.lsp ? `; ${t('lightningSettings.lspOpensLarger')}` : ''}</dd>
           </>
         )}
         {ln.nodeId && (
           <>
-            <dt>Node ID</dt>
-            <dd><CopyAddress value={ln.nodeId} label='Copy Lightning node ID'/></dd>
+            <dt>{t('lightningSettings.nodeId')}</dt>
+            <dd><CopyAddress value={ln.nodeId} label={t('wallet.copyNodeId')}/></dd>
           </>
         )}
       </dl>
@@ -182,21 +183,21 @@ function ChannelsCard({ ln, onOpen, onClose }: { ln: LnStatus; onOpen: (peer: st
   return (
     <section className='ob-settings-card' aria-labelledby='ob-ln-channels'>
       <header className='ob-settings-card-heading'>
-        <h2 id='ob-ln-channels'>Channels</h2>
-        <p>{ln.lsp ? 'The LSP opens your first channel when a payment arrives. You can also open one yourself.' : 'With no LSP, open a channel to a well-connected node and ask for inbound liquidity.'}</p>
+        <h2 id='ob-ln-channels'>{t('wallet.channels')}</h2>
+        <p>{ln.lsp ? t('lightningSettings.channelsLsp') : t('lightningSettings.channelsNoLsp')}</p>
       </header>
       {!ln.channels.length ? (
-        <p className='ob-settings-footnote'>No channels yet.</p>
+        <p className='ob-settings-footnote'>{t('lightningSettings.noChannels')}</p>
       ) : (
         ln.channels.map(channel => (
           <div className='ob-setting-row' key={channel.id}>
             <label>
-              <strong>{channel.capacitySats.toLocaleString()} sats{channel.peer === ln.lsp?.nodeId ? ' with the LSP' : ''}</strong>
+              <strong>{t('lightningSettings.satsInOpenChannels', { sats: channel.capacitySats.toLocaleString() })}{channel.peer === ln.lsp?.nodeId ? t('lightningSettings.withLsp') : ''}</strong>
               <span>
-                Can send {channel.outboundSats.toLocaleString()} · can receive {channel.inboundSats.toLocaleString()} · {channel.usable ? 'ready' : channel.ready ? 'peer offline' : 'opening'}
+                {t('lightningSettings.canSendReceive', { send: channel.outboundSats.toLocaleString(), receive: channel.inboundSats.toLocaleString(), state: channel.usable ? t('lightningSettings.channelReady') : channel.ready ? t('lightningSettings.peerOffline') : t('lightningSettings.channelOpening') })}
               </span>
             </label>
-            <button className='ob-text-link' onClick={() => onClose(channel)}>Close</button>
+            <button className='ob-text-link' onClick={() => onClose(channel)}>{t('lightningSettings.close')}</button>
           </div>
         ))
       )}
@@ -207,11 +208,11 @@ function ChannelsCard({ ln, onOpen, onClose }: { ln: LnStatus; onOpen: (peer: st
           onOpen(peer.trim(), Number(sats))
         }}
       >
-        <label className='ob-field'>Peer<input value={peer} onChange={e => setPeer(e.target.value)} placeholder='NODE_ID@HOST:PORT' required /></label>
-        <label className='ob-field'>Sats<input type='number' min={20000} inputMode='numeric' value={sats} onChange={e => setSats(e.target.value)} required /></label>
-        <button className='ob-secondary' disabled={!ln.running}>Open channel</button>
+        <label className='ob-field'>{t('lightningSettings.peer')}<input value={peer} onChange={e => setPeer(e.target.value)} placeholder='NODE_ID@HOST:PORT' required /></label>
+        <label className='ob-field'>{t('lightningSettings.sats')}<input type='number' min={20000} inputMode='numeric' value={sats} onChange={e => setSats(e.target.value)} required /></label>
+        <button className='ob-secondary' disabled={!ln.running}>{t('lightningSettings.openChannel')}</button>
       </form>
-      <p className='ob-settings-footnote'>Opening spends from the Lightning node's on-chain wallet. Opening and closing ask for your wallet passphrase.</p>
+      <p className='ob-settings-footnote'>{t('lightningSettings.openNote')}</p>
     </section>
   )
 }
@@ -225,15 +226,15 @@ function ChannelPassphrase({ title, onCancel, onConfirm }: { title: string; onCa
         className='ob-spend-confirm'
         onSubmit={(e: FormEvent) => {
           e.preventDefault()
-          void run(() => onConfirm(passphrase), 'The node refused.')
+          void run(() => onConfirm(passphrase), t('lightningSettings.refused'))
         }}
       >
         <h2>{title}</h2>
-        <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus />
+        <Passphrase label={t('lightningSettings.passphrase')} value={passphrase} onChange={setPassphrase} autoFocus />
         <FormError message={error} />
         <div className='ob-form-actions'>
-          <button className='ob-secondary' type='button' onClick={onCancel}>Cancel</button>
-          <button className='ob-primary' disabled={busy || !passphrase}>{busy ? 'Working…' : 'Confirm'}</button>
+          <button className='ob-secondary' type='button' onClick={onCancel}>{t('common.cancel')}</button>
+          <button className='ob-primary' disabled={busy || !passphrase}>{busy ? t('lightningSettings.working') : t('lightningSettings.confirm')}</button>
         </div>
       </form>
     </Dialog>

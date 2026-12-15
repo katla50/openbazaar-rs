@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 import { canRunAsHomeNode, homeNodeMode, setHomeNodeMode } from "../homeNode/api";
 import { nodeTarget, servedByHomeNode } from "../homeNode/transport";
 import { HomeConnectCard } from "./HomeConnectCard";
@@ -12,7 +13,7 @@ export function HomeNodePanel() {
   const served = servedByHomeNode();
   const [generation, setGeneration] = useState(0);
   const ownNode = !served && nodeTarget() === "local";
-  return <section className="ob-home-node" aria-label="Home node">
+  return <section className="ob-home-node" aria-label={t("nav.homeNode")}>
     {ownNode && canRunAsHomeNode() && <HomeModeCard onChange={() => setGeneration(n => n + 1)}/>}
     {!served && <HomeConnectCard/>}
     <HomeDevicesCard key={generation}/>
@@ -34,7 +35,7 @@ function HomeModeCard({ onChange }: { onChange: () => void }) {
       setOn(await setHomeNodeMode(!on));
       onChange();
     } catch (err) {
-      setError(failed(err, "The node could not be restarted."));
+      setError(failed(err, t("homeNodePanel.restartFailed")));
     } finally {
       setBusy(false);
     }
@@ -42,12 +43,12 @@ function HomeModeCard({ onChange }: { onChange: () => void }) {
 
   return <div className="ob-settings-card">
     <div className="ob-settings-card-heading">
-      <h2>Run this computer as a home node</h2>
-      <p>Let your phone and other computers manage this store from anywhere, over Tor, and directly on your home network. It works while this app is open; for a computer that stays on, install the background service (see the home node guide).</p>
+      <h2>{t("homeNodePanel.title")}</h2>
+      <p>{t("homeNodePanel.description")}</p>
     </div>
     <label className="ob-check">
       <input type="checkbox" checked={on === true} disabled={on === null || busy} onChange={() => void toggle()}/>
-      {busy ? "Restarting the node…" : on ? "On: paired devices can reach this computer" : "Off"}
+      {busy ? t("homeNodePanel.restarting") : on ? t("homeNodePanel.onState") : t("homeNodePanel.offState")}
     </label>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
   </div>;

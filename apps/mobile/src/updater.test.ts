@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import {
   UPDATE_EVENT,
@@ -17,6 +18,8 @@ import {
   setAutomaticUpdates,
   type UpdateStatus
 } from './updater.ts'
+
+setLocale("en");
 
 const MB = 1024 * 1024
 const scope = globalThis as { __TAURI_INTERNALS__?: unknown }

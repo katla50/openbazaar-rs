@@ -1,13 +1,14 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { t } from "../i18n";
 import { Button, CARD, LINE, MUTED, NAVY, Notice, ui } from "./ui.tsx";
 
 export function SasScreen({ pictures, via, hardware, onCancel }: { pictures: { emoji: string; name: string }[]; via: "lan" | "tor"; hardware: boolean; onCancel: () => void }) {
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Check the pictures</Text>
-      <Text style={ui.subtitle}>Check that your node shows the same four pictures, then approve it there.</Text>
-      <View style={styles.grid} accessibilityLabel={`Pictures: ${pictures.map(p => p.name).join(", ")}`}>
+      <Text style={ui.title}>{t("native.sas.title")}</Text>
+      <Text style={ui.subtitle}>{t("native.sas.subtitle")}</Text>
+      <View style={styles.grid} accessibilityLabel={t("native.sas.picturesAria", { names: pictures.map(p => p.name).join(", ") })}>
         {pictures.map((picture, i) => (
           <View key={i} style={styles.tile}>
             <Text style={styles.emoji}>{picture.emoji}</Text>
@@ -17,11 +18,11 @@ export function SasScreen({ pictures, via, hardware, onCancel }: { pictures: { e
       </View>
       <View style={styles.waiting}>
         <ActivityIndicator color={NAVY} />
-        <Text style={ui.muted}>Waiting for approval on your node{via === "lan" ? " (on your home Wi-Fi)" : " (over Tor)"}…</Text>
+        <Text style={ui.muted}>{via === "lan" ? t("native.sas.waitingLan") : t("native.sas.waitingTor")}</Text>
       </View>
-      <Notice text="If the pictures are different, do not approve. Someone else may be using your code: cancel here and make a new code on the node." />
-      {!hardware ? <Notice text="This device has no secure hardware for the key (simulator). A real phone keeps it in the Secure Enclave or StrongBox." /> : null}
-      <Button label="Cancel" kind="plain" onPress={onCancel} />
+      <Notice text={t("native.sas.different")} />
+      {!hardware ? <Notice text={t("native.sas.noHardware")} /> : null}
+      <Button label={t("common.cancel")} kind="plain" onPress={onCancel} />
     </ScrollView>
   );
 }

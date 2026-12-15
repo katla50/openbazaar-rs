@@ -4,6 +4,8 @@
 
 export type SaleSight = { id: string; created: number; status: string };
 
+import { t } from "./i18n/index.ts";
+
 export type SalesSeen = {
   openedAt: number;
   statuses: Record<string, string>;
@@ -85,13 +87,13 @@ export function saleIsNew(sale: SaleSight, seen: SalesSeen | null): boolean {
 }
 
 function salesWords(total: number): string {
-  return total === 1 ? "1 sale" : `${total} sales`;
+  return t("sales.count", { count: total });
 }
 
 export function salesBadge(sales: SaleSight[], seen: SalesSeen | null): SalesBadge | null {
   const total = sales.length;
   if (total === 0) return null;
   const newCount = sales.filter(sale => saleIsNew(sale, seen)).length;
-  if (newCount > 0) return { count: newCount, accent: true, ariaLabel: `${salesWords(total)}, ${newCount} new` };
+  if (newCount > 0) return { count: newCount, accent: true, ariaLabel: t("sales.badgeNew", { total: salesWords(total), newCount }) };
   return { count: total, accent: false, ariaLabel: salesWords(total) };
 }

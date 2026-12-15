@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { cartPackages, lineKey, missingLines } from "./cart.ts";
 import type { ListingHeader, ShopCatalog } from "./catalog.ts";
 import { emptyCommerce } from "./commerceDraft.ts";
+
+setLocale("en");
 
 const glaze = { name: "Glaze", values: ["Sea", "Sand"] };
 const post = { name: "Post", price: 500, extraItem: 100, daysMin: 3, daysMax: 5, regions: [] };

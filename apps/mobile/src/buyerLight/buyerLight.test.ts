@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
 
 import { x25519 } from "@noble/curves/ed25519.js";
 import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
@@ -44,6 +45,8 @@ import {
   taggedHash,
 } from "./keys.ts";
 import { hpkeOpenBase, hpkeSealBase, openSealedReply, sealMessageLetter, sealOrderLetter, sealReplyForTest } from "./tormail.ts";
+
+setLocale("en");
 
 const TEST_PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";

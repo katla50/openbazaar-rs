@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import type { ListingHeader } from "../catalog";
 import { offerSubmission, submitOffer } from "../offers";
 import { formatPrice, type PriceCurrency } from "../seller";
@@ -22,7 +23,7 @@ export function OfferSheet({ listing, choice }: { listing: ListingHeader; choice
     try {
       post = offerSubmission({ listingHash: listing.hash, variant: choice.variant, quantity: choice.quantity, amount, currency });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Enter an amount.");
+      setError(err instanceof Error ? err.message : t("offerSheet.enterAmount"));
       return;
     }
     setBusy(true);
@@ -30,23 +31,23 @@ export function OfferSheet({ listing, choice }: { listing: ListingHeader; choice
       await submitOffer({ listingHash: post.body.listingHash, variant: post.body.variant, quantity: post.body.quantity, amount, currency });
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The offer could not be sent.");
+      setError(err instanceof Error ? err.message : t("offerSheet.sendFailed"));
     } finally {
       setBusy(false);
     }
   }
 
-  if (sent) return <p className="ob-shipping-note" role="status">Offer sent. The seller can accept, counter, or decline. You are not named.</p>;
-  if (!open) return <button type="button" className="ob-secondary" onClick={() => setOpen(true)}>Make an offer</button>;
-  return <form className="ob-field-grid ob-offer-form" onSubmit={event => void submit(event)} aria-label={`Make an offer on ${listing.title}`}>
-    <label className="ob-field ob-field-wide"><span>Your price ({currency})</span>
+  if (sent) return <p className="ob-shipping-note" role="status">{t("offerSheet.sent")}</p>;
+  if (!open) return <button type="button" className="ob-secondary" onClick={() => setOpen(true)}>{t("offerSheet.make")}</button>;
+  return <form className="ob-field-grid ob-offer-form" onSubmit={event => void submit(event)} aria-label={t("offerSheet.formAria", { title: listing.title })}>
+    <label className="ob-field ob-field-wide"><span>{t("offerSheet.yourPrice", { currency })}</span>
       <input inputMode="decimal" autoComplete="off" value={amount} onChange={event => setAmount(event.target.value)}/>
     </label>
-    <p className="ob-shipping-note">The list price is {formatPrice(price.amount, currency)}. One offer for {choice.quantity}, in this listing's currency. The seller answers in private.</p>
+    <p className="ob-shipping-note">{t("offerSheet.listPrice", { price: formatPrice(price.amount, currency), quantity: choice.quantity })}</p>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
     <div className="ob-form-actions">
-      <button type="submit" className="ob-primary" disabled={busy}>{busy ? "Sending…" : "Send offer"}</button>
-      <button type="button" className="ob-secondary" disabled={busy} onClick={() => { setOpen(false); setError(""); }}>Cancel</button>
+      <button type="submit" className="ob-primary" disabled={busy}>{busy ? t("offerSheet.sending") : t("offerSheet.sendOffer")}</button>
+      <button type="button" className="ob-secondary" disabled={busy} onClick={() => { setOpen(false); setError(""); }}>{t("common.cancel")}</button>
     </div>
   </form>;
 }

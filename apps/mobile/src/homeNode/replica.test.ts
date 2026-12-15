@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 
 import { applySync, collectionValue, emptyReplica, haveOf, type Replica } from "./replica.ts";
+
+setLocale("en");
 
 const listing = (hash: string, title: string) => ({ hash, title });
 

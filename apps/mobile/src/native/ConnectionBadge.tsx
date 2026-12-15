@@ -1,6 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { useSession } from "./session.ts";
+import { t } from "../i18n";
 import { GOOD, NAVY, SOFT } from "./ui.tsx";
 
 /** "Connecting privately…" while Tor is not ready or a request is out; "On home Wi-Fi" on the LAN channel. */
@@ -17,17 +18,17 @@ export function ConnectionBadge() {
       {connecting ? (
         <View style={styles.badge}>
           <ActivityIndicator size="small" color={NAVY} />
-          <Text style={styles.text}>Connecting privately…</Text>
+          <Text style={styles.text}>{t("homeConnect.connectingPrivately")}</Text>
         </View>
       ) : null}
       {lan ? (
         <View style={[styles.badge, styles.lan]}>
-          <Text style={[styles.text, styles.lanText]}>On home Wi-Fi</Text>
+          <Text style={[styles.text, styles.lanText]}>{t("native.connection.onLan")}</Text>
         </View>
       ) : null}
       {queued ? (
         <View style={styles.badge}>
-          <Text style={styles.text}>{queued === 1 ? "1 change waiting to send" : `${queued} changes waiting to send`}</Text>
+          <Text style={styles.text}>{t("native.connection.queued", { count: queued })}</Text>
         </View>
       ) : null}
     </View>

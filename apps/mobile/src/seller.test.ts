@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -7,6 +8,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { parseBuyerOrder, showPairingWith } from "./catalog.ts";
 import { bytesToHex, verifyListingRecord } from "./records.ts";
 import { displayNameError, draftOf, formatPrice, fromMinorUnits, parseFollows, parseOwnListings, parseProfile, parseSale, salesToShip, storeImageChange, testNetworkSeeds, toMinorUnits, uploadImage } from "./seller.ts";
+
+setLocale("en");
 
 const SECRET = new Uint8Array(32).fill(7);
 const STORE = bytesToHex(schnorr.getPublicKey(SECRET));

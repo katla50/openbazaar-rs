@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { parseBuyerOrder } from './catalog.ts'
 import { disputeFeeText, filingFeeNote, parseDisputeFee, parseDisputeFeeQuote, verifiedDenial, verifiedReceipt, verifiedRecusal } from './disputeFee.ts'
+
+setLocale("en");
 
 // Signed by crates/protocol with the secret [7; 32]; see records.test.ts.
 const MODERATOR = '989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6f'

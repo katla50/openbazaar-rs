@@ -1,3 +1,4 @@
+import { t } from './i18n/index.ts'
 import {
   openJson,
   paired,
@@ -52,8 +53,7 @@ export type WalletActivity = {
   label: string
 }
 /** Copying stays on this device. Opening an explorer does not use the node's Tor settings. */
-export const EXTERNAL_TX_NOTE =
-  "Copying a transaction ID stays on this device. A browser does not inherit this node's Tor or proxy settings, so a public explorer would see the transaction ID and the browser's address."
+export const EXTERNAL_TX_NOTE = t('nodeWallet.externalTxNote')
 export type NodeWallet = {
   network: NetworkName
   balance: {
@@ -70,20 +70,18 @@ export type NodeWallet = {
 }
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable wallet response.')
+    throw new Error(t('walletApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 function number(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid amount.')
+    throw new Error(t('walletApi.invalidAmount'))
   return value
 }
 function network(value: unknown): NetworkName {
   const name = parseNetworkName(value)
   if (!name)
-    throw new Error(
-      'The node returned an unknown bitcoin network. Payments are disabled.'
-    )
+    throw new Error(t('walletApi.unknownBitcoinNetwork'))
   return name
 }
 function textOrNull(value: unknown): string | null {
@@ -134,7 +132,7 @@ export async function fetchWallet(): Promise<NodeWallet> {
     const r = record(await paired('/wallet', { signal: controller.signal })),
       balance = record(r.balance)
     if (typeof r.receiveAddress !== 'string' || !r.receiveAddress)
-      throw new Error('The node did not return a receive address.')
+      throw new Error(t('walletApi.receiveAddressMissing'))
     return {
       network: network(r.network),
       balance: {
@@ -150,7 +148,7 @@ export async function fetchWallet(): Promise<NodeWallet> {
       activity: activityList(r.activity)
     }
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('The wallet request timed out. Check your node and refresh the wallet.')
+    if (controller.signal.aborted) throw new Error(t('walletApi.walletTimeout'))
     throw error
   } finally {
     clearTimeout(timer)
@@ -162,10 +160,10 @@ function activityList(value: unknown): WalletActivity[] {
   return value.map(item => {
     const row = record(item)
     if (row.direction !== 'in' && row.direction !== 'out') {
-      throw new Error('The node returned an unreadable wallet activity.')
+      throw new Error(t('walletApi.activityUnreadable'))
     }
     if (typeof row.txid !== 'string' || !row.txid || typeof row.label !== 'string' || !row.label) {
-      throw new Error('The node returned an unreadable wallet activity.')
+      throw new Error(t('walletApi.activityUnreadable'))
     }
     return {
       txid: row.txid,
@@ -190,7 +188,7 @@ export async function newWalletAddress(): Promise<{
     })
   )
   if (typeof r.address !== 'string' || !r.address)
-    throw new Error('The node did not return a new address.')
+    throw new Error(t('walletApi.newAddressMissing'))
   return { network: network(r.network), address: r.address }
 }
 /** Pay with a spend ticket the user confirmed for this order. */
@@ -225,7 +223,7 @@ export async function bumpPayment(
     })
   )
   if (typeof r.txid !== 'string' || typeof r.replacedTxid !== 'string')
-    throw new Error('The node did not return the new transaction.')
+    throw new Error(t('walletApi.newTransactionMissing'))
   return { txid: r.txid, replacedTxid: r.replacedTxid, feeSats: number(r.feeSats) }
 }
 export function amountDue(totalSats: number, receivedSats: number): number {

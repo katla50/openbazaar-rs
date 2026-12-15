@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
+import { t } from "../i18n";
 
 const RELOCK_AFTER_MS = 5 * 60 * 1000;
 
@@ -19,7 +20,7 @@ export function useAppLock(paired: boolean | null): { locked: boolean; unlock: (
       setLocked(false);
       return;
     }
-    const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Unlock OpenBazaar" });
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: t("native.appLock.prompt") });
     if (result.success) setLocked(false);
   }, []);
 

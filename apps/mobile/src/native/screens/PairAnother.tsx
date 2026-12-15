@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { t } from "../../i18n";
 import { Qr } from "../../NativePayments.tsx";
 import { parsePairingLink } from "../../homeNode/protocol.ts";
 import { secretToWords } from "../../homeNode/words.ts";
@@ -13,7 +14,7 @@ export function PairAnother({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingRequest[]>([]);
   useEffect(() => {
-    createPairingCode().then(setCode, err => setError(err instanceof Error ? err.message : "No code."));
+    createPairingCode().then(setCode, err => setError(err instanceof Error ? err.message : t("native.pairAnother.noCode")));
     let stop = false;
     const poll = async () => {
       while (!stop) {
@@ -29,46 +30,46 @@ export function PairAnother({ onDone }: { onDone: () => void }) {
       await decidePending(request.requestId, approve);
       setPending(pending.filter(item => item.requestId !== request.requestId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The node did not take the decision.");
+      setError(err instanceof Error ? err.message : t("native.pairAnother.decisionFailed"));
     }
   };
   const link = code?.link ? parsePairingLink(code.link) : null;
   const words = code?.words.length ? code.words : link ? secretToWords(link.secret) : [];
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Pair another device</Text>
+      <Text style={ui.title}>{t("native.pairAnother.title")}</Text>
       {error ? <Notice tone="error" text={error} /> : null}
-      {!code && !error ? <Notice text="Asking your node for a code…" /> : null}
+      {!code && !error ? <Notice text={t("native.pairAnother.asking")} /> : null}
       {code ? (
         <>
           {code.link ? (
-            <Card title="Scan with the other device">
+            <Card title={t("native.pairAnother.scanTitle")}>
               <View style={styles.qr}>
                 <Qr value={code.link} />
               </View>
             </Card>
           ) : null}
           {words.length ? (
-            <Card title="Or type these 8 words">
+            <Card title={t("native.pairAnother.wordsTitle")}>
               <Text style={styles.words} selectable>
                 {words.join("  ")}
               </Text>
             </Card>
           ) : null}
           <Text style={ui.muted}>
-            The code works once and for {Math.round(code.expiresInSecs / 60)} minutes. The other device then shows four pictures; check that your node shows the same four before you approve it there.
+            {t("native.pairAnother.codeNote", { minutes: Math.round(code.expiresInSecs / 60) })}
           </Text>
         </>
       ) : null}
       {pending.map(request => (
-        <Card key={request.requestId} title={`${request.name} (${request.platform}) wants to pair`}>
+        <Card key={request.requestId} title={t("native.pairAnother.wantsPair", { name: request.name, platform: request.platform })}>
           <Text style={styles.sas}>{request.sas.join("  ")}</Text>
-          <Text style={ui.muted}>{request.sasNames.join(", ")}. Approve only if the new device shows these same four pictures.</Text>
-          <Button label="Approve" onPress={() => void decide(request, true)} />
-          <Button label="Reject" kind="danger" onPress={() => void decide(request, false)} />
+          <Text style={ui.muted}>{t("native.pairAnother.sasNote", { names: request.sasNames.join(", ") })}</Text>
+          <Button label={t("homeDevices.approve")} onPress={() => void decide(request, true)} />
+          <Button label={t("homeDevices.reject")} kind="danger" onPress={() => void decide(request, false)} />
         </Card>
       ))}
-      <Button label="Done" kind="plain" onPress={onDone} />
+      <Button label={t("common.done")} kind="plain" onPress={onDone} />
     </ScrollView>
   );
 }

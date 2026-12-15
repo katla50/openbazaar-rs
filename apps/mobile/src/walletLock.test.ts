@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { NodeApiError } from "./catalog.ts";
 import { isLocked, parseLockStatus, parseTerms, passphraseError } from "./walletLock.ts";
+
+setLocale("en");
 
 const status = {
   state: "unlocked",

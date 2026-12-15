@@ -1,4 +1,5 @@
 import type { CurrencyCode, RateTable } from '../catalog';
+import { t } from '../i18n';
 import { orderTime, type OrderListRow } from '../orderList';
 import { Money } from './Marketplace';
 import { OrderMessageBadge } from './OrderWorkspace';
@@ -15,21 +16,21 @@ export function SalesLedger({ rows, rates, currency, onSelect }: Props) {
   return (
     <div className="ob-sales-ledger">
       <table className="ob-sales-table">
-        <caption className="ob-sr-only">Store orders</caption>
+        <caption className="ob-sr-only">{t("ledger.caption")}</caption>
         <thead>
           <tr>
-            <th scope="col">Order / items</th>
-            <th scope="col">Placed</th>
-            <th scope="col">Payment</th>
-            <th scope="col">Fulfillment</th>
-            <th scope="col">Total</th>
-            <th scope="col"><span className="ob-sr-only">Action</span></th>
+            <th scope="col">{t("ledger.orderItems")}</th>
+            <th scope="col">{t("ledger.placed")}</th>
+            <th scope="col">{t("ledger.payment")}</th>
+            <th scope="col">{t("ledger.fulfillment")}</th>
+            <th scope="col">{t("bag.total")}</th>
+            <th scope="col"><span className="ob-sr-only">{t("ledger.action")}</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map(row => {
             const date = new Date(orderTime(row.created));
-            const action = row.attention ? (row.deliveryKind === 'digital' ? 'Deliver' : 'Ship') : 'View';
+            const action = row.attention ? (row.deliveryKind === 'digital' ? t("ledger.deliver") : t("ledger.ship")) : t("ledger.view");
             return (
               <tr
                 className={`ob-order-row ${row.attention ? 'needs-action' : ''}${row.unreadMessages ? ' has-unread' : ''}`}
@@ -47,27 +48,27 @@ export function SalesLedger({ rows, rates, currency, onSelect }: Props) {
                   </span>
                   <strong title={row.itemSummary ?? row.title}>{row.itemSummary ?? row.title}</strong>
                 </td>
-                <td className="ob-sales-placed" data-label="Placed">
+                <td className="ob-sales-placed" data-label={t("ledger.placed")}>
                   <time dateTime={date.toISOString()}>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
                 </td>
-                <td className="ob-sales-payment-cell" data-label="Payment">
+                <td className="ob-sales-payment-cell" data-label={t("ledger.payment")}>
                   <span className={`ob-sales-payment ${row.awaitingPayment ? 'is-pending' : ''}`}>{row.paymentStatus}</span>
                 </td>
-                <td className="ob-sales-state-cell" data-label="Fulfillment">
+                <td className="ob-sales-state-cell" data-label={t("ledger.fulfillment")}>
                   <span className="ob-sales-compact-payment">
-                    <span className="ob-sr-only">Payment: </span>{row.paymentStatus}
+                    <span className="ob-sr-only">{t("ledger.paymentSr")}</span>{row.paymentStatus}
                     <span className="ob-sales-state-separator" aria-hidden="true">·</span>
                   </span>
                   <span className={`ob-order-status ${row.attention ? 'is-actionable' : ''}`}>{row.fulfillmentStatus}</span>
                 </td>
-                <td className="ob-sales-total" data-label="Total">
+                <td className="ob-sales-total" data-label={t("bag.total")}>
                   <Money sats={row.amount} rates={rates} currency={currency}/>
                 </td>
                 <td className="ob-sales-action">
                   <button
                     type="button"
                     className={row.attention ? 'ob-sales-fulfill' : 'ob-sales-view'}
-                    aria-label={`${action} order: ${row.title}`}
+                    aria-label={t("ledger.actionAria", { action, title: row.title })}
                     onClick={event => { event.stopPropagation(); onSelect(row.id); }}
                   >
                     {action}

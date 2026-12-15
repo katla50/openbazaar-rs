@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { accessKey, deviceKey, parseAccessKey, requestPreimage, sign, signedHeaders } from "./signing.ts";
+
+setLocale("en");
 
 // The node's own protocol v2 vectors (crates/node/src/remote/vectors.rs).
 const vectors = JSON.parse(readFileSync(new URL("../../../../crates/node/src/remote/vectors.json", import.meta.url), "utf8"));

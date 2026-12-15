@@ -3,6 +3,7 @@ import { x25519 } from "@noble/curves/ed25519.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 
 // The LAN channel: POST /lan with E ‖ ChaCha20-Poly1305(Kreq, inner request).
 // The answer is version 2: 0x02 ‖ 24-byte nonce ‖ XChaCha20-Poly1305(Kres).
@@ -19,17 +20,17 @@ export type LanSealed = { body: Uint8Array; open(answer: Uint8Array): Uint8Array
 
 export function lanSealResponse(key: Uint8Array, plaintext: Uint8Array, nonce: Uint8Array): Uint8Array {
   if (nonce.length !== RESPONSE_NONCE_LEN || nonce.every(byte => byte === 0)) {
-    throw new Error("A LAN response nonce must be 24 bytes and not all zeros.");
+    throw new Error(t("homeNode.lanNonce"));
   }
   return concatBytes(new Uint8Array([RESPONSE_VERSION]), nonce, xchacha20poly1305(key, nonce, RESPONSE_LABEL).encrypt(plaintext));
 }
 
 export function lanOpenResponse(key: Uint8Array, answer: Uint8Array): Uint8Array {
   if (answer[0] !== RESPONSE_VERSION || answer.length < 1 + RESPONSE_NONCE_LEN + 16) {
-    throw new Error("The LAN answer was not sealed by the home node's key.");
+    throw new Error(t("homeNode.lanUnsealed"));
   }
   const nonce = answer.slice(1, 1 + RESPONSE_NONCE_LEN);
-  if (nonce.every(byte => byte === 0)) throw new Error("The LAN answer was not sealed by the home node's key.");
+  if (nonce.every(byte => byte === 0)) throw new Error(t("homeNode.lanUnsealed"));
   return xchacha20poly1305(key, nonce, RESPONSE_LABEL).decrypt(answer.slice(1 + RESPONSE_NONCE_LEN));
 }
 

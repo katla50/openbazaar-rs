@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 import { p256 } from "@noble/curves/nist.js";
 import { x25519 } from "@noble/curves/ed25519.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
@@ -25,6 +26,8 @@ import {
   transcript,
 } from "./protocol.ts";
 import { secretToWords, wordIndex, wordsToSecret } from "./words.ts";
+
+setLocale("en");
 
 const secret = hexToBytes("00112233445566778899");
 const nodePublic = x25519.getPublicKey(new Uint8Array(32).fill(9));

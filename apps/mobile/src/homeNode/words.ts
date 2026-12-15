@@ -1,6 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 
+import { t } from "../i18n/index.ts";
 import { PAIRING_SECRET_BYTES } from "./protocol.ts";
 
 // A pairing secret as 8 BIP 39 words: the 80 secret bits, then the first 8
@@ -9,7 +10,7 @@ import { PAIRING_SECRET_BYTES } from "./protocol.ts";
 const WORDS = 8;
 
 export function secretToWords(secret: Uint8Array): string[] {
-  if (secret.length !== PAIRING_SECRET_BYTES) throw new Error("A pairing secret is 10 bytes.");
+  if (secret.length !== PAIRING_SECRET_BYTES) throw new Error(t("homeNode.pairingSecretBytes"));
   let bits = 0n;
   for (const byte of secret) bits = (bits << 8n) | BigInt(byte);
   bits = (bits << 8n) | BigInt(sha256(secret)[0]);
@@ -29,15 +30,15 @@ export type WordsResult = { secret: Uint8Array } | { error: string; badWord?: nu
 
 export function wordsToSecret(text: string): WordsResult {
   const typed = text.trim().split(/[\s,.-]+/).filter(Boolean);
-  if (typed.length !== WORDS) return { error: `Type all ${WORDS} words. You typed ${typed.length}.` };
+  if (typed.length !== WORDS) return { error: t("homeNode.typeAllWords", { expected: WORDS, actual: typed.length }) };
   let bits = 0n;
   for (const [i, word] of typed.entries()) {
     const index = wordIndex(word);
-    if (index < 0) return { error: `Word ${i + 1}, “${word}”, is not one the node uses. Check it.`, badWord: i };
+    if (index < 0) return { error: t("homeNode.unknownWord", { number: i + 1, word }), badWord: i };
     bits = (bits << 11n) | BigInt(index);
   }
   const secret = new Uint8Array(PAIRING_SECRET_BYTES);
   for (let i = 0; i < PAIRING_SECRET_BYTES; i++) secret[i] = Number((bits >> BigInt(8 + (PAIRING_SECRET_BYTES - 1 - i) * 8)) & 255n);
-  if (Number(bits & 255n) !== sha256(secret)[0]) return { error: "These words do not add up. Check each one against the node's screen." };
+  if (Number(bits & 255n) !== sha256(secret)[0]) return { error: t("homeNode.wordsDontAddUp") };
   return { secret };
 }

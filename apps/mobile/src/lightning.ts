@@ -4,6 +4,7 @@
 // sats here; the node keeps millisatoshis and rounds up for display.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 /** Mutinynet is a signet; test mode runs Lightning there. */
 export type LnNetwork = 'signet' | 'testnet4' | 'regtest' | 'bitcoin'
@@ -74,17 +75,17 @@ export type LnTicket = LnTerms & { ticket: string }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable Lightning response.')
+    throw new Error(t('lightning.unreadable'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid Lightning value.')
+    throw new Error(t('lightning.invalidValue'))
   return value
 }
 function text(value: unknown): string {
   if (typeof value !== 'string' || !value)
-    throw new Error('The node returned an incomplete Lightning response.')
+    throw new Error(t('lightning.incomplete'))
   return value
 }
 function textOrNull(value: unknown): string | null {
@@ -93,7 +94,7 @@ function textOrNull(value: unknown): string | null {
 const NETWORKS: readonly LnNetwork[] = ['signet', 'testnet4', 'regtest', 'bitcoin']
 function parseNetwork(value: unknown): LnNetwork {
   if (typeof value !== 'string' || !NETWORKS.includes(value as LnNetwork))
-    throw new Error('The node named an unknown Lightning network.')
+    throw new Error(t('lightning.unknownNetwork'))
   return value as LnNetwork
 }
 const msatToSats = (value: unknown) => Math.ceil(count(value) / 1000)
@@ -120,25 +121,25 @@ export function lnStoreKeys(stores: { key: string; acceptsLightning: boolean }[]
 /** How the UI names a Lightning network. */
 export function lnNetworkLabel(network: LnNetwork): string {
   return network === 'signet'
-    ? 'Mutinynet signet · test coins, no value'
+    ? t('lightning.networkSignet')
     : network === 'testnet4'
-      ? 'Testnet4 · test coins, no value'
+      ? t('nodePayments.testnet4NoValue')
       : network === 'regtest'
-        ? 'Regtest · local test chain'
-        : 'Mainnet'
+        ? t('lightning.networkRegtest')
+        : t('nodePayments.mainnet')
 }
 
 /** What checkout says under Lightning: which coins, and that there is no escrow. */
 export function lnCheckoutNote(network: LnNetwork | null | undefined): string {
-  const coins =
+  return t(
     network === 'signet'
-      ? ' Mutinynet signet test coins, a test network separate from testnet4 bitcoin.'
+      ? 'lightning.checkoutNoteSignet'
       : network === 'testnet4'
-        ? ' Testnet4 test coins.'
+        ? 'lightning.checkoutNoteTestnet4'
         : network === 'regtest'
-          ? ' Regtest test coins.'
-          : ''
-  return `Pay the seller's invoice from your node or any Lightning wallet.${coins} Direct pay only, no escrow. Experimental.`
+          ? 'lightning.checkoutNoteRegtest'
+          : 'lightning.checkoutNote'
+  )
 }
 
 /** The `network` of the `lightning` object in `/catalog`, or `null`. */
@@ -205,7 +206,7 @@ export function parseLnInvoice(value: unknown): LnInvoice | null {
   if (!value || typeof value !== 'object' || (value as Record<string, unknown>).rail !== 'ln') return null
   const r = record(value)
   const invoice = text(r.invoice)
-  if (!/^ln[a-z0-9]+$/.test(invoice)) throw new Error('The node returned an unreadable Lightning invoice.')
+  if (!/^ln[a-z0-9]+$/.test(invoice)) throw new Error(t('lightning.unreadableInvoice'))
   return {
     invoice,
     uri: text(r.uri),

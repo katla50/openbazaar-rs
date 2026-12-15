@@ -1,5 +1,7 @@
 /** A return case on one order. The node is the source of the state. */
 
+import { t } from "./i18n/index.ts";
+
 export const RETURN_STATES = ["requested", "accepted", "declined", "shipped"] as const;
 
 export type ReturnState = (typeof RETURN_STATES)[number];
@@ -39,13 +41,13 @@ export function parseReturnPolicy(value: unknown): string {
 export function returnStateLabel(state: ReturnState): string {
   switch (state) {
     case "requested":
-      return "Return requested";
+      return t("return.requested");
     case "accepted":
-      return "Return accepted";
+      return t("return.accepted");
     case "declined":
-      return "Return declined";
+      return t("return.declined");
     case "shipped":
-      return "Return shipped";
+      return t("return.shipped");
   }
 }
 

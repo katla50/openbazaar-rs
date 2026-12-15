@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState, useSyncExternalStore, type ComponentType, type FormEvent } from "react";
+import { t } from "../i18n";
 import { onShopAwaitingCode, shopAwaitingCode } from "../catalog";
 import { fetchHomeLink, shortAddress } from "../homeNode/api";
 import { claimWithPasskey, createPasskey, passkeysSupported, signInWithPasskey } from "../homeNode/passkey";
@@ -49,7 +50,7 @@ export function withHomeNode(Shop: ComponentType) {
     const unpaired = useSyncExternalStore(onShopAwaitingCode, shopAwaitingCode);
     if (state === "ready" && view === "shop") return <ModeratorDeskLink.Provider value={moderates && !unpaired ? () => setView("desk") : null}><Shop key="node"/></ModeratorDeskLink.Provider>;
     if (state === "ready" && view === "desk") return <div className="ob-app"><StyleSheet/><ModeratorDesk onShop={() => setView("shop")}/></div>;
-    if (state === "checking" || (state === "ready" && view === null)) return <div className="ob-app ob-home-gate"><StyleSheet/><p role="status">{state === "checking" ? "Checking this browser’s key…" : "Asking the node…"}</p></div>;
+    if (state === "checking" || (state === "ready" && view === null)) return <div className="ob-app ob-home-gate"><StyleSheet/><p role="status">{state === "checking" ? t("homeNodeGate.checkingKey") : t("homeNodeGate.askingNode")}</p></div>;
     if (signing) return <div className="ob-app ob-home-gate"><StyleSheet/><SignIn onReady={() => { setSigning(false); setState("ready"); }} onBack={() => setSigning(false)}/></div>;
     return <OpenSignIn.Provider value={() => setSigning(true)}><Shop key="market"/></OpenSignIn.Provider>;
   };
@@ -61,7 +62,7 @@ function StyleSheet() {
     link.rel = "stylesheet";
     link.href = "marketplace.css";
     document.head.appendChild(link);
-    document.title = "OpenBazaar home node";
+    document.title = t("homeNodeGate.pageTitle");
     return () => link.remove();
   }, []);
   return null;
@@ -93,14 +94,14 @@ function SignIn({ onReady, onBack }: { onReady: () => void; onBack?: () => void 
       await work();
     } catch (err) {
       // Closing the device's passkey sheet is not an error worth showing.
-      if (!(err instanceof DOMException && err.name === "NotAllowedError")) setError(failed(err, "The node could not be reached."));
+      if (!(err instanceof DOMException && err.name === "NotAllowedError")) setError(failed(err, t("homeNodeGate.unreachable")));
     } finally {
       setBusy(false);
     }
   }
   const withKey = () => run(async () => {
     const secret = parseAccessKey(key);
-    if (!secret) throw new Error(web ? "That is not a setup key. It starts with obkey-." : "That is not an access key. It starts with obkey-.");
+    if (!secret) throw new Error(web ? t("homeNodeGate.notSetupKey") : t("homeNodeGate.notAccessKey"));
     await signIn(secret, remember);
     if (passkeys && hasPasskey === false) setOffer(true);
     else onReady();
@@ -126,48 +127,48 @@ function SignIn({ onReady, onBack }: { onReady: () => void; onBack?: () => void 
 
   if (offer) return <div className="ob-home-gate-card">
     <img src="brand/ob-market-logo-256.png" alt="" width={48} height={48}/>
-    <h1>Create a passkey</h1>
-    <p>Next time, sign in with your fingerprint, face, or device PIN instead of the setup key. The passkey is kept by this device or your password manager.</p>
+    <h1>{t("homeNodeGate.createPasskey")}</h1>
+    <p>{t("homeNodeGate.createPasskeyBody")}</p>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
-    <button className="ob-primary" disabled={busy} onClick={() => void makePasskey()}>{busy ? "Waiting for your device…" : "Create a passkey"}</button>
-    <button className="ob-secondary" disabled={busy} onClick={onReady}>Not now</button>
+    <button className="ob-primary" disabled={busy} onClick={() => void makePasskey()}>{busy ? t("homeNodeGate.waitingForDevice") : t("homeNodeGate.createPasskey")}</button>
+    <button className="ob-secondary" disabled={busy} onClick={onReady}>{t("common.notNow")}</button>
   </div>;
 
   const keyForm = <form className="ob-home-gate-form" onSubmit={(e: FormEvent) => { e.preventDefault(); void withKey(); }}>
-    <label className="ob-field"><span>{web ? "Setup key" : "Access key"}</span>
+    <label className="ob-field"><span>{web ? t("homeNodeGate.setupKey") : t("homeNodeGate.accessKey")}</span>
       <input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="obkey-…" autoComplete="current-password" required autoFocus={!hasPasskey}/>
     </label>
-    <label className="ob-check"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}/> Remember on this browser</label>
-    <button className={hasPasskey ? "ob-secondary" : "ob-primary"} disabled={busy}>{busy ? "Checking…" : web && !hasPasskey ? "Continue" : "Sign in"}</button>
+    <label className="ob-check"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}/> {t("homeNodeGate.rememberBrowser")}</label>
+    <button className={hasPasskey ? "ob-secondary" : "ob-primary"} disabled={busy}>{busy ? t("homeNodeGate.checking") : web && !hasPasskey ? t("homeNodeGate.continue") : t("common.signIn")}</button>
   </form>;
 
-  if (web && hasPasskey === null) return <p role="status">Asking the node…</p>;
+  if (web && hasPasskey === null) return <p role="status">{t("homeNodeGate.askingNode")}</p>;
   if (claimable && passkeys) return <div className="ob-home-gate-card">
     <img src="brand/ob-market-logo-256.png" alt="" width={48} height={48}/>
-    <h1>Set up this node</h1>
-    <p>This node is new and has no owner yet. Create a passkey to make it yours. From then on you sign in here with your fingerprint, face, or device PIN.</p>
+    <h1>{t("homeNodeGate.setupNode")}</h1>
+    <p>{t("homeNodeGate.setupNodeBody")}</p>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
-    <button className="ob-primary" disabled={busy} onClick={() => void claim()}>{busy ? "Waiting for your device…" : "Create a passkey"}</button>
+    <button className="ob-primary" disabled={busy} onClick={() => void claim()}>{busy ? t("homeNodeGate.waitingForDevice") : t("homeNodeGate.createPasskey")}</button>
   </div>;
   return <div className="ob-home-gate-card">
     <img src="brand/ob-market-logo-256.png" alt="" width={48} height={48}/>
     {!web ? <>
-      <h1>Your home node</h1>
-      <p>This store runs on your own computer and is reached only over Tor. Sign in with this browser’s access key. To get one, open Settings, Home node on a paired device and choose Set up Tor Browser.</p>
+      <h1>{t("homeNodeGate.yourHomeNode")}</h1>
+      <p>{t("homeNodeGate.yourHomeNodeBody")}</p>
     </> : hasPasskey ? <>
-      <h1>Sign in to your node</h1>
+      <h1>{t("homeNodeGate.signInTitle")}</h1>
       {passkeys
-        ? <button className="ob-primary" disabled={busy} onClick={() => void withPasskey()}>{busy ? "Waiting for your device…" : "Sign in with a passkey"}</button>
-        : <p>This browser cannot use passkeys here. Sign in with the setup key instead.</p>}
+        ? <button className="ob-primary" disabled={busy} onClick={() => void withPasskey()}>{busy ? t("homeNodeGate.waitingForDevice") : t("homeNodeGate.signInWithPasskey")}</button>
+        : <p>{t("homeNodeGate.noPasskeySupport")}</p>}
     </> : <>
-      <h1>Set up this node</h1>
-      <p>Paste the setup key from the service that hosts this node. On Railway, open the service, then Variables, and copy OB_WEB_ACCESS_KEY.{passkeys ? " You need it only this once: next you create a passkey." : ""}</p>
+      <h1>{t("homeNodeGate.setupNode")}</h1>
+      <p>{t("homeNodeGate.setupKeyHelp", { extra: passkeys ? t("homeNodeGate.passkeyOnceNote") : "" })}</p>
     </>}
     {error && <p className="ob-form-error" role="alert">{error}</p>}
-    {onBack && <button className="ob-text-link" type="button" onClick={onBack}>Browse the market</button>}
+    {onBack && <button className="ob-text-link" type="button" onClick={onBack}>{t("homeNodeGate.browseMarket")}</button>}
     {web && hasPasskey && passkeys ? <details>
-      <summary>Trouble signing in?</summary>
-      <p>If you never created a passkey here, someone else set this node up first: delete its data on the hosting service and deploy it again. If you lost your passkey, set OB_WEB_ACCESS_KEY on the hosting service, restart the node, and sign in with that key.</p>
+      <summary>{t("homeNodeGate.troubleSignIn")}</summary>
+      <p>{t("homeNodeGate.troubleBody")}</p>
       {keyForm}
     </details> : keyForm}
   </div>;
@@ -184,9 +185,9 @@ export function HomeNodeBadge() {
   if (!served && !home) return null;
   return <div className="ob-network-badge is-home" role="status">
     <span className="ob-status-dot" aria-hidden="true"/>
-    {served ? (overTor() ? "Managing your home node over Tor" : "Managing your home node") : `Managing your home node${address ? ` ${shortAddress(address)}` : ""}`}
+    {served ? (overTor() ? t("homeNodeGate.managingOverTor") : t("homeNodeGate.managingHome")) : address ? t("homeNodeGate.managingWithAddress", { address: shortAddress(address) }) : t("homeNodeGate.managingHome")}
     {served
-      ? <button className="ob-text-link" onClick={() => { signOut(); location.reload(); }}>Sign out</button>
-      : <button className="ob-text-link" onClick={() => switchTarget("local")}>Use this computer's node</button>}
+      ? <button className="ob-text-link" onClick={() => { signOut(); location.reload(); }}>{t("homeNodeGate.signOut")}</button>
+      : <button className="ob-text-link" onClick={() => switchTarget("local")}>{t("homeNodeGate.useThisComputer")}</button>}
   </div>;
 }

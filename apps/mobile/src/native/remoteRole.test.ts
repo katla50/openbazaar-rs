@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { setLocale } from "../i18n/index.ts";
 import { remoteRoleNotice } from "./remoteRole.ts";
 
 test("the phone says it is a remote, and that a store address opens without that node", () => {
+  setLocale("en");
   assert.match(remoteRoleNotice(false), /remote for your home node/);
   assert.match(remoteRoleNotice(false), /store address/);
   assert.match(remoteRoleNotice(false), /until that node answers/);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollView, Text } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
+import { t } from "../../i18n";
 import { bitcoinUri, newWalletAddress } from "../../nodeWallet.ts";
 import { Qr } from "../../NativePayments.tsx";
 import { collectionValue } from "../../homeNode/replica.ts";
@@ -26,27 +27,27 @@ export function WalletScreen() {
   const balance = wallet?.balance ?? {};
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Wallet</Text>
-      {wallet?.network === "testnet4" ? <Notice text="Testnet4: test coins with no value." /> : null}
-      {error ? <Notice tone="error" text={error.code === "locked" ? "The wallet is locked on your node. Unlock it under Node to see a fresh balance." : `The wallet did not sync (${error.code}).`} /> : null}
-      {!wallet ? <Notice text="The wallet has not synced to this phone yet." /> : null}
+      <Text style={ui.title}>{t("nav.wallet")}</Text>
+      {wallet?.network === "testnet4" ? <Notice text={t("native.wallet.testnetNote")} /> : null}
+      {error ? <Notice tone="error" text={error.code === "locked" ? t("native.wallet.lockedOnNode") : t("native.wallet.syncFailed", { code: error.code })} /> : null}
+      {!wallet ? <Notice text={t("native.wallet.notSynced")} /> : null}
       {wallet ? (
-        <Card title="Balance">
-          <Row label="Spendable" value={formatBtc(balance.spendableSats ?? 0)} />
-          <Row label="Pending" value={formatBtc(balance.pendingSats ?? 0)} />
-          <Row label="Total" value={formatBtc(balance.totalSats ?? 0)} />
-          <Row label="Chain sync" value={wallet.lastSync ? new Date(wallet.lastSync * 1000).toLocaleString() : "not yet"} />
+        <Card title={t("native.wallet.balance")}>
+          <Row label={t("nativePayments.spendable")} value={formatBtc(balance.spendableSats ?? 0)} />
+          <Row label={t("nodePayments.pending")} value={formatBtc(balance.pendingSats ?? 0)} />
+          <Row label={t("sendRail.total")} value={formatBtc(balance.totalSats ?? 0)} />
+          <Row label={t("native.wallet.chainSync")} value={wallet.lastSync ? new Date(wallet.lastSync * 1000).toLocaleString() : t("native.node.notYet")} />
         </Card>
       ) : null}
       {address ? (
-        <Card title="Receive">
+        <Card title={t("native.wallet.receive")}>
           <Qr value={bitcoinUri(address)} />
           <Text selectable style={ui.subtitle}>
             {address}
           </Text>
-          <Button label={message ?? "Copy address"} kind="plain" onPress={() => void Clipboard.setStringAsync(address).then(() => { setMessage("Copied"); clearTimeout(copyTimer.current); copyTimer.current = setTimeout(() => setMessage(null), 2000); }, () => setMessage("Copy failed; select the address"))} />
+          <Button label={message ?? t("native.wallet.copyAddress")} kind="plain" onPress={() => void Clipboard.setStringAsync(address).then(() => { setMessage(t("copyAddress.copied")); clearTimeout(copyTimer.current); copyTimer.current = setTimeout(() => setMessage(null), 2000); }, () => setMessage(t("native.wallet.copyFailed")))} />
           <Button
-            label="New address"
+            label={t("nodePayments.newAddress")}
             kind="plain"
             busy={busy}
             onPress={async () => {
@@ -55,7 +56,7 @@ export function WalletScreen() {
                 setFresh((await newWalletAddress()).address);
                 void sync();
               } catch (err) {
-                setMessage(err instanceof Error ? err.message : "No new address");
+                setMessage(err instanceof Error ? err.message : t("native.wallet.noNewAddress"));
               } finally {
                 setBusy(false);
               }
@@ -63,7 +64,7 @@ export function WalletScreen() {
           />
         </Card>
       ) : null}
-      <Text style={ui.muted}>Paying from this phone always asks for your wallet passphrase. A paired phone alone cannot spend.</Text>
+      <Text style={ui.muted}>{t("native.wallet.payingNote")}</Text>
     </ScrollView>
   );
 }

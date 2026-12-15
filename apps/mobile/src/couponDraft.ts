@@ -1,4 +1,5 @@
 /** The coupon body `POST /coupons` signs, or the reason the record would refuse it. */
+import { t } from "./i18n/index.ts";
 import { toMinor } from "./pricing.ts";
 
 export type CouponForm = {
@@ -25,15 +26,14 @@ export type CouponBody = {
   listings: string[];
 };
 
-const CODE = "A coupon code is 3 to 24 uppercase letters, digits or dashes.";
 
 /** Translate merchant-facing percentages and currency amounts to the node's integer units. */
 export function couponEditorDraft(form: CouponForm): CouponBody | string {
   const currency = form.currency.trim().toUpperCase();
   const amount = toMinor(form.amount, form.kind === "percent" ? "USD" : currency);
   const minimum = form.minSubtotal.trim() ? toMinor(form.minSubtotal, currency) : 0;
-  if (amount == null || !Number.isSafeInteger(amount)) return form.kind === "percent" ? "Enter a percentage with up to two decimal places." : "Enter a valid discount amount in the selected currency.";
-  if (minimum == null || !Number.isSafeInteger(minimum)) return "Enter a valid minimum order amount in the selected currency.";
+  if (amount == null || !Number.isSafeInteger(amount)) return form.kind === "percent" ? t("couponDraft.percentInvalid") : t("couponDraft.amountInvalid");
+  if (minimum == null || !Number.isSafeInteger(minimum)) return t("couponDraft.minimumInvalid");
   return couponDraft({ ...form, amount: String(amount), minSubtotal: String(minimum) });
 }
 
@@ -50,28 +50,28 @@ function dayNumber(text: string): number | null {
 function whole(text: string, empty: number, label: string): number | string {
   const value = text.trim();
   if (!value) return empty;
-  if (!/^\d+$/.test(value)) return `The ${label} must be a whole number.`;
+  if (!/^\d+$/.test(value)) return t("couponDraft.wholeNumber", { label });
   return Number(value);
 }
 
 export function couponDraft(form: CouponForm): CouponBody | string {
   const code = form.code.trim().toUpperCase();
-  if (!/^[A-Z0-9-]{3,24}$/.test(code)) return CODE;
+  if (!/^[A-Z0-9-]{3,24}$/.test(code)) return t("couponDraft.codeInvalid");
   const currency = form.currency.trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(currency)) return "A currency is three uppercase letters.";
-  const amount = whole(form.amount, NaN, form.kind === "percent" ? "discount" : "amount");
+  if (!/^[A-Z]{3}$/.test(currency)) return t("couponDraft.currencyInvalid");
+  const amount = whole(form.amount, NaN, form.kind === "percent" ? t("couponDraft.discount") : t("couponDraft.amount"));
   if (typeof amount === "string") return amount;
-  if (!Number.isInteger(amount)) return form.kind === "percent" ? "A coupon takes 0.01% to 100% off." : "A coupon takes more than zero off.";
-  if (form.kind === "percent" && (amount < 1 || amount > 10_000)) return "A coupon takes 0.01% to 100% off.";
-  if (form.kind === "fixed" && amount < 1) return "A coupon takes more than zero off.";
-  const minSubtotal = whole(form.minSubtotal, 0, "minimum");
+  if (!Number.isInteger(amount)) return form.kind === "percent" ? t("couponDraft.percentRange") : t("couponDraft.fixedRange");
+  if (form.kind === "percent" && (amount < 1 || amount > 10_000)) return t("couponDraft.percentRange");
+  if (form.kind === "fixed" && amount < 1) return t("couponDraft.fixedRange");
+  const minSubtotal = whole(form.minSubtotal, 0, t("couponDraft.minimum"));
   if (typeof minSubtotal === "string") return minSubtotal;
-  const maxUses = whole(form.maxUses, 0, "use limit");
+  const maxUses = whole(form.maxUses, 0, t("couponDraft.useLimit"));
   if (typeof maxUses === "string") return maxUses;
   const startsOn = dayNumber(form.startsOn);
   const endsOn = dayNumber(form.endsOn);
-  if (startsOn == null || endsOn == null) return "A coupon date is written YYYY-MM-DD.";
-  if (startsOn > endsOn) return "A coupon ends before it starts.";
+  if (startsOn == null || endsOn == null) return t("couponDraft.dateInvalid");
+  if (startsOn > endsOn) return t("couponDraft.endBeforeStart");
   return {
     code,
     ...(form.kind === "percent" ? { percentBps: amount } : { fixed: amount }),

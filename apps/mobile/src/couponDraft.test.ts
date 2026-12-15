@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { couponDraft, couponEditorDraft } from "./couponDraft.ts";
+
+setLocale("en");
 
 const form = {
   code: "fall10",

@@ -19,6 +19,7 @@ import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/
 import { bech32m } from "@scure/base";
 import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
+import { t } from "../i18n/index.ts";
 
 export type BuyerNetwork = "testnet4" | "mainnet";
 
@@ -92,7 +93,7 @@ function bip32Master(seedBytes: Uint8Array): Bip32Node {
   const key = digest.subarray(0, 32);
   const chainCode = digest.subarray(32, 64);
   const scalar = bytesToBigInt(key);
-  if (scalar === 0n || scalar >= SECP_N) throw new Error("invalid master key");
+  if (scalar === 0n || scalar >= SECP_N) throw new Error(t("buyerLightKeys.invalidMasterKey"));
   return { key: new Uint8Array(key), chainCode: new Uint8Array(chainCode) };
 }
 
@@ -103,9 +104,9 @@ function bip32Child(node: Bip32Node, index: number, hardened: boolean): Bip32Nod
     : concatBytes(secp256k1.getPublicKey(node.key, true), u32be(childIdx));
   const digest = hmac(sha512, node.chainCode, data);
   const il = bytesToBigInt(digest.subarray(0, 32));
-  if (il >= SECP_N) throw new Error("invalid child tweak");
+  if (il >= SECP_N) throw new Error(t("buyerLightKeys.invalidChildTweak"));
   const childScalar = (il + bytesToBigInt(node.key)) % SECP_N;
-  if (childScalar === 0n) throw new Error("invalid zero child key");
+  if (childScalar === 0n) throw new Error(t("buyerLightKeys.invalidZeroChildKey"));
   return {
     key: bigIntToBytes32(childScalar),
     chainCode: new Uint8Array(digest.subarray(32, 64)),
@@ -145,7 +146,7 @@ export function isValidBuyerPhrase(phrase: string): boolean {
 export function buyerSeedFromPhrase(phrase: string, network: BuyerNetwork = DEFAULT_BUYER_NETWORK): BuyerSeed {
   const clean = normalizeBuyerPhrase(phrase);
   if (!isValidBuyerPhrase(clean)) {
-    throw new Error("Enter a valid 12-word BIP 39 recovery phrase.");
+    throw new Error(t("buyerLightKeys.invalidPhrase"));
   }
   const bip39Seed = mnemonicToSeedSync(clean, "");
   const master = bip32Master(bip39Seed);
@@ -178,13 +179,13 @@ function deriveSenderSecret(root: Uint8Array, purpose: string, conversation: Uin
     const scalar = bytesToBigInt(candidate);
     if (scalar > 0n && scalar < SECP_N) return candidate;
   }
-  throw new Error("could not derive valid sender key");
+  throw new Error(t("buyerLightKeys.senderKeyFailed"));
 }
 
 /** Deterministic per-order signing key, X25519 reply keypair, and 16-byte drop id. */
 export function deriveOrderKeys(seed: BuyerSeed, checkoutId: string, storeIdHex: string): BuyerOrderKeys {
   if (!/^[0-9a-f]{64}$/i.test(storeIdHex)) {
-    throw new Error("Invalid store key.");
+    throw new Error(t("buyerLightKeys.invalidStoreKey"));
   }
   const conversation = concatBytes(utf8ToBytes(checkoutId), hexToBytes(storeIdHex.toLowerCase()));
   const senderSecret = deriveSenderSecret(seed.letterRoot, "order", conversation);
@@ -206,7 +207,7 @@ export function deriveOrderKeys(seed: BuyerSeed, checkoutId: string, storeIdHex:
 /** Per-order escrow key at `m/1984'/coin'/1'/{index}'`. */
 export function deriveEscrowKey(seed: BuyerSeed, index: number): BuyerEscrowKey {
   if (!Number.isInteger(index) || index < 0 || index >= HARDENED) {
-    throw new Error("Escrow key index out of range.");
+    throw new Error(t("buyerLightKeys.escrowIndexRange"));
   }
   const secret = derivePath(seed.master, [
     [1984, true],
@@ -237,7 +238,7 @@ export function deriveEscrowMailKey(seed: BuyerSeed): { secret: Uint8Array; publ
 
 /** Buyer's per-escrow letter signing key (role byte 1). */
 export function deriveEscrowLetterKey(seed: BuyerSeed, escrowIdHex: string): { secret: Uint8Array; publicHex: string } {
-  if (!/^[0-9a-f]{32}$/i.test(escrowIdHex)) throw new Error("Invalid escrow id.");
+  if (!/^[0-9a-f]{32}$/i.test(escrowIdHex)) throw new Error(t("escrowVerify.invalidEscrowId"));
   const conversation = concatBytes(new Uint8Array([1]), hexToBytes(escrowIdHex.toLowerCase()));
   const secret = deriveSenderSecret(seed.letterRoot, "escrow", conversation);
   return { secret, publicHex: bytesToHex(schnorr.getPublicKey(secret)) };
@@ -247,14 +248,14 @@ export function deriveEscrowLetterKey(seed: BuyerSeed, escrowIdHex: string): { s
 export function taprootTweakXOnly(internalXOnly: Uint8Array): Uint8Array {
   const internalPoint = secp256k1.Point.fromBytes(concatBytes(new Uint8Array([0x02]), internalXOnly));
   const tweak = bytesToBigInt(taggedHash("TapTweak", internalXOnly));
-  if (tweak >= SECP_N) throw new Error("invalid TapTweak");
+  if (tweak >= SECP_N) throw new Error(t("buyerLightKeys.invalidTapTweak"));
   const tweaked = internalPoint.add(secp256k1.Point.BASE.multiply(tweak));
   return bigIntToBytes32(tweaked.x);
 }
 
 /** Encode a 32-byte Taproot output key as a Bech32m address (`tb1p...` on testnet4, `bc1p...` on mainnet). */
 export function encodeTaprootAddress(outputXOnly: Uint8Array, network: BuyerNetwork): string {
-  if (outputXOnly.length !== 32) throw new Error("Taproot output key must be 32 bytes.");
+  if (outputXOnly.length !== 32) throw new Error(t("buyerLightKeys.taprootOutputLength"));
   const hrp = network === "mainnet" ? "bc" : "tb";
   return bech32m.encode(hrp, [1, ...bech32m.toWords(outputXOnly)]);
 }
@@ -262,7 +263,7 @@ export function encodeTaprootAddress(outputXOnly: Uint8Array, network: BuyerNetw
 /** Deterministic BIP-86 Taproot payout address at `m/86'/coin'/0'/0/{index}`. */
 export function derivePayoutAddress(seed: BuyerSeed, index: number): string {
   if (!Number.isInteger(index) || index < 0 || index >= HARDENED) {
-    throw new Error("Payout index out of range.");
+    throw new Error(t("buyerLightKeys.payoutIndexRange"));
   }
   const secret = derivePath(seed.master, [
     [86, true],

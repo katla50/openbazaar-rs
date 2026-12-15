@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 
 import { batchBody, emptyQueue, enqueue, MAX_BATCH, nextBatch, queuedCount, settleBatch, type Mutation, type QueueState } from "./queue.ts";
+
+setLocale("en");
 
 const edit = (n: number): Mutation => ({ method: "POST", path: "/content-labels", body: { target: `h${n}`, rating: "general", tags: [] }, label: `Relabel ${n}`, queuedAt: n });
 

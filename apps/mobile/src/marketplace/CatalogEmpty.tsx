@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Empty, Icon } from "./Marketplace";
 
 type Props = {
@@ -28,25 +29,25 @@ export function CatalogEmpty({
 }: Props) {
   const narrowed = Boolean(query || category || filterCount > 0);
   if (section === "saved" && !narrowed) {
-    return <Empty illustration="saved" icon="heart" title="No saved products" text="Save products using the heart button.">
-      <button className="ob-secondary" onClick={onDiscover}>Show all products <Icon name="arrow" size={16}/></button>
+    return <Empty illustration="saved" icon="heart" title={t("catalog.noSavedProductsTitle")} text={t("catalog.noSavedProductsText")}>
+      <button className="ob-secondary" onClick={onDiscover}>{t("catalog.showAllProducts")} <Icon name="arrow" size={16}/></button>
     </Empty>;
   }
   if (narrowed) {
-    return <Empty icon={section === "saved" ? "heart" : "search"} title="No matching products" text="Try a different search or explore another category.">
-      <button className="ob-secondary" onClick={onResetFilters}>Show all products <Icon name="arrow" size={16}/></button>
+    return <Empty icon={section === "saved" ? "heart" : "search"} title={t("catalog.noMatchesTitle")} text={t("catalog.noMatchesText")}>
+      <button className="ob-secondary" onClick={onResetFilters}>{t("catalog.showAllProducts")} <Icon name="arrow" size={16}/></button>
     </Empty>;
   }
   if (publicMode && onionNote) {
-    return <Empty icon="globe" title="Open in Tor Browser" text={onionNote}/>;
+    return <Empty icon="globe" title={t("catalog.openInTorBrowser")} text={onionNote}/>;
   }
   if (publicMode) {
-    return <Empty icon="globe" title="No stores in the market yet" text="No admitted stores are published right now. Try again shortly, or open a store link directly.">
-      <button className="ob-secondary" onClick={onRetry}>Try again <Icon name="arrow" size={16}/></button>
+    return <Empty icon="globe" title={t("catalog.noStoresTitle")} text={t("catalog.noStoresText")}>
+      <button className="ob-secondary" onClick={onRetry}>{t("catalog.tryAgain")} <Icon name="arrow" size={16}/></button>
     </Empty>;
   }
   if (direct) {
-    return <Empty icon="grid" title="No listings yet" text="This store has not published any listings yet."/>;
+    return <Empty icon="grid" title={t("catalog.noListingsTitle")} text={t("catalog.noListingsText")}/>;
   }
-  return <Empty icon="grid" title="No products yet" text="Follow a store or add a listing to see products here."/>;
+  return <Empty icon="grid" title={t("catalog.noProductsTitle")} text={t("catalog.noProductsText")}/>;
 }

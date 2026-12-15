@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import { couponEditorDraft, type CouponForm } from "../couponDraft";
 import { fetchCoupons, saveCoupon, formatPrice, type PriceCurrency } from "../seller";
 import { useNodeResource } from "../useNodeResource";
@@ -68,56 +69,56 @@ export function Coupons({ onChanged }: { onChanged: (message: string) => void })
       setForm(emptyForm());
       setOpen(false);
       await resource.refresh();
-      onChanged("Coupon created");
+      onChanged(t("coupons.created"));
     });
   }
 
   const coupons = resource.data ?? [];
   return <section className="ob-store-listings ob-coupons">
     <PageHeading
-      title="Coupons"
-      description="Manage discount codes, order minimums, validity dates, and redemption limits."
-      action={<button type="button" className="ob-primary" onClick={openModal}>+ New coupon</button>}
+      title={t("nav.coupons")}
+      description={t("coupons.description")}
+      action={<button type="button" className="ob-primary" onClick={openModal}>{t("coupons.newCoupon")}</button>}
     />
     {!open && (error || resource.error) && <p className="ob-form-error" role="alert">{error || resource.error}</p>}
-    {resource.loading ? <p role="status">Loading coupons…</p> : coupons.length ? <div className="ob-coupon-list"><table className="ob-merchant-table"><thead><tr><th>Code</th><th>Discount</th><th>Validity</th><th>Redemptions</th></tr></thead><tbody>{coupons.map(coupon => <tr key={coupon.code}>
-      <td data-label="Code"><strong>{coupon.code}</strong></td>
-      <td data-label="Discount">{coupon.percentBps != null ? `${coupon.percentBps / 100}%` : formatPrice(coupon.fixed ?? 0, coupon.currency as PriceCurrency)} off</td>
-      <td data-label="Validity">{dateLabel(coupon.startsOn)} – {dateLabel(coupon.endsOn)}</td>
-      <td data-label="Redemptions">{coupon.uses}{coupon.maxUses ? ` / ${coupon.maxUses}` : ' · unlimited'}</td>
+    {resource.loading ? <p role="status">{t("coupons.loading")}</p> : coupons.length ? <div className="ob-coupon-list"><table className="ob-merchant-table"><thead><tr><th>{t("coupons.colCode")}</th><th>{t("coupons.colDiscount")}</th><th>{t("coupons.colValidity")}</th><th>{t("coupons.colRedemptions")}</th></tr></thead><tbody>{coupons.map(coupon => <tr key={coupon.code}>
+      <td data-label={t("coupons.colCode")}><strong>{coupon.code}</strong></td>
+      <td data-label={t("coupons.colDiscount")}>{coupon.percentBps != null ? `${coupon.percentBps / 100}%` : t("coupons.amountOff", { amount: formatPrice(coupon.fixed ?? 0, coupon.currency as PriceCurrency) })}</td>
+      <td data-label={t("coupons.colValidity")}>{dateLabel(coupon.startsOn)} – {dateLabel(coupon.endsOn)}</td>
+      <td data-label={t("coupons.colRedemptions")}>{coupon.uses}{coupon.maxUses ? ` / ${coupon.maxUses}` : ` · ${t("coupons.unlimited")}`}</td>
     </tr>)}</tbody></table></div> : <div className="ob-empty">
       <div className="ob-empty-icon"><TicketIcon /></div>
-      <h2>No coupons yet</h2>
-      <p>Create a discount code to offer percentage or fixed-amount savings at checkout.</p>
+      <h2>{t("coupons.noCouponsTitle")}</h2>
+      <p>{t("coupons.noCouponsText")}</p>
       <div className="ob-empty-actions">
-        <button type="button" className="ob-primary" onClick={openModal}>+ New coupon</button>
+        <button type="button" className="ob-primary" onClick={openModal}>{t("coupons.newCoupon")}</button>
       </div>
     </div>}
-    {open && <Dialog label="New coupon" className="ob-coupon-dialog" onCancel={closeModal}>
+    {open && <Dialog label={t("coupons.dialogTitle")} className="ob-coupon-dialog" onCancel={closeModal}>
       <form className="ob-coupon-form" onSubmit={save}>
-        <h2>New coupon</h2>
+        <h2>{t("coupons.dialogTitle")}</h2>
         {error && <p className="ob-form-error" role="alert">{error}</p>}
         <div className="ob-coupon-row">
           <label className="ob-field">
-            <span>Code</span>
-            <input value={form.code} maxLength={24} autoCapitalize="characters" placeholder="FALL10" onChange={e => set("code", e.target.value)} data-dialog-autofocus/>
+            <span>{t("coupons.codeLabel")}</span>
+            <input value={form.code} maxLength={24} autoCapitalize="characters" placeholder={t("coupons.codePlaceholder")} onChange={e => set("code", e.target.value)} data-dialog-autofocus/>
           </label>
           <label className="ob-field">
-            <span>Discount type</span>
+            <span>{t("coupons.discountType")}</span>
             <select value={form.kind} onChange={e => set("kind", e.target.value as CouponForm["kind"])}>
-              <option value="percent">Percentage</option>
-              <option value="fixed">Fixed amount</option>
+              <option value="percent">{t("coupons.percentage")}</option>
+              <option value="fixed">{t("coupons.fixedAmount")}</option>
             </select>
           </label>
         </div>
         <div className={form.kind === "fixed" ? "ob-coupon-row" : undefined}>
           <label className="ob-field">
-            <span>{form.kind === "percent" ? "Discount (%)" : `Discount (${form.currency})`}</span>
+            <span>{form.kind === "percent" ? t("coupons.discountPercent") : t("coupons.discountCurrency", { currency: form.currency })}</span>
             <input inputMode="decimal" value={form.amount} placeholder={form.kind === "percent" ? "10" : form.currency === "JPY" ? "500" : "5.00"} onChange={e => set("amount", e.target.value)}/>
-            <small className="ob-field-hint">{form.kind === "percent" ? "0.01% to 100%." : "Discount applied in the selected currency."}</small>
+            <small className="ob-field-hint">{form.kind === "percent" ? t("coupons.percentHint") : t("coupons.fixedHint")}</small>
           </label>
           {form.kind === "fixed" && <label className="ob-field">
-            <span>Currency</span>
+            <span>{t("coupons.currency")}</span>
             <select value={form.currency} onChange={e => set("currency", e.target.value)}>
               {CURRENCIES.map(currency => <option key={currency}>{currency}</option>)}
             </select>
@@ -125,29 +126,29 @@ export function Coupons({ onChanged }: { onChanged: (message: string) => void })
         </div>
         <div className="ob-coupon-row">
           <label className="ob-field">
-            <span>Starts</span>
+            <span>{t("coupons.starts")}</span>
             <input type="date" value={form.startsOn} onChange={e => set("startsOn", e.target.value)}/>
           </label>
           <label className="ob-field">
-            <span>Ends</span>
+            <span>{t("coupons.ends")}</span>
             <input type="date" value={form.endsOn} onChange={e => set("endsOn", e.target.value)}/>
           </label>
         </div>
         <details className="ob-coupon-optional">
-          <summary>Limits (optional)</summary>
+          <summary>{t("coupons.limitsOptional")}</summary>
           <div className="ob-coupon-optional-body">
             <div className="ob-coupon-row">
               <label className="ob-field">
-                <span>Minimum order ({form.currency})</span>
-                <input inputMode="decimal" value={form.minSubtotal} placeholder="No minimum" onChange={e => set("minSubtotal", e.target.value)}/>
+                <span>{t("coupons.minOrder", { currency: form.currency })}</span>
+                <input inputMode="decimal" value={form.minSubtotal} placeholder={t("coupons.noMinimum")} onChange={e => set("minSubtotal", e.target.value)}/>
               </label>
               <label className="ob-field">
-                <span>Redemption limit</span>
-                <input inputMode="numeric" value={form.maxUses} placeholder="Unlimited" onChange={e => set("maxUses", e.target.value)}/>
+                <span>{t("coupons.redemptionLimit")}</span>
+                <input inputMode="numeric" value={form.maxUses} placeholder={t("coupons.unlimitedPlaceholder")} onChange={e => set("maxUses", e.target.value)}/>
               </label>
             </div>
             {form.kind === "percent" && <label className="ob-field">
-              <span>Currency (for minimum order)</span>
+              <span>{t("coupons.minCurrency")}</span>
               <select value={form.currency} onChange={e => set("currency", e.target.value)}>
                 {CURRENCIES.map(currency => <option key={currency}>{currency}</option>)}
               </select>
@@ -155,8 +156,8 @@ export function Coupons({ onChanged }: { onChanged: (message: string) => void })
           </div>
         </details>
         <div className="ob-form-actions">
-          <button type="button" className="ob-secondary" onClick={closeModal}>Cancel</button>
-          <button type="submit" className="ob-primary">Create coupon</button>
+          <button type="button" className="ob-secondary" onClick={closeModal}>{t("common.cancel")}</button>
+          <button type="submit" className="ob-primary">{t("coupons.create")}</button>
         </div>
       </form>
     </Dialog>}

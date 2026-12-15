@@ -1,5 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 import { paired } from "../catalog.ts";
 import { deviceKey } from "./signing.ts";
 import { signIn } from "./transport.ts";
@@ -28,7 +29,7 @@ export function passkeysSupported(): boolean {
 /** `p256:{compressed point hex}` from a credential's public key (SubjectPublicKeyInfo DER, which ends in the uncompressed point). */
 export function passkeyKeyText(spki: Uint8Array): string {
   const point = spki.slice(-65);
-  if (point.length !== 65 || point[0] !== 4) throw new Error("This passkey's key type is not supported.");
+  if (point.length !== 65 || point[0] !== 4) throw new Error(t("homeNode.passkeyUnsupported"));
   return `p256:${bytesToHex(new Uint8Array([2 + (point[64] & 1), ...point.slice(1, 33)]))}`;
 }
 
@@ -43,7 +44,7 @@ function parseInfo(value: unknown): PasskeyInfo {
   return {
     enabled: body.enabled === true,
     rpId: typeof body.rpId === "string" ? body.rpId : "",
-    passkeys: list.flatMap(item => (typeof item.id === "string" ? [{ id: item.id, name: typeof item.name === "string" ? item.name : "Passkey", addedAt: typeof item.addedAt === "number" ? item.addedAt : 0 }] : [])),
+    passkeys: list.flatMap(item => (typeof item.id === "string" ? [{ id: item.id, name: typeof item.name === "string" ? item.name : t("homeNode.passkeyFallback"), addedAt: typeof item.addedAt === "number" ? item.addedAt : 0 }] : [])),
   };
 }
 
@@ -59,8 +60,8 @@ export async function removePasskey(id: string): Promise<PasskeyInfo> {
 async function newCredential(rpId: string): Promise<{ id: string; key: string }> {
   const credential = (await navigator.credentials.create({
     publicKey: {
-      rp: { id: rpId, name: "OpenBazaar node" },
-      user: { id: randomBytes(16) as BufferSource, name: `OpenBazaar node (${rpId})`, displayName: "OpenBazaar node" },
+      rp: { id: rpId, name: t("homeNode.passkeyRelyingParty") },
+      user: { id: randomBytes(16) as BufferSource, name: t("homeNode.passkeyUserName", { rpId }), displayName: t("homeNode.passkeyRelyingParty") },
       // The node checks no attestation: the browser that sends it the key is signed in, or is the node's first.
       challenge: randomBytes(32) as BufferSource,
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
@@ -68,14 +69,14 @@ async function newCredential(rpId: string): Promise<{ id: string; key: string }>
     },
   })) as PublicKeyCredential | null;
   const spki = (credential?.response as AuthenticatorAttestationResponse | undefined)?.getPublicKey();
-  if (!credential || !spki) throw new Error("No passkey was created.");
+  if (!credential || !spki) throw new Error(t("homeNode.noPasskeyCreated"));
   return { id: credential.id, key: passkeyKeyText(new Uint8Array(spki)) };
 }
 
 /** Ask the device for a new passkey for this node, and register it. The browser must be signed in. */
 export async function createPasskey(): Promise<PasskeyInfo> {
   const info = await fetchPasskeys();
-  if (!info.enabled) throw new Error("This node has no web address for a passkey to sign in to.");
+  if (!info.enabled) throw new Error(t("homeNode.noWebAddress"));
   return parseInfo(await paired("/remote/passkeys", { method: "POST", headers: json, body: JSON.stringify(await newCredential(info.rpId)) }));
 }
 
@@ -91,20 +92,20 @@ export async function claimWithPasskey(): Promise<void> {
 async function post(path: string, body: object): Promise<Record<string, unknown>> {
   const response = await fetch(path, { method: "POST", headers: json, body: JSON.stringify(body), cache: "no-store" });
   const answer = record(await response.json().catch(() => ({})));
-  if (!response.ok) throw new Error(typeof answer.error === "string" ? answer.error : "The node did not accept the passkey.");
+  if (!response.ok) throw new Error(typeof answer.error === "string" ? answer.error : t("homeNode.passkeyRejected"));
   return answer;
 }
 
 /** Sign this browser in with a passkey of the node that served the page. It stays signed in until it signs out. */
 export async function signInWithPasskey(): Promise<void> {
   const start = await post("/web/passkey/challenge", {});
-  if (typeof start.challenge !== "string" || typeof start.rpId !== "string") throw new Error("The node sent no sign-in challenge.");
+  if (typeof start.challenge !== "string" || typeof start.rpId !== "string") throw new Error(t("homeNode.noChallenge"));
   const secret = randomBytes(32);
   const key = `bip340:${deviceKey(secret).publicKey}`;
   const credential = (await navigator.credentials.get({
     publicKey: { challenge: boundChallenge(start.challenge, key) as BufferSource, rpId: start.rpId, userVerification: "required" },
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error("No passkey was chosen.");
+  if (!credential) throw new Error(t("homeNode.noPasskeyChosen"));
   const answer = credential.response as AuthenticatorAssertionResponse;
   await post("/web/passkey/signin", {
     challenge: start.challenge,

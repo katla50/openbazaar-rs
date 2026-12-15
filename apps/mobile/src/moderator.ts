@@ -1,4 +1,5 @@
 import { openJson, paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 import { parseShipmentTracking, type ShipmentTracking } from "./shipment.ts";
 
 // A moderator node's desk: the dispute letters it has checked and the
@@ -118,18 +119,18 @@ export function parseRefundQuote(value: unknown): RefundQuote {
   const count = (n: unknown) => (typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null);
   const amountSats = count(r.amountSats), feeSats = count(r.feeSats), feeCapSats = count(r.feeCapSats);
   if (typeof r.quote !== "string" || !r.quote || (r.filer !== "buyer" && r.filer !== "vendor") || amountSats === null || feeSats === null || feeCapSats === null) {
-    throw new Error("The node returned an unreadable refund quote.");
+    throw new Error(t("moderator.refundQuoteUnreadable"));
   }
   return { quote: r.quote, filer: r.filer, amountSats, address: typeof r.address === "string" ? r.address : null, feeSats, feeCapSats, totalSats: count(r.totalSats) ?? amountSats + feeSats, expiresInSecs: count(r.expiresInSecs) ?? 0 };
 }
 
 export function parseDisputes(value: unknown): Dispute[] {
   const list = value && typeof value === "object" ? (value as Record<string, unknown>).disputes : null;
-  if (!Array.isArray(list)) throw new Error("The node returned an unreadable list of disputes.");
+  if (!Array.isArray(list)) throw new Error(t("moderator.disputesUnreadable"));
   return list.map(item => {
     const r = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
     if (typeof r.id !== "string" || !r.id || (r.favors !== "buyer" && r.favors !== "vendor")) {
-      throw new Error("The node returned an unreadable dispute.");
+      throw new Error(t("moderator.disputeUnreadable"));
     }
     return {
       id: r.id,
@@ -215,26 +216,28 @@ export function caseFeeText(fee: CaseFee | null): string {
   if (!fee) return "";
   const text = feeStanding(fee);
   const owed = fee.owed.reduce((sum, item) => sum + item.amountSats, 0);
-  return owed ? `${text} · ${owed.toLocaleString()} sats owed back` : text;
+  return owed ? t("moderator.owedBack", { text, sats: owed.toLocaleString() }) : text;
 }
 
 function feeStanding(fee: CaseFee): string {
   const sats = `${fee.amountSats.toLocaleString()} sats`;
-  const due = `decision due by block ${fee.dueHeight.toLocaleString()}`;
+  const due = t("moderator.due", { height: fee.dueHeight.toLocaleString() });
   if (fee.recused) {
     const back = fee.refunds.find(refund => refund.txid);
-    return `Recused · ${sats} paid back${back ? ` in ${back.txid.slice(0, 12)}…` : ""}`;
+    return t("moderator.recused", { sats, tx: back ? t("moderator.inTx", { tx: `${back.txid.slice(0, 12)}…` }) : "" });
   }
   switch (fee.state) {
-    case "free": return `No filing fee · ${due}`;
-    case "awaiting-request": return `Filing fee ${sats} · request not sent yet`;
-    case "requested": return `Filing fee ${sats} · awaiting payment`;
-    case "expired": return `Filing fee ${sats} · request lapsed; a new one goes out while there is time`;
-    case "paid": return fee.overdue ? `Paid ${sats} · overdue: block ${fee.dueHeight.toLocaleString()} has passed` : `Paid ${sats}${fee.rail ? fee.rail === "ln" ? " over Lightning" : " on-chain" : ""} · ${due}`;
+    case "free": return t("moderator.free", { due });
+    case "awaiting-request": return t("moderator.awaitingRequest", { sats });
+    case "requested": return t("moderator.requested", { sats });
+    case "expired": return t("moderator.expired", { sats });
+    case "paid": return fee.overdue
+      ? t("moderator.paidOverdue", { sats, height: fee.dueHeight.toLocaleString() })
+      : t("moderator.paid", { sats, rail: fee.rail ? t(fee.rail === "ln" ? "moderator.railLightning" : "moderator.railOnchain") : "", due });
   }
 }
 
-export const partyName = (party: Party) => (party === "vendor" ? "seller" : "buyer");
+export const partyName = (party: Party) => t(party === "vendor" ? "moderatorDesk.party.seller" : "moderatorDesk.party.buyer");
 
 /** True when the node in use runs a moderator's desk. `/network` is open, so asking never needs a pairing code. */
 export async function nodeModerates(): Promise<boolean> {
@@ -267,7 +270,7 @@ export async function quoteRecusal(dispute: Dispute): Promise<RefundQuote> {
 export async function recuseDispute(dispute: Dispute, quote: string, passphrase: string): Promise<string> {
   const answer = await post(`/moderator/disputes/${dispute.id}/recuse`, { quote, passphrase, confirm: true });
   const txid = answer && typeof answer === "object" ? (answer as Record<string, unknown>).txid : null;
-  if (typeof txid !== "string") throw new Error("The node returned an unreadable refund.");
+  if (typeof txid !== "string") throw new Error(t("moderator.refundUnreadable"));
   return txid;
 }
 
@@ -280,7 +283,7 @@ export async function quoteOwedRefund(dispute: Dispute, payment: string): Promis
 export async function refundOwed(dispute: Dispute, quote: string, passphrase: string): Promise<string> {
   const answer = await post(`/moderator/disputes/${dispute.id}/refund`, { quote, passphrase, confirm: true });
   const txid = answer && typeof answer === "object" ? (answer as Record<string, unknown>).txid : null;
-  if (typeof txid !== "string") throw new Error("The node returned an unreadable refund.");
+  if (typeof txid !== "string") throw new Error(t("moderator.refundUnreadable"));
   return txid;
 }
 

@@ -6,6 +6,8 @@
  *   fallback for any key not yet translated.
  * - Keys are semantic (`"cart.coupon.placeholder"`), never the English
  *   text itself. Sentences are whole; interpolation uses `{{name}}`.
+ * - A plural key is written as `.one` / `.other` and selected by the
+ *   `count` parameter.
  *
  * Translation conventions live in TERMS.md next to these files.
  */
@@ -28,16 +30,21 @@ export function setLocale(next: string): void {
 
 /**
  * Translate a key. Missing keys fall back to English, then to the key
- * itself, so an untranslated string never blanks the UI.
+ * itself, so an untranslated string never blanks the UI. A `count`
+ * parameter picks the `.one` form when it is 1, otherwise `.other`.
  */
 export function t(key: string, params?: Record<string, string | number>): string {
+  const plural = params && typeof params.count === "number" ? (params.count === 1 ? ".one" : ".other") : "";
   const table = catalogs[locale] ?? en;
-  let text = Object.hasOwn(table, key) ? table[key] : (en as Record<string, string>)[key];
+  const source = en as Record<string, string>;
+  const text = (plural ? table[key + plural] ?? source[key + plural] : undefined)
+    ?? table[key] ?? source[key];
   if (text === undefined) return key;
+  let out = text;
   if (params) {
     for (const [name, value] of Object.entries(params)) {
-      text = text.replaceAll(`{{${name}}}`, String(value));
+      out = out.replaceAll(`{{${name}}}`, String(value));
     }
   }
-  return text;
+  return out;
 }

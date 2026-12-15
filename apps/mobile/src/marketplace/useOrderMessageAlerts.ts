@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchOrders, type BuyerOrder } from "../catalog";
 import type { OrderMessage } from "../messages";
+import { t } from "../i18n/index.ts";
 import { sameOrderSnapshot } from "../orderList";
 import type { SalesBadge } from "../salesBadge";
 import { fetchSales, type Sale } from "../seller";
@@ -82,7 +83,7 @@ export function incomingOrderMessages(orders: readonly BuyerOrder[]): IncomingMe
   for (const order of orders) {
     const messages = order.remote?.messages;
     if (!messages?.length) continue;
-    const counterparty = order.seller.trim() || "seller";
+    const counterparty = order.seller.trim() || t("moderatorDesk.party.seller");
     for (const msg of messages) {
       if (msg.from !== "seller") continue;
       incoming.push({ key: messageKey(order.id, msg), orderId: order.id, counterparty, at: msg.at });
@@ -98,7 +99,7 @@ export function incomingSaleMessages(sales: readonly Sale[]): IncomingMessageRef
     if (!sale.messages.length) continue;
     for (const msg of sale.messages) {
       if (msg.from !== "buyer") continue;
-      incoming.push({ key: messageKey(sale.id, msg), orderId: sale.id, counterparty: "buyer", at: msg.at });
+      incoming.push({ key: messageKey(sale.id, msg), orderId: sale.id, counterparty: t("moderatorDesk.party.buyer"), at: msg.at });
     }
   }
   return incoming;
@@ -110,25 +111,25 @@ export function formatMessageAlert(
 ): string | null {
   if (fresh.length === 0) return null;
   if (fresh.length === 1) {
-    return `New message from ${fresh[0].counterparty}`;
+    return t("alerts.newMessageFrom", { name: fresh[0].counterparty });
   }
   if (side === "sales") {
     const uniqueSales = new Set(fresh.map(item => item.orderId));
     return uniqueSales.size === 1
-      ? `${fresh.length} new messages from buyer`
-      : `${fresh.length} new messages from buyers`;
+      ? t("alerts.newMessagesFromBuyer", { count: fresh.length })
+      : t("alerts.newMessagesFromBuyers", { count: fresh.length });
   }
   const names = new Set(fresh.map(item => item.counterparty));
   if (names.size === 1) {
     const [only] = names;
-    return `${fresh.length} new messages from ${only}`;
+    return t("alerts.newMessagesFrom", { count: fresh.length, name: only });
   }
-  return `${fresh.length} new order messages`;
+  return t("alerts.newOrderMessages", { count: fresh.length });
 }
 
 export function combineSalesBadge(base: SalesBadge | null, unreadMessages: number): SalesBadge | null {
   if (unreadMessages <= 0) return base;
-  const msgLabel = unreadMessages === 1 ? "1 unread message" : `${unreadMessages} unread messages`;
+  const msgLabel = t("alerts.unreadMessages", { count: unreadMessages });
   if (!base) {
     return { count: unreadMessages, accent: true, ariaLabel: msgLabel };
   }
@@ -426,8 +427,8 @@ export function useOrderMessageAlerts({
               message: text,
               action: {
                 label: targetOrderId
-                  ? (side === "orders" ? "View order" : "View sale")
-                  : (side === "orders" ? "View orders" : "View sales"),
+                  ? (side === "orders" ? t("alerts.viewOrder") : t("alerts.viewSale"))
+                  : (side === "orders" ? t("alerts.viewOrders") : t("alerts.viewSales")),
                 onClick: () => onNavigateRef.current(side, targetOrderId),
               },
             },

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
 import { chacha20poly1305, xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { x25519 } from "@noble/curves/ed25519.js";
 import { p256 } from "@noble/curves/nist.js";
@@ -11,6 +12,8 @@ import { bytesToHex, concatBytes, hexToBytes, randomBytes, utf8ToBytes } from "@
 import { AnswerLostError, HomeNodeClient, UnknownDeviceError, type Channels, type NodeLink } from "./client.ts";
 import { deviceIdOf, nodeIdOf, pairingOnion, requestPreimage, sas, transcript } from "./protocol.ts";
 import { pollPairing, requestPairing } from "./pairing.ts";
+
+setLocale("en");
 
 const nodeSecret = new Uint8Array(32).fill(3);
 const nodePublic = x25519.getPublicKey(nodeSecret);

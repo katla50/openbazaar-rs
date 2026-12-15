@@ -1,6 +1,7 @@
 // The stores this node's directory holds, from `GET /directory`, and the two
 // calls that change which of them it follows. Both answer with the new list.
 import { paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 
 /** `added` is true when this person follows the store. `admitted` is true when the directory's signed snapshot names it. */
 export type DirectoryStore = { storeId: string; name: string | null; listings: number; added: boolean; admitted: boolean };
@@ -51,6 +52,6 @@ export function unfollowStore(storeId: string): Promise<DirectoryStore[]> {
  */
 export function followNotice(stores: readonly DirectoryStore[], storeId: string, name: string): string {
   const store = stores.find(item => item.storeId === storeId);
-  if (store?.added) return `Following ${name}. Your node keeps it even if the directory drops it.`;
-  return store ? `Stopped following ${name}. The directory still names it.` : `Stopped following ${name}. Your node no longer shows it.`;
+  if (store?.added) return t("follows.noticeAdded", { name });
+  return store ? t("follows.noticeStillNamed", { name }) : t("follows.noticeStopped", { name });
 }

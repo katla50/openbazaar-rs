@@ -14,12 +14,12 @@ const css = read("../public/listings.css");
 test("the shop shows a quantity and checkout keeps the chosen count", () => {
   const stepper = picker.slice(picker.indexOf("export function QuantityStepper"));
   assert.match(stepper, /className="ob-buy-quantity"/);
-  assert.match(stepper, /aria-label="Quantity">\{quantity\}<\/output>/);
-  assert.match(stepper, /aria-label="One fewer"/);
-  assert.match(stepper, /aria-label="One more"/);
+  assert.match(stepper, /aria-label=\{t\("bag\.quantity"\)\}/);
+  assert.match(stepper, /aria-label=\{t\("variant\.oneFewer"\)\}/);
+  assert.match(stepper, /aria-label=\{t\("variant\.oneMore"\)\}/);
   assert.doesNotMatch(stepper.slice(0, stepper.indexOf("export function PriceTag")), /display:\s*none|hidden/);
   assert.match(shop, /<QuantityStepper quantity=\{buy\.quantity\} max=\{buy\.max\} onQuantity=\{buy\.setQuantity\}/);
-  assert.match(commerce, /aria-label=\{`Quantity for /);
+  assert.match(commerce, /aria-label=\{t\("bag\.quantityAria"/);
   assert.match(phone, /label="Quantity"/);
   assert.match(phone, /accessibilityLabel=\{`Quantity for \$\{item\.listing\.title\}`\}/);
   assert.doesNotMatch(css, /\.ob-buy-quantity\s*\{[^}]*display:\s*none/);

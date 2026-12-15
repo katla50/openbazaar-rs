@@ -1,3 +1,4 @@
+import { t } from './i18n/index.ts'
 import { downloadProgressPercent, formatBytes, formatProgress, formatSpeed, type UpdateStatus } from './updater.ts'
 
 // What the update banner, the Settings card, and the sidebar pill say for each
@@ -19,7 +20,7 @@ export function downloadProgress(status: UpdateStatus): Progress {
   const amount = status.total_bytes && status.total_bytes > 0 ? formatProgress(status.downloaded_bytes, status.total_bytes) : formatBytes(status.downloaded_bytes)
   const parts = [amount]
   if (status.total_bytes && status.bytes_per_sec) parts.push(formatSpeed(status.bytes_per_sec))
-  const detail = `${parts.join(' · ')} over Tor`
+  const detail = t('updateView.overTor', { detail: parts.join(' · ') })
   return { percent, percentLabel: percent === null ? null : `${percent}%`, detail }
 }
 
@@ -34,7 +35,7 @@ export function dismissKey(status: UpdateStatus): string {
   return `${status.stage}|${status.available_version ?? ''}|${status.error ?? ''}`
 }
 
-const named = (status: UpdateStatus) => `OpenBazaar ${status.available_version ?? 'update'}`
+const named = (status: UpdateStatus) => t('updateView.namedUpdate', { version: status.available_version ?? t('updateView.updateFallback') })
 
 /**
  * The banner for a status, or null when there is none to show: nothing to say,
@@ -44,26 +45,26 @@ export function bannerView(status: UpdateStatus | null, dismissed: boolean): Ban
   if (!status) return null
   switch (status.stage) {
     case 'downloading':
-      return { kind: 'downloading', title: `Downloading ${named(status)}`, progress: downloadProgress(status), actions: ['cancel'] }
+      return { kind: 'downloading', title: t('updateView.downloadingTitle', { name: named(status) }), progress: downloadProgress(status), actions: ['cancel'] }
     case 'installing':
       return {
         kind: 'installing',
-        title: `Verifying & installing ${named(status)}…`,
-        note: 'OpenBazaar will restart on its own when this is done.',
+        title: t('updateView.installingTitle', { name: named(status) }),
+        note: t('updateView.restartNote'),
         actions: []
       }
     case 'available':
       if (dismissed) return null
       return {
         kind: 'available',
-        title: `${named(status)} is ready`,
+        title: t('updateView.readyTitle', { name: named(status) }),
         notes: status.release_notes,
         warning: status.location_problem,
         actions: status.location_problem ? ['later'] : ['install', 'later']
       }
     case 'error':
       if (dismissed) return null
-      return { kind: 'error', title: 'The update did not finish', message: status.error ?? 'Something went wrong.', actions: ['retry', 'dismiss'] }
+      return { kind: 'error', title: t('updateView.didNotFinish'), message: status.error ?? t('updateView.somethingWrong'), actions: ['retry', 'dismiss'] }
     default:
       return null
   }
@@ -77,10 +78,10 @@ export function retryAction(status: UpdateStatus): 'install' | 'check' {
 /** The sidebar pill, or null when there is nothing to point at. */
 export function pillText(status: UpdateStatus | null): string | null {
   if (!status) return null
-  if (status.stage === 'available') return 'Update ready'
+  if (status.stage === 'available') return t('updateView.updateReady')
   if (status.stage === 'downloading') {
     const percent = downloadProgressPercent(status.downloaded_bytes, status.total_bytes)
-    return percent === null ? 'Downloading…' : `Downloading ${percent}%`
+    return percent === null ? t('updateView.downloading') : t('updateView.downloadingPercent', { percent })
   }
   return null
 }
@@ -108,16 +109,16 @@ export type SettingsSummary = {
 export function settingsSummary(status: UpdateStatus): SettingsSummary {
   const none = { progress: null, notes: null, warning: null, actions: [] as UpdateAction[] }
   if (!status.can_check) {
-    return { ...none, tone: 'down', text: 'This build of OpenBazaar cannot update itself. Download new versions from the OpenBazaar releases page.' }
+    return { ...none, tone: 'down', text: t('updateView.cannotUpdate') }
   }
   switch (status.stage) {
     case 'checking':
-      return { ...none, tone: 'busy', text: 'Checking over Tor…' }
+      return { ...none, tone: 'busy', text: t('updateView.checking') }
     case 'available':
       return {
         ...none,
         tone: 'ok',
-        text: status.available_version ? `Update v${status.available_version} available` : 'Update available',
+        text: status.available_version ? t('updateView.availableVersion', { version: status.available_version }) : t('updateView.available'),
         notes: status.release_notes,
         warning: status.location_problem,
         actions: status.location_problem ? [] : ['install']
@@ -126,18 +127,18 @@ export function settingsSummary(status: UpdateStatus): SettingsSummary {
       return {
         ...none,
         tone: 'busy',
-        text: status.available_version ? `Downloading v${status.available_version}…` : 'Downloading…',
+        text: status.available_version ? t('updateView.downloadingVersion', { version: status.available_version }) : t('updateView.downloading'),
         progress: downloadProgress(status),
         notes: status.release_notes,
         actions: ['cancel']
       }
     case 'installing':
-      return { ...none, tone: 'busy', text: 'Verifying & installing… OpenBazaar will restart on its own.' }
+      return { ...none, tone: 'busy', text: t('updateView.installingSummary') }
     case 'error':
-      return { ...none, tone: 'down', text: status.error ?? 'Something went wrong.', actions: ['retry'] }
+      return { ...none, tone: 'down', text: status.error ?? t('updateView.somethingWrong'), actions: ['retry'] }
     case 'up_to_date':
-      return { ...none, tone: 'ok', text: 'Up to date' }
+      return { ...none, tone: 'ok', text: t('updateView.upToDate') }
     default:
-      return { ...none, tone: 'ok', text: status.error ? `Last check failed: ${status.error}` : 'Not checked yet' }
+      return { ...none, tone: 'ok', text: status.error ? t('updateView.lastCheckFailed', { error: status.error }) : t('updateView.notChecked') }
   }
 }

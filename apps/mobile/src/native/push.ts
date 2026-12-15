@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 
+import { t } from "../i18n/index.ts";
 import { disablePush, enablePush } from "./remoteApi.ts";
 import { boot, getSession, setPushEnabled, sync } from "./session.ts";
 import type { SyncChanges } from "../homeNode/replica.ts";
@@ -22,7 +23,7 @@ export function hasNewOrders(changes: SyncChanges | null): boolean {
 export async function notifyGenerically(): Promise<void> {
   const permission = await Notifications.getPermissionsAsync();
   if (!permission.granted) return;
-  await Notifications.scheduleNotificationAsync({ content: { title: "OpenBazaar", body: "Something changed in your store" }, trigger: null });
+  await Notifications.scheduleNotificationAsync({ content: { title: "OpenBazaar", body: t("native.push.changedBody") }, trigger: null });
 }
 
 /** Ask for notification permission (Android 13+ and iOS). */
@@ -33,15 +34,15 @@ export async function allowNotifications(): Promise<boolean> {
 }
 
 export async function turnPushOn(): Promise<void> {
-  if (!(await allowNotifications())) throw new Error("Allow notifications for OpenBazaar in Settings first.");
+  if (!(await allowNotifications())) throw new Error(t("native.push.allowFirst"));
   let token: Notifications.DevicePushToken;
   try {
     token = await Notifications.getDevicePushTokenAsync();
   } catch {
     throw new Error(
       Platform.OS === "ios"
-        ? "This build has no push entitlement. Push needs an App Store or signed build."
-        : "This build has no Firebase configuration, so it cannot receive push. Background checks still run.",
+        ? t("native.push.noEntitlement")
+        : t("native.push.noFirebase"),
     );
   }
   await enablePush(Platform.OS === "ios" ? "apns" : "fcm", String(token.data));

@@ -9,6 +9,7 @@
 // the native BuyerLightApp, stored in localStorage via webStore.ts.
 
 import { useEffect, useMemo, useState } from "react";
+import { t } from "../i18n";
 import type { ListingHeader } from "../catalog.ts";
 import type { LightOrderRecord } from "../buyerLight/contracts.ts";
 import {
@@ -29,7 +30,7 @@ import { createWebBuyerStore } from "../buyerLight/webStore.ts";
 import { CopyButton } from "./CopyAddress.tsx";
 import { PageHeading } from "./PageHeading.tsx";
 import { TorOrderDetail, WordGrid } from "./TorOrderDetail.tsx";
-import { buildReceiptRestoreUrl, RECEIPT_LINK_HELPER_TEXT } from "./torReceiptLink.ts";
+import { buildReceiptRestoreUrl } from "./torReceiptLink.ts";
 
 const store = createWebBuyerStore();
 
@@ -64,7 +65,7 @@ export function TorCheckout({
       setBooting(false);
     });
     void fetchVerifiedStore(vendorUrl).then(setVerifiedStore).catch((err) => {
-      setStoreError(err instanceof Error ? err.message : "Could not verify the seller's store.");
+      setStoreError(err instanceof Error ? err.message : t("torCheckout.storeVerifyFailed"));
     });
   }, [vendorUrl]);
 
@@ -80,7 +81,7 @@ export function TorCheckout({
   if (booting || (!verifiedStore && !storeError)) {
     return (
       <section className="ob-tor-checkout">
-        <p className="ob-meta">Loading checkout…</p>
+        <p className="ob-meta">{t("torCheckout.loading")}</p>
       </section>
     );
   }
@@ -181,19 +182,19 @@ function SeedStep({
     return (
       <section className="ob-tor-checkout">
         <button className="ob-back" type="button" onClick={() => setMode("choose")}>
-          Back
+          {t("torCheckout.back")}
         </button>
         <PageHeading
-          title="Write down your 12 recovery words"
-          description="These 12 words recover your orders and receipt codes. Keep them offline."
+          title={t("torCheckout.createTitle")}
+          description={t("torCheckout.createDescription")}
         />
         <WordGrid words={words} copyValue={generated} />
         {receiptLink && (
           <div className="ob-tor-card">
-            <h3>1-tap receipt link</h3>
-            <p className="ob-meta">{RECEIPT_LINK_HELPER_TEXT}</p>
+            <h3>{t("torCheckout.receiptLinkTitle")}</h3>
+            <p className="ob-meta">{t("torCheckout.receiptLinkHelper")}</p>
             <div className="ob-tor-receipt-link-row">
-              <CopyButton value={receiptLink} label="Copy 1-tap receipt link" className="ob-secondary" />
+              <CopyButton value={receiptLink} label={t("torCheckout.copyReceiptLink")} className="ob-secondary" />
             </div>
           </div>
         )}
@@ -210,7 +211,7 @@ function SeedStep({
             type="text"
             name="username"
             autoComplete="username"
-            value="OpenBazaar Receipt"
+            value={t("torCheckout.receiptAutofillName")}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
@@ -232,17 +233,17 @@ function SeedStep({
               checked={backedUp}
               onChange={() => setBackedUp((v) => !v)}
             />
-            <span>I saved my 12 words (or 1-tap receipt link).</span>
+            <span>{t("torCheckout.savedWordsCheck")}</span>
           </label>
           <button
             className="ob-primary"
             type="submit"
             disabled={!backedUp}
           >
-            Continue to checkout
+            {t("bag.continue")}
           </button>
           <p className="ob-meta">
-            Continuing lets iOS Keychain or your password manager offer to save your 12-word receipt code for Face ID autofill.
+            {t("torCheckout.autofillNote")}
           </p>
         </form>
       </section>
@@ -253,11 +254,11 @@ function SeedStep({
     return (
       <section className="ob-tor-checkout">
         <button className="ob-back" type="button" onClick={() => setMode("choose")}>
-          Back
+          {t("torCheckout.back")}
         </button>
         <PageHeading
-          title="Restore from 12 recovery words"
-          description="Enter or autofill the 12-word receipt code from a previous order to restore your buyer identity."
+          title={t("torCheckout.restoreTitle")}
+          description={t("torCheckout.restoreDescription")}
         />
         {error && <p className="ob-error" role="alert">{error}</p>}
         <form
@@ -266,7 +267,7 @@ function SeedStep({
           onSubmit={(e) => {
             e.preventDefault();
             if (!isValidBuyerPhrase(restoreText)) {
-              setError("That is not a valid 12-word recovery phrase.");
+              setError(t("torCheckout.invalidRecoveryPhrase"));
               return;
             }
             setError("");
@@ -277,14 +278,14 @@ function SeedStep({
             type="text"
             name="username"
             autoComplete="username"
-            value="OpenBazaar Receipt"
+            value={t("torCheckout.receiptAutofillName")}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
             className="ob-autofill-username"
           />
           <label className="ob-tor-compact-field">
-            <span>12-word receipt code</span>
+            <span>{t("torCheckout.receiptCodeLabel")}</span>
             <div className="ob-tor-secret-row">
               <input
                 className="ob-tor-input"
@@ -293,7 +294,7 @@ function SeedStep({
                 autoComplete="current-password"
                 value={restoreText}
                 onChange={(e) => setRestoreText(e.target.value)}
-                placeholder="twelve space-separated BIP 39 words"
+                placeholder={t("torCheckout.receiptCodePlaceholder")}
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -304,7 +305,7 @@ function SeedStep({
                 aria-pressed={showRestorePhrase}
                 onClick={() => setShowRestorePhrase((v) => !v)}
               >
-                {showRestorePhrase ? "Hide" : "Show"}
+                {showRestorePhrase ? t("safety.hide") : t("safety.show")}
               </button>
             </div>
           </label>
@@ -313,7 +314,7 @@ function SeedStep({
             type="submit"
             disabled={!restoreText.trim()}
           >
-            Restore & continue
+            {t("torCheckout.restoreContinue")}
           </button>
         </form>
       </section>
@@ -326,8 +327,8 @@ function SeedStep({
         {backLabel}
       </button>
       <PageHeading
-        title="Direct pay checkout"
-        description="Pay directly from any Bitcoin wallet. No app download required. Keep your 12-word receipt code to check order status later."
+        title={t("torCheckout.title")}
+        description={t("torCheckout.description")}
       />
       <div className="ob-empty-actions">
         <button
@@ -338,10 +339,10 @@ function SeedStep({
             setMode("create");
           }}
         >
-          Create new receipt code
+          {t("torCheckout.createNew")}
         </button>
         <button className="ob-secondary" onClick={() => setMode("restore")}>
-          Restore existing receipt code
+          {t("torCheckout.restoreExisting")}
         </button>
       </div>
     </section>
@@ -391,7 +392,7 @@ function CheckoutForm({
       });
       onPlaced(record);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not place order.");
+      setError(err instanceof Error ? err.message : t("torCheckout.placeFailed"));
     } finally {
       setBusy(false);
     }
@@ -410,19 +411,19 @@ function CheckoutForm({
 
       <div className="ob-tor-card">
         <div className="ob-tor-card-header">
-          <h3>Your 12-word receipt code</h3>
-          <CopyButton value={phrase} label="Copy receipt code" />
+          <h3>{t("torCheckout.receiptCodeTitle")}</h3>
+          <CopyButton value={phrase} label={t("torCheckout.copyReceiptCode")} />
         </div>
         <p className="ob-meta">
-          Save these 12 words to check order status and tracking later.
+          {t("torCheckout.saveWordsNote")}
         </p>
         <WordGrid words={words} />
       </div>
 
       <div className="ob-tor-card">
-        <h3>Order details</h3>
+        <h3>{t("nav.orderDetails")}</h3>
         <label className="ob-tor-compact-field">
-          <span>Quantity</span>
+          <span>{t("bag.quantity")}</span>
           <input
             className="ob-tor-qty"
             type="number"
@@ -435,18 +436,18 @@ function CheckoutForm({
         <div className="ob-tor-order-summary">
           <span>{listing.title}</span>
           <span>{quantity} × {unitPrice.toLocaleString()} sats</span>
-          <strong>Total: {total.toLocaleString()} sats</strong>
+          <strong>{t("torCheckout.total", { amount: total.toLocaleString() })}</strong>
         </div>
         <label className="ob-tor-compact-field">
-          <span>{listing.kind === "physical" ? "Shipping address" : "Delivery note"}</span>
+          <span>{listing.kind === "physical" ? t("torCheckout.shippingAddress") : t("torCheckout.deliveryNote")}</span>
           <textarea
             className="ob-textarea"
             value={shipTo}
             onChange={(e) => setShipTo(e.target.value)}
             placeholder={
               listing.kind === "physical"
-                ? "Name, street, city, region, postal code, country"
-                : "How should the seller deliver this?"
+                ? t("torCheckout.shippingPlaceholder")
+                : t("torCheckout.deliveryPlaceholder")
             }
             rows={3}
           />
@@ -455,10 +456,10 @@ function CheckoutForm({
 
       {error && <p className="ob-error">{error}</p>}
       <button className="ob-primary" disabled={busy || !shipTo.trim()} onClick={() => void submit()}>
-        {busy ? "Placing order…" : "Place order & get payment address"}
+        {busy ? t("torCheckout.placing") : t("torCheckout.placeOrder")}
       </button>
       <p className="ob-meta">
-        Your order is sealed and sent directly to the seller's node. You'll receive a Bitcoin payment address to pay from any wallet.
+        {t("torCheckout.footerNote")}
       </p>
     </section>
   );

@@ -8,9 +8,11 @@
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
+import { t } from "./i18n/index.ts";
+
 export type Condition = "new" | "open-box" | "like-new" | "good" | "fair" | "for-parts";
 export const CONDITIONS: readonly Condition[] = ["new", "open-box", "like-new", "good", "fair", "for-parts"];
-export const CONDITION_LABELS: Record<Condition, string> = { new: "New", "open-box": "Open box", "like-new": "Like new", good: "Good", fair: "Fair", "for-parts": "For parts or not working" };
+export const CONDITION_LABELS: Record<Condition, string> = { get new() { return t("condition.new"); }, get "open-box"() { return t("condition.openBox"); }, get "like-new"() { return t("condition.likeNew"); }, get good() { return t("condition.good"); }, get fair() { return t("condition.fair"); }, get "for-parts"() { return t("condition.forParts"); } };
 
 export type Axis = { name: string; values: string[] };
 export type Variant = { id: string; options: string[]; sku: string; price: number; stock: number; image: number; weightG: number };

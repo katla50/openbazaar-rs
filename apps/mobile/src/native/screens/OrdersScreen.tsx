@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { parseBuyerOrder, type BuyerOrder } from "../../catalog.ts";
+import { t } from "../../i18n";
+import { orderStatusText } from "../../orderStatus.ts";
 import { disputeFeeText } from "../../disputeFee.ts";
 import { returnStateLabel } from "../../returnCase.ts";
 import { collectionValue } from "../../homeNode/replica.ts";
@@ -33,10 +35,10 @@ export function OrdersScreen({ onRefresh }: { onRefresh: () => void }) {
   const error = session.replica.collections.orders?.error;
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Orders</Text>
-      {error ? <Notice tone="error" text={`The last sync could not read orders (${error.code}). Showing what this phone has.`} /> : null}
-      {!synced ? <Notice text="Orders have not synced to this phone yet." /> : null}
-      {synced && orders.length === 0 ? <Text style={ui.muted}>No orders yet.</Text> : null}
+      <Text style={ui.title}>{t("native.orders.title")}</Text>
+      {error ? <Notice tone="error" text={t("native.orders.syncReadFailed", { code: error.code })} /> : null}
+      {!synced ? <Notice text={t("native.orders.notSynced")} /> : null}
+      {synced && orders.length === 0 ? <Text style={ui.muted}>{t("native.orders.empty")}</Text> : null}
       {orders.length ? (
         <Card>
           {orders.map(order => (
@@ -46,7 +48,7 @@ export function OrdersScreen({ onRefresh }: { onRefresh: () => void }) {
                 <Text style={styles.total}>{formatBtc(order.totalSats)}</Text>
               </View>
               <Text style={ui.muted}>
-                {order.status} · {order.settlement === "escrow" ? "escrow" : "direct"} · {new Date(order.created * 1000).toLocaleDateString()}
+                {orderStatusText(order.status)} · {order.settlement === "escrow" ? t("native.orders.escrow") : t("native.orders.direct")} · {new Date(order.created * 1000).toLocaleDateString()}
               </Text>
               {order.escrow?.disputeFee ? <Text style={ui.muted}>{disputeFeeText(order.escrow.disputeFee)}</Text> : null}
               {order.remote?.returnCase ? <Text style={ui.muted}>{returnStateLabel(order.remote.returnCase.state)}</Text> : null}
@@ -54,8 +56,8 @@ export function OrdersScreen({ onRefresh }: { onRefresh: () => void }) {
           ))}
         </Card>
       ) : null}
-      {unreadable ? <Text style={ui.muted}>{unreadable} orders could not be read on this phone.</Text> : null}
-      <Button label={session.syncing ? "Syncing…" : "Sync now"} kind="plain" busy={session.syncing} onPress={onRefresh} />
+      {unreadable ? <Text style={ui.muted}>{t("native.orders.unreadable", { count: unreadable })}</Text> : null}
+      <Button label={session.syncing ? t("native.orders.syncing") : t("native.orders.syncNow")} kind="plain" busy={session.syncing} onPress={onRefresh} />
     </ScrollView>
   );
 }

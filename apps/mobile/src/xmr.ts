@@ -4,6 +4,7 @@
 // decimal strings so no amount ever passes through a float.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 export type XmrNetwork = 'stagenet' | 'mainnet'
 /** The rail of one checkout package. Escrow is bitcoin-only. */
@@ -79,12 +80,12 @@ export type XmrRate = { satsPerXmr: number; currencies: Record<string, number> }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable Monero response.')
+    throw new Error(t('xmr.unreadable'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid Monero value.')
+    throw new Error(t('xmr.invalidValue'))
   return value
 }
 function countOrNull(value: unknown): number | null {
@@ -92,7 +93,7 @@ function countOrNull(value: unknown): number | null {
 }
 function text(value: unknown): string {
   if (typeof value !== 'string' || !value)
-    throw new Error('The node returned an incomplete Monero response.')
+    throw new Error(t('xmr.incomplete'))
   return value
 }
 function textOrNull(value: unknown): string | null {
@@ -100,24 +101,23 @@ function textOrNull(value: unknown): string | null {
 }
 export function parsePiconero(value: unknown): bigint {
   if (typeof value !== 'string' || !/^\d{1,20}$/.test(value))
-    throw new Error('The node returned an invalid Monero amount.')
+    throw new Error(t('xmr.invalidAmount'))
   return BigInt(value)
 }
 function parseNetwork(value: unknown): XmrNetwork {
   if (value !== 'stagenet' && value !== 'mainnet')
-    throw new Error('The node named an unknown Monero network.')
+    throw new Error(t('xmr.unknownNetwork'))
   return value
 }
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T {
   if (typeof value !== 'string' || !allowed.includes(value as T))
-    throw new Error('The node returned an unknown Monero state.')
+    throw new Error(t('xmr.unknownState'))
   return value as T
 }
 
 /** What checkout says under Monero: which coins, and that there is no escrow. */
 export function xmrCheckoutNote(network: XmrNetwork | null | undefined): string {
-  const coins = network === 'stagenet' ? ' Monero stagenet test coins.' : ''
-  return `Pay a subaddress from any Monero wallet.${coins} Direct pay only, no escrow. Experimental.`
+  return t(network === 'stagenet' ? 'xmr.checkoutNoteStagenet' : 'xmr.checkoutNote')
 }
 
 /** The `network` of the `xmr` object in `/catalog`, or `null`. */
@@ -225,8 +225,8 @@ export function railFor(
   acceptsXmr: boolean
 ): Rail {
   if (wanted === 'btc') return 'btc'
-  if (settlement === 'escrow') throw new Error('Escrow is Bitcoin-only. Pay in Monero with direct pay.')
-  if (!acceptsXmr) throw new Error('This store does not accept Monero.')
+  if (settlement === 'escrow') throw new Error(t('xmr.escrowBitcoinOnly'))
+  if (!acceptsXmr) throw new Error(t('xmr.storeDoesNotAccept'))
   return 'xmr'
 }
 

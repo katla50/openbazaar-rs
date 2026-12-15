@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import type { NetworkName } from '../catalog'
 import { bitcoinAmount } from '../nodeWallet'
 import { bitcoinAddressProblem, parseSats, quoteBitcoinSend, sendBitcoin, type BitcoinSendQuote } from '../walletSend'
@@ -12,13 +13,13 @@ export function bitcoinRail(network: NetworkName): SendRail<BitcoinSendQuote> {
   const mainnet = network === 'mainnet'
   return {
     rail: 'bitcoin',
-    title: 'Send bitcoin',
-    network: mainnet ? 'Bitcoin mainnet · real bitcoin' : 'Testnet4 · test coins, no value',
-    destination: { label: 'Recipient address', placeholder: mainnet ? 'bc1q…' : 'tb1q…' },
-    amount: { label: 'Amount in sats', unit: 'sats', max: true },
+    title: t('bitcoinSend.title'),
+    network: mainnet ? t('sendRail.bitcoinMainnet') : t('sendRail.testnet4NoValue'),
+    destination: { label: t('sendRail.recipientAddress'), placeholder: mainnet ? 'bc1q…' : 'tb1q…' },
+    amount: { label: t('sendRail.amountSats'), unit: 'sats', max: true },
     linkable: true,
     check: input => bitcoinAddressProblem(input.destination, network)
-      ?? (input.max || parseSats(input.amount) ? null : 'Enter a whole number of sats above zero.'),
+      ?? (input.max || parseSats(input.amount) ? null : t('sendRail.enterSats')),
     quote: input => quoteBitcoinSend({
       address: input.destination,
       amountSats: input.max ? undefined : parseSats(input.amount) ?? undefined,
@@ -26,28 +27,26 @@ export function bitcoinRail(network: NetworkName): SendRail<BitcoinSendQuote> {
     }),
     review: quote => ({
       rows: [
-        ['Send', <><strong>{sats(quote.amountSats)}</strong> ({bitcoinAmount(quote.amountSats)} BTC){quote.max ? ' · everything you can spend' : ''}</>],
-        ['To', <CopyAddress value={quote.address} label='Copy recipient address'/>],
-        ['Network fee', `${sats(quote.feeSats)} at ${quote.feeRateSatVb} sat/vB (never more than ${sats(quote.feeCapSats)})`],
-        ['Total', sats(quote.totalSats)],
-        ['Network', mainnet ? 'Mainnet' : 'Testnet4 · test coins, no value']
+        [t('common.send'), <><strong>{sats(quote.amountSats)}</strong> ({bitcoinAmount(quote.amountSats)} BTC){quote.max ? ` · ${t('bitcoinSend.everything')}` : ''}</>],
+        [t('sendRail.to'), <CopyAddress value={quote.address} label={t('sendRail.copyRecipient')}/>],
+        [t('walletLock.networkFee'), t('bitcoinSend.feeRow', { fee: sats(quote.feeSats), rate: quote.feeRateSatVb, cap: sats(quote.feeCapSats) })],
+        [t('sendRail.total'), sats(quote.totalSats)],
+        [t('walletLock.network'), mainnet ? t('walletLock.mainnet') : t('sendRail.testnet4NoValue')]
       ],
-      note: mainnet
-        ? 'Your node will send exactly this and nothing else. Bitcoin sends cannot be reversed.'
-        : 'Your node will send exactly this and nothing else. Bitcoin sends cannot be reversed, even on testnet4.',
+      note: mainnet ? t('bitcoinSend.noteMainnet') : t('bitcoinSend.noteTestnet'),
       heldBackSats: quote.heldBackSats,
       expiresInSecs: quote.expiresInSecs
     }),
     send: async (quote, passphrase) => {
       const sent = await sendBitcoin(quote.quote, passphrase)
       return {
-        idLabel: 'Transaction ID',
+        idLabel: t('sendRail.transactionId'),
         id: sent.txid,
-        summary: `Sent ${sats(sent.amountSats)} with a ${sats(sent.feeSats)} network fee.`,
-        note: 'It shows as pending in wallet activity until it confirms.'
+        summary: t('bitcoinSend.summary', { amount: sats(sent.amountSats), fee: sats(sent.feeSats) }),
+        note: t('bitcoinSend.pendingNote')
       }
     },
-    sendLabel: mainnet ? 'Send real bitcoin' : 'Send test bitcoin'
+    sendLabel: mainnet ? t('bitcoinSend.sendReal') : t('bitcoinSend.sendTest')
   }
 }
 
@@ -60,7 +59,7 @@ export function BitcoinSendButton() {
   const empty = !!current && current.balance.spendableSats + current.balance.heldBackSats === 0
   const blocked = !current || mismatch || empty || !!wallet.error || !!network.error
   return <>
-    <button type='button' className='ob-secondary' disabled={blocked} title={empty ? 'Nothing to send yet.' : undefined} onClick={() => setOpen(true)}>Send</button>
+    <button type='button' className='ob-secondary' disabled={blocked} title={empty ? t('bitcoinSend.nothing') : undefined} onClick={() => setOpen(true)}>{t('common.send')}</button>
     {open && current && <SendDialog config={bitcoinRail(current.network)} lock={lock} onCancel={() => setOpen(false)} onSent={() => void wallet.refresh()}/>}
   </>
 }

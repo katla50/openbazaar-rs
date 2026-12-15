@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { sha256Hex } from "./records.ts";
 import { checkStoreImage, MAX_MEDIA_BYTES, parseStoreList, parseStorePage, storefrontImages } from "./stores.ts";
+
+setLocale("en");
 
 type Raw = { stores: Record<string, unknown>[]; listings: Record<string, unknown>[]; moderator: { id: string; name: string } };
 const raw = (): Raw => JSON.parse(readFileSync(new URL("./catalog.json", import.meta.url), "utf8")) as Raw;

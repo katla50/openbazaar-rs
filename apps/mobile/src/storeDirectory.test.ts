@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import {
   DEFAULT_OPTIONS,
@@ -13,6 +14,8 @@ import {
   type DirectoryOptions,
   type DirectoryStoreFields,
 } from "./storeDirectory.ts";
+
+setLocale("en");
 
 const key = (n: number) => String(n).repeat(64);
 function store(n: number, over: Partial<DirectoryStoreFields> = {}): DirectoryStoreFields {

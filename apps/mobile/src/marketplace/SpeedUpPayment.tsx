@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { t } from '../i18n'
 import type { NetworkName } from '../catalog'
 import { bumpPayment } from '../nodeWallet'
 import { isLocked, type LockStatus } from '../walletLock'
@@ -44,7 +45,7 @@ export function SpeedUpPayment({
     } catch (err) {
       if (isLocked(err) && lock) return setUnlocking(true)
       setError(
-        err instanceof Error ? err.message : 'The fee could not be raised.'
+        err instanceof Error ? err.message : t('speedUpPayment.failed')
       )
     } finally {
       setBusy(false)
@@ -52,15 +53,13 @@ export function SpeedUpPayment({
   }
   return (
     <details className='ob-external-payment'>
-      <summary>Speed up payment</summary>
-      <form onSubmit={e => void submit(e)} aria-label='Speed up payment'>
+      <summary>{t('speedUpPayment.title')}</summary>
+      <form onSubmit={e => void submit(e)} aria-label={t('speedUpPayment.title')}>
         <p className='ob-page-intro'>
-          Replaces the unconfirmed payment with the same one at a higher fee.
-          The seller gets the same amount; the extra fee comes from your
-          change, up to {Number.isFinite(maxFeeSats) ? maxFeeSats : 0} sats.
+          {t('speedUpPayment.note', { sats: Number.isFinite(maxFeeSats) ? maxFeeSats : 0 })}
         </p>
         <label className='ob-field'>
-          <span>Fee rate (sat/vB)</span>
+          <span>{t('speedUpPayment.feeRate')}</span>
           <input
             type='number'
             min={1}
@@ -72,7 +71,7 @@ export function SpeedUpPayment({
           />
         </label>
         <label className='ob-field'>
-          <span>Wallet passphrase</span>
+          <span>{t('walletLock.passphraseLabel')}</span>
           <input
             type='password'
             value={passphrase}
@@ -87,13 +86,13 @@ export function SpeedUpPayment({
           </p>
         )}
         <button className='ob-primary' disabled={busy || !(feeRate >= 1)}>
-          {busy ? 'Sending…' : 'Raise the fee'}
+          {busy ? t('speedUpPayment.sending') : t('speedUpPayment.raise')}
         </button>
       </form>
       {unlocking && lock && (
         <UnlockDialog
           status={lock}
-          reason='Unlock the wallet to raise the fee.'
+          reason={t('speedUpPayment.unlockReason')}
           onCancel={() => setUnlocking(false)}
           onUnlocked={status => {
             onLock(status)

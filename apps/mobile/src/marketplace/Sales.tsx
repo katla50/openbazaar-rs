@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import type { CurrencyCode, RateTable } from "../catalog";
 import { EXTERNAL_TX_NOTE } from "../nodeWallet";
 import { decideReturn, fetchSales, fulfillSale, sendSaleMessage, type Sale } from "../seller";
 import { returnStateLabel } from "../returnCase";
 import { useNodeResource } from "../useNodeResource";
 import { orderTime, sameOrderSnapshot, salesRefreshInterval, type OrderListRow } from "../orderList";
+import { orderStatusText } from "../orderStatus";
 import { Empty, Icon, Money } from "./Marketplace";
 import { OfferInbox } from "./OfferInbox";
 import { PageHeading } from "./PageHeading";
@@ -44,13 +46,13 @@ function paymentSent(sale: Sale): boolean {
 }
 
 function TxId({ txid }: { txid: string }) {
-  return <div className="ob-transaction-value"><code>{txid}</code><div className="ob-transaction-actions"><CopyButton value={txid} label="Copy transaction ID"/><InfoTip label="Transaction privacy">{EXTERNAL_TX_NOTE}</InfoTip></div></div>;
+  return <div className="ob-transaction-value"><code>{txid}</code><div className="ob-transaction-actions"><CopyButton value={txid} label={t("sales.copyTxid")}/><InfoTip label={t("sales.txPrivacy")}>{EXTERNAL_TX_NOTE}</InfoTip></div></div>;
 }
 
 function deliverySummary(sale: Sale): string {
   const quantity = sale.lines.reduce((sum, line) => sum + line.quantity, 0);
-  const delivery = sale.lines.some(line => line.kind === "physical") ? "Physical delivery" : "Digital delivery";
-  return `${quantity} ${quantity === 1 ? "item" : "items"} · ${delivery}`;
+  const delivery = sale.lines.some(line => line.kind === "physical") ? t("sales.physicalDelivery") : t("bag.digitalDelivery");
+  return t("sales.deliverySummary", { count: quantity, delivery });
 }
 
 function saleRailLabel(sale: Sale): string | undefined {
@@ -78,7 +80,7 @@ function FulfillForm({ sale, onDone, drafts }: { sale: Sale; onDone: (sale: Sale
     e.preventDefault();
     if (busy) return;
     if (digital && !physical && !content.trim()) {
-      setError("Add the download link, key, or file details the buyer needs.");
+      setError(t("sales.contentNeeded"));
       return;
     }
     setBusy(true);
@@ -88,36 +90,36 @@ function FulfillForm({ sale, onDone, drafts }: { sale: Sale; onDone: (sale: Sale
       drafts.delete(sale.id);
       onDone(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The order could not be marked as sent.");
+      setError(err instanceof Error ? err.message : t("sales.markFailed"));
     } finally {
       setBusy(false);
     }
   }
-  return <form className="ob-fulfill" onSubmit={e => void submit(e)} aria-label="Mark as sent">
-    <h3>{physical ? "Ship this order" : "Deliver this order"}</h3>
+  return <form className="ob-fulfill" onSubmit={e => void submit(e)} aria-label={t("sales.markSent")}>
+    <h3>{physical ? t("sales.shipOrder") : t("sales.deliverOrder")}</h3>
     <div className="ob-field-grid">
-      {physical && <label className="ob-field"><span>Carrier</span><select value={carrierChoice} onChange={e => setCarrierChoice(e.target.value)}>{CARRIER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
-      {physical && carrierChoice === "Other" && <label className="ob-field"><span>Carrier name</span><input value={customCarrier} maxLength={60} onChange={e => setCustomCarrier(e.target.value)}/></label>}
-      {physical && <label className="ob-field"><span>Tracking number</span><input value={tracking} maxLength={100} onChange={e => setTracking(e.target.value)}/></label>}
-      {digital && <label className="ob-field ob-field-wide"><span>Delivery for the buyer</span><textarea value={content} maxLength={4000} placeholder="Download link, license key, or instructions" onChange={e => setContent(e.target.value)}/></label>}
-      <label className="ob-field ob-field-wide"><span>Note to the buyer (optional)</span><input value={note} maxLength={1000} onChange={e => setNote(e.target.value)}/></label>
+      {physical && <label className="ob-field"><span>{t("sales.carrier")}</span><select value={carrierChoice} onChange={e => setCarrierChoice(e.target.value)}>{CARRIER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
+      {physical && carrierChoice === "Other" && <label className="ob-field"><span>{t("returnCase.carrierName")}</span><input value={customCarrier} maxLength={60} onChange={e => setCustomCarrier(e.target.value)}/></label>}
+      {physical && <label className="ob-field"><span>{t("sales.trackingNumber")}</span><input value={tracking} maxLength={100} onChange={e => setTracking(e.target.value)}/></label>}
+      {digital && <label className="ob-field ob-field-wide"><span>{t("sales.deliveryForBuyer")}</span><textarea value={content} maxLength={4000} placeholder={t("sales.deliveryPlaceholder")} onChange={e => setContent(e.target.value)}/></label>}
+      <label className="ob-field ob-field-wide"><span>{t("sales.noteOptional")}</span><input value={note} maxLength={1000} onChange={e => setNote(e.target.value)}/></label>
     </div>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
-    <div className="ob-form-actions"><button className="ob-primary" disabled={busy}>{busy ? "Sending…" : physical ? "Mark as shipped" : "Send to buyer"}</button></div>
+    <div className="ob-form-actions"><button className="ob-primary" disabled={busy}>{busy ? t("sales.sending") : physical ? t("sales.markShipped") : t("sales.sendToBuyer")}</button></div>
   </form>;
 }
 
 function SaleDetail({ sale, rates, currency, onChange, drafts }: { sale: Sale; rates: RateTable; currency: CurrencyCode; onChange: (sale: Sale) => void; drafts: Drafts }) {
   const physical = sale.lines.some(line => line.kind === "physical");
   const paid = sale.status === "Paid";
-  const received = sale.zcash ? `${sale.zcash.receivedZec} / ${sale.zcash.amountZec} ZEC` : `${sale.receivedSats.toLocaleString("en-US")} / ${sale.totalSats.toLocaleString("en-US")} sats`;
+  const received = sale.zcash ? `${sale.zcash.receivedZec} / ${sale.zcash.amountZec} ZEC` : t("sales.receivedSats", { received: sale.receivedSats.toLocaleString("en-US"), total: sale.totalSats.toLocaleString("en-US") });
   const pending = ["Awaiting payment", "Payment seen"].includes(sale.status);
-  const title = paid ? physical ? "Ready to ship" : "Ready for digital delivery" : sale.status === "Shipped" ? "Awaiting buyer confirmation" : sale.status === "Completed" ? "Order complete" : pending ? "Awaiting confirmed payment" : sale.status;
-  const description = paid ? "Payment confirmed. Prepare the delivery below." : sale.status === "Shipped" ? "The buyer can confirm receipt from their order." : sale.status === "Completed" ? "The buyer confirmed receipt." : pending ? "Keep this order on hold until payment is confirmed." : "Review the current order status before taking action.";
-  const destination = <>{sale.shipTo && <><h3>Delivery address</h3><p className="ob-sale-address">{sale.shipTo}</p></>}{sale.deliveryNote && <><h3>Buyer’s note</h3><p>{sale.deliveryNote}</p></>}</>;
+  const title = paid ? physical ? t("sales.readyToShip") : t("sales.readyForDelivery") : sale.status === "Shipped" ? t("sales.awaitingBuyer") : sale.status === "Completed" ? t("sales.complete") : pending ? t("sales.awaitingConfirmedPayment") : orderStatusText(sale.status);
+  const description = paid ? t("sales.paidDescription") : sale.status === "Shipped" ? t("sales.shippedDescription") : sale.status === "Completed" ? t("sales.completedDescription") : pending ? t("sales.pendingDescription") : t("sales.defaultDescription");
+  const destination = <>{sale.shipTo && <><h3>{t("sales.deliveryAddress")}</h3><p className="ob-sale-address">{sale.shipTo}</p></>}{sale.deliveryNote && <><h3>{t("sales.buyerNote")}</h3><p>{sale.deliveryNote}</p></>}</>;
   const date = new Date(orderTime(sale.created));
   const rail = saleRailLabel(sale);
-  const itemHeading = sale.lines.map(line => line.title).join(", ") || `Sale #${sale.id.slice(0, 8)}`;
+  const itemHeading = sale.lines.map(line => line.title).join(", ") || t("sales.saleFallback", { id: sale.id.slice(0, 8) });
   const attention = sale.status === "Paid" || sale.returnCase?.state === "requested";
   return (
     <div className="ob-order-detail-body ob-sale-detail">
@@ -134,7 +136,7 @@ function SaleDetail({ sale, rates, currency, onChange, drafts }: { sale: Sale; r
           <h1>{itemHeading}</h1>
         </div>
         <div className="ob-order-detail-summary-meta">
-          <span className={`ob-order-status ${attention ? "is-actionable" : ""}`}>{sale.status}</span>
+          <span className={`ob-order-status ${attention ? "is-actionable" : ""}`}>{orderStatusText(sale.status)}</span>
           <Money sats={sale.totalSats} rates={rates} currency={currency}/>
         </div>
       </header>
@@ -143,26 +145,26 @@ function SaleDetail({ sale, rates, currency, onChange, drafts }: { sale: Sale; r
         <div className="ob-order-primary">
           {paid && (sale.shipTo || sale.deliveryNote) && <section className="ob-sale-delivery-context">{destination}</section>}
           {paid && <FulfillForm sale={sale} onDone={onChange} drafts={drafts}/>}
-          {sale.fulfillment && <section className="ob-order-delivery"><h3>Delivery record</h3>{physical ? <TrackingTimeline tracking={sale.tracking} carrier={sale.fulfillment.carrier} trackingNumber={sale.fulfillment.tracking}/> : <p>Delivered digitally</p>}{sale.fulfillment.note && <p>{sale.fulfillment.note}</p>}{sale.fulfillment.content && <p className="ob-sale-content">{sale.fulfillment.content}</p>}</section>}
-          {sale.zcash?.expired ? <p className="ob-form-error" role="alert">The Zcash quote for this sale ran out before it was paid in full, so the sale stays unpaid. Do not ship it. What arrives at the address is still counted in the payment records.</p> : pending && !sale.fulfillment && <div className="ob-sale-payment-hold"><strong>{sale.status === "Payment seen" ? "Payment detected" : sale.sentTxid ? "Buyer reported payment" : "Payment outstanding"}</strong><p>{paymentSent(sale) ? "Wait for confirmation before fulfilling this order." : "The buyer has not completed payment. No delivery action is needed yet."}</p></div>}
+          {sale.fulfillment && <section className="ob-order-delivery"><h3>{t("sales.deliveryRecord")}</h3>{physical ? <TrackingTimeline tracking={sale.tracking} carrier={sale.fulfillment.carrier} trackingNumber={sale.fulfillment.tracking}/> : <p>{t("sales.deliveredDigitally")}</p>}{sale.fulfillment.note && <p>{sale.fulfillment.note}</p>}{sale.fulfillment.content && <p className="ob-sale-content">{sale.fulfillment.content}</p>}</section>}
+          {sale.zcash?.expired ? <p className="ob-form-error" role="alert">{t("sales.zcashExpired")}</p> : pending && !sale.fulfillment && <div className="ob-sale-payment-hold"><strong>{sale.status === "Payment seen" ? t("sales.paymentDetected") : sale.sentTxid ? t("sales.buyerReported") : t("sales.paymentOutstanding")}</strong><p>{paymentSent(sale) ? t("sales.waitForConfirmation") : t("sales.noPaymentYet")}</p></div>}
           <ReturnCase viewer="seller" status={sale.status} policy={sale.returnPolicy} returnCase={sale.returnCase} allowShipment={physical} onDecide={async (decision, text) => { onChange(await decideReturn(sale.id, decision, text)); }}/>
-          <MessageThread messages={sale.messages} viewer="seller" otherLabel="Buyer" onSend={async text => { onChange(await sendSaleMessage(sale.id, text)); }}/>
+          <MessageThread messages={sale.messages} viewer="seller" otherLabel={t("sales.buyer")} onSend={async text => { onChange(await sendSaleMessage(sale.id, text)); }}/>
           <details className="ob-order-record">
-            <summary>Payment & transaction records</summary>
+            <summary>{t("sales.paymentRecords")}</summary>
             <dl className="ob-sale-facts">
-              <div><dt>Received</dt><dd>{received} · {sale.confirmations} confirmations</dd></div>
-              <div><dt>{sale.zcash ? "Zcash address" : "Payment address"}</dt><dd><CopyAddress value={sale.zcash?.address ?? sale.address} label={sale.zcash ? "Copy zcash address" : "Copy payment address"}/></dd></div>
-              {sale.sentTxid && !sale.txids.includes(sale.sentTxid) && <div><dt>Buyer reported transaction</dt><dd><TxId txid={sale.sentTxid}/></dd></div>}
-              {sale.txids.map(txid => <div key={txid}><dt>Transaction</dt><dd><TxId txid={txid}/></dd></div>)}
+              <div><dt>{t("sales.received")}</dt><dd>{t("sales.receivedWithConfirmations", { received, count: sale.confirmations })}</dd></div>
+              <div><dt>{sale.zcash ? t("sales.zcashAddress") : t("sales.paymentAddress")}</dt><dd><CopyAddress value={sale.zcash?.address ?? sale.address} label={sale.zcash ? t("sales.copyZcash") : t("sales.copyPayment")}/></dd></div>
+              {sale.sentTxid && !sale.txids.includes(sale.sentTxid) && <div><dt>{t("sales.buyerReportedTx")}</dt><dd><TxId txid={sale.sentTxid}/></dd></div>}
+              {sale.txids.map(txid => <div key={txid}><dt>{t("sales.transaction")}</dt><dd><TxId txid={txid}/></dd></div>)}
             </dl>
           </details>
         </div>
         <aside className="ob-order-facts-panel">
-          <h3>Order summary</h3>
+          <h3>{t("orders.summary")}</h3>
           <ul>{sale.lines.map((line, index) => <li key={`${line.listingHash}-${index}`}><span>{line.title}</span><span>× {line.quantity}</span></li>)}</ul>
-          <dl><div><dt>Items</dt><dd><Money sats={sale.itemsSats} rates={rates} currency={currency}/></dd></div><div><dt>Shipping</dt><dd><Money sats={sale.shippingSats} rates={rates} currency={currency}/></dd></div><div><dt>Total</dt><dd><Money sats={sale.totalSats} rates={rates} currency={currency}/></dd></div></dl>
-          {!paid && (sale.shipTo || sale.deliveryNote) && <details className="ob-order-record"><summary>Delivery details</summary>{destination}</details>}
-          <details className="ob-order-record"><summary>Order reference</summary><code>{sale.id}</code></details>
+          <dl><div><dt>{t("orders.items")}</dt><dd><Money sats={sale.itemsSats} rates={rates} currency={currency}/></dd></div><div><dt>{t("bag.shipping")}</dt><dd><Money sats={sale.shippingSats} rates={rates} currency={currency}/></dd></div><div><dt>{t("bag.total")}</dt><dd><Money sats={sale.totalSats} rates={rates} currency={currency}/></dd></div></dl>
+          {!paid && (sale.shipTo || sale.deliveryNote) && <details className="ob-order-record"><summary>{t("sales.deliveryDetails")}</summary>{destination}</details>}
+          <details className="ob-order-record"><summary>{t("orders.reference")}</summary><code>{sale.id}</code></details>
         </aside>
       </div>
     </div>
@@ -197,15 +199,15 @@ export function Sales({ sales, rates, currency, onSeen, selectedSaleId = null, u
     return (
       <section className="ob-orders ob-sales ob-order-center ob-order-detail-page">
         <button type="button" className="ob-back ob-order-back" onClick={onBack}>
-          <Icon name="arrow" size={16}/>Back to sales
+          <Icon name="arrow" size={16}/>{t("sales.back")}
         </button>
         {sales.error && <p className="ob-form-error" role="alert">{sales.error}</p>}
         {sales.loading && !sales.data
-          ? <p role="status">Loading sale…</p>
+          ? <p role="status">{t("sales.loadingOne")}</p>
           : !sales.data
             ? null
             : !sale
-              ? <Empty icon="paper" title="Sale not found" text="This sale could not be found in your store history."><button type="button" className="ob-primary" onClick={onBack}>Back to sales</button></Empty>
+              ? <Empty icon="paper" title={t("sales.notFoundTitle")} text={t("sales.notFoundText")}><button type="button" className="ob-primary" onClick={onBack}>{t("sales.back")}</button></Empty>
               : (
                 <SaleDetail
                   key={sale.id}
@@ -231,20 +233,20 @@ export function Sales({ sales, rates, currency, onSeen, selectedSaleId = null, u
       itemSummary: sale.lines.map(line => `${line.quantity} × ${line.title}`).join(", "), deliveryKind: physical ? "physical" : "digital",
       attention: sale.status === "Paid" || sale.returnCase?.state === "requested", awaitingPayment: ["Awaiting payment", "Payment seen"].includes(sale.status), closed: sale.status === "Completed",
       status: sale.status,
-      paymentStatus: confirmed ? "Paid" : sale.status === "Payment seen" ? "Confirming" : sale.status === "Awaiting payment" ? (sale.zcash ? Number(sale.zcash.receivedZec) > 0 : sale.receivedSats > 0) ? "Partial" : sale.sentTxid ? "Reported" : "Unpaid" : "Review",
-      fulfillmentStatus: sale.status === "Paid" ? "Unfulfilled" : sale.status === "Shipped" ? physical ? "Shipped" : "Delivered" : sale.status === "Completed" ? "Completed" : "On hold",
+      paymentStatus: confirmed ? t("sales.paymentPaid") : sale.status === "Payment seen" ? t("sales.paymentConfirming") : sale.status === "Awaiting payment" ? (sale.zcash ? Number(sale.zcash.receivedZec) > 0 : sale.receivedSats > 0) ? t("sales.paymentPartial") : sale.sentTxid ? t("sales.paymentReported") : t("sales.paymentUnpaid") : t("sales.paymentReview"),
+      fulfillmentStatus: sale.status === "Paid" ? t("sales.fulfillUnfulfilled") : sale.status === "Shipped" ? physical ? t("orderStatus.shipped") : t("sales.fulfillDelivered") : sale.status === "Completed" ? t("orderStatus.completed") : t("sales.fulfillOnHold"),
       hint: [deliverySummary(sale), sale.returnCase ? returnStateLabel(sale.returnCase.state) : ""].filter(Boolean).join(" · "),
       messageCount: sale.messages.length,
       unreadMessages: unreadBySale[sale.id] ?? 0,
     };
   });
   return <section className="ob-orders ob-sales ob-order-center">
-    <PageHeading title="Sales" action={<button aria-label="Refresh sales" className="ob-secondary" disabled={sales.loading} onClick={() => void sales.refresh()}>Refresh</button>}/>
-    <nav className="ob-sales-views" aria-label="Sales views"><button aria-current={view === "orders" ? "page" : undefined} onClick={() => setView("orders")}>Orders</button><button aria-current={view === "offers" ? "page" : undefined} onClick={() => setView("offers")}>Offers</button></nav>
+    <PageHeading title={t("sales.title")} action={<button aria-label={t("sales.refreshAria")} className="ob-secondary" disabled={sales.loading} onClick={() => void sales.refresh()}>{t("orders.refresh")}</button>}/>
+    <nav className="ob-sales-views" aria-label={t("sales.views")}><button aria-current={view === "orders" ? "page" : undefined} onClick={() => setView("orders")}>{t("orders.noun.orders")}</button><button aria-current={view === "offers" ? "page" : undefined} onClick={() => setView("offers")}>{t("sales.offers")}</button></nav>
     {sales.error && <p className="ob-form-error" role="alert">{sales.error}</p>}
-    {view === "offers" ? <><h2 className="ob-offers-title">Offers</h2><OfferInbox showEmpty/></>
-      : sales.loading && !sales.data ? <p role="status">Loading sales…</p>
-      : !list.length ? (sales.error ? null : <Empty icon="paper" title="No sales yet" text="Orders will appear here when buyers purchase from your store."/>)
+    {view === "offers" ? <><h2 className="ob-offers-title">{t("sales.offers")}</h2><OfferInbox showEmpty/></>
+      : sales.loading && !sales.data ? <p role="status">{t("sales.loading")}</p>
+      : !list.length ? (sales.error ? null : <Empty icon="paper" title={t("sales.noneTitle")} text={t("sales.noneText")}/>)
       : <OrderWorkspace seller rates={rates} currency={currency} rows={rows} onSelect={onSelectSale} savedStateRef={listState}/>}
   </section>;
 }

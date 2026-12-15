@@ -6,6 +6,7 @@ import { decodeListingTerms, fromHex, verifyCoupon, type Commerce } from "./comm
 import { quote, type Delivery } from "./pricing.ts";
 import { verifyListingRecord } from "./records.ts";
 import { choose, initialSelection, maxQuantity, optionStates, selectedVariant, stockNote } from "./variants.ts";
+import { setLocale } from "./i18n/index.ts";
 
 type Vector = {
   name: string;
@@ -88,6 +89,7 @@ test("the picker greys out combinations that are missing or sold out", () => {
 });
 
 test("stock is worded as of the signing day and capped per order", () => {
+  setLocale("en");
   const commerce = tee();
   assert.deepEqual(stockNote(2, commerce.availability, 20261107), { tone: "low", text: "Only 2 left as of Nov 7" });
   assert.equal(stockNote(0, commerce.availability, 20261107).text, "Sold out");

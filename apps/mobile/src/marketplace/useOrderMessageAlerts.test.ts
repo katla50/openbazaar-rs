@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
+
+setLocale("en");
 
 registerHooks({
   resolve(specifier, context, next) {

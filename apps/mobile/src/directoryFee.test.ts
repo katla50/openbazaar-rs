@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { directoryFeeChanges, directoryFeeOf, directoryFeeStatus, directoryHeadRefusal, epochWords } from "./directoryFee.ts";
+
+setLocale("en");
 
 const address = "tb1p" + "q".repeat(58);
 const other = "tb1p" + "z".repeat(58);

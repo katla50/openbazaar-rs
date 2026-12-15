@@ -6,6 +6,7 @@ import {
   shellBuild,
   versionLine
 } from '../buildInfo'
+import { t } from '../i18n'
 import { useNodeResource } from '../useNodeResource'
 
 export function useBuildInfo(enabled = true) {
@@ -32,11 +33,11 @@ export function BuildLine({
     <button
       className='ob-settings-build'
       type='button'
-      title='Copy build info'
+      title={t('buildInfo.copyTitle')}
       onClick={() => {
         void navigator.clipboard.writeText(build.report).then(
-          () => onCopied('Build info copied'),
-          () => onCopied('Build info could not be copied')
+          () => onCopied(t('buildInfo.copied')),
+          () => onCopied(t('buildInfo.copyFailed'))
         )
       }}
     >

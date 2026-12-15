@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { setLocale } from "./i18n/index.ts";
+
 import {
   afterShopPair,
   browserTicketPath,
@@ -18,6 +20,8 @@ import {
   showPairingWith,
   ShopPairingNeeded,
 } from "./catalog.ts";
+
+setLocale("en");
 
 const TOKEN = "ab".repeat(32);
 const TICKET = "cd".repeat(32);

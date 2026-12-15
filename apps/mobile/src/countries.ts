@@ -1,3 +1,5 @@
+import { getLocale } from "./i18n/index.ts";
+
 // Countries a seller can pick for "ships from" and a shipping service's
 // "ships to". Codes are ISO 3166-1 alpha-2, the form a signed shipping
 // service stores. Names are what a listing signs as its ships-from region, so
@@ -253,10 +255,31 @@ const ROWS: readonly (readonly [string, string])[] = [
 export const COUNTRIES: readonly Country[] = ROWS.map(([code, name]) => ({ code, name }));
 
 const BY_CODE = new Map(COUNTRIES.map(country => [country.code, country.name]));
+const REGION_NAMES = new Map<string, Intl.DisplayNames | null>();
 
-/// The name to show for a country code. An unknown code is shown as it is.
+function regionNames(locale: string): Intl.DisplayNames | null {
+  if (!REGION_NAMES.has(locale)) {
+    try {
+      REGION_NAMES.set(locale, new Intl.DisplayNames([locale], { type: "region" }));
+    } catch {
+      REGION_NAMES.set(locale, null);
+    }
+  }
+  return REGION_NAMES.get(locale) ?? null;
+}
+
+/// The name to show for a country code, in the app's language. The signed
+/// value stays the canonical English name; only what is shown is translated.
 export function countryName(code: string): string {
-  return BY_CODE.get(code.toUpperCase()) ?? code.toUpperCase();
+  const upper = code.toUpperCase();
+  const stored = BY_CODE.get(upper);
+  if (!stored) return upper;
+  try {
+    const localized = regionNames(getLocale() === "nb" ? "nb" : "en")?.of(upper);
+    return localized || stored;
+  } catch {
+    return stored;
+  }
 }
 
 /// The country a ships-from text names, by name or by code, or null.

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
+
+import { setLocale } from "./i18n/index.ts";
+
+// The editor's wording is checked in English; the app itself starts in Norwegian.
+beforeEach(() => setLocale("en"));
 
 import { axesProblem, combinations, compareAtText, defaultService, emptyCommerce, forKind, listingFacts, packageFieldsOf, parseValues, priceTerms, purchaseFields, purchaseTerms, returnsDraft, rowsOf, saleFieldsOf, scheduledSale, shippingTerms, signedTaxonomy, signedWeight, specificRows, syncRows, tierRows, volumeTiers, withFacts, withPackage, withPrice, withPurchase, withRows, withSale, withTaxonomy, withTiers, withVariantWeights } from "./commerceDraft.ts";
 

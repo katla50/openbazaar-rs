@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import type { Axis } from "../commerce";
 import { MAX_AXES, axesProblem, parseValues, syncRows, type VariantRow } from "../commerceDraft";
 import { formatMinor, fromMinor, toMinor } from "../pricing";
@@ -22,54 +23,54 @@ export function VariantEditor({ axes, rows, currency, basePrice, images, onChang
   const problem = axesProblem(axes, rows);
   const offered = rows.filter(r => r.offered);
   return (
-    <section className="ob-variant-editor" aria-label="Options and variants">
+    <section className="ob-variant-editor" aria-label={t("variants.editorAria")}>
       <header>
-        <h3>Variant configuration</h3>
-        <p>Manage SKUs, prices, stock and weights for every combination. Up to {MAX_AXES} option axes.</p>
+        <h3>{t("variants.configuration")}</h3>
+        <p>{t("variants.configurationHint", { count: MAX_AXES })}</p>
       </header>
       {axes.map((axis, a) => (
         <div className="ob-axis-row" key={a}>
-          <ChoiceOrOther label="Option name" value={axis.name} options={OPTION_NAMES} maxLength={32} onChange={name => setAxes(axes.map((x, b) => (b === a ? { ...x, name } : x)))}/>
-          <label className="ob-field">Values, separated by commas
+          <ChoiceOrOther label={t("variants.optionName")} value={axis.name} options={OPTION_NAMES} maxLength={32} onChange={name => setAxes(axes.map((x, b) => (b === a ? { ...x, name } : x)))}/>
+          <label className="ob-field">{t("variants.values")}
             <input
               value={drafts[a] ?? ""}
-              placeholder="For example: S, M, L"
+              placeholder={t("variants.valuesPlaceholder")}
               onChange={e => {
                 const texts = drafts.map((t, b) => (b === a ? e.target.value : t));
                 setAxes(axes.map((x, b) => (b === a ? { ...x, values: parseValues(e.target.value) } : x)), texts);
               }}
             />
           </label>
-          <button type="button" className="ob-text-link" onClick={() => setAxes(axes.filter((_, b) => b !== a), drafts.filter((_, b) => b !== a))}>Remove</button>
+          <button type="button" className="ob-text-link" onClick={() => setAxes(axes.filter((_, b) => b !== a), drafts.filter((_, b) => b !== a))}>{t("bag.remove")}</button>
         </div>
       ))}
       {axes.length < MAX_AXES && (
         <button type="button" className="ob-secondary ob-add-axis" onClick={() => setAxes([...axes, { name: "", values: [] }], [...drafts, ""])}>
-          Add option
+          {t("variants.addOption")}
         </button>
       )}
       {rows.length > 0 && (
-        <div className="ob-variant-grid" role="table" aria-label="Variants">
+        <div className="ob-variant-grid" role="table" aria-label={t("variants.gridAria")}>
           <div className="ob-variant-head" role="row">
-            <span role="columnheader">Offer</span>
-            <span role="columnheader">Variant</span>
+            <span role="columnheader">{t("variants.offer")}</span>
+            <span role="columnheader">{t("variants.variant")}</span>
             <span role="columnheader">SKU</span>
-            <span role="columnheader">Price ({currency})</span>
-            <span role="columnheader">Stock</span>
-            <span role="columnheader">Weight (g)</span>
-            <span role="columnheader">Photo</span>
+            <span role="columnheader">{t("editor.priceIn", { currency })}</span>
+            <span role="columnheader">{t("listings.stock")}</span>
+            <span role="columnheader">{t("editor.weightG")}</span>
+            <span role="columnheader">{t("variants.photo")}</span>
           </div>
           {rows.map((row, i) => {
             const label = row.options.join(" / ");
             return (
               <div className={`ob-variant-row ${row.offered ? "" : "is-off"}`} role="row" key={label}>
-                <span role="cell" className="ob-variant-offer"><label><input type="checkbox" aria-label={`Offer ${label}`} checked={row.offered} onChange={e => setRow(i, { offered: e.target.checked })}/><span className="ob-variant-field-label">Offer</span></label></span>
+                <span role="cell" className="ob-variant-offer"><label><input type="checkbox" aria-label={t("variants.offerAria", { label })} checked={row.offered} onChange={e => setRow(i, { offered: e.target.checked })}/><span className="ob-variant-field-label">{t("variants.offer")}</span></label></span>
                 <span role="cell" className="ob-variant-name">{label}</span>
-                <span role="cell"><label><span className="ob-variant-field-label">SKU</span><input aria-label={`SKU for ${label}`} value={row.sku} disabled={!row.offered} onChange={e => setRow(i, { sku: e.target.value })}/></label></span>
+                <span role="cell"><label><span className="ob-variant-field-label">SKU</span><input aria-label={t("variants.skuAria", { label })} value={row.sku} disabled={!row.offered} onChange={e => setRow(i, { sku: e.target.value })}/></label></span>
                 <span role="cell">
-                  <label><span className="ob-variant-field-label">Price ({currency})</span>
+                  <label><span className="ob-variant-field-label">{t("editor.priceIn", { currency })}</span>
                   <input
-                    aria-label={`Price for ${label}`}
+                    aria-label={t("variants.priceAria", { label })}
                     inputMode="decimal"
                     placeholder={fromMinor(basePrice, currency)}
                     defaultValue={row.price ? fromMinor(row.price, currency) : ""}
@@ -77,20 +78,20 @@ export function VariantEditor({ axes, rows, currency, basePrice, images, onChang
                     onChange={e => setRow(i, { price: e.target.value.trim() ? toMinor(e.target.value, currency) ?? row.price : 0 })}
                   /></label>
                 </span>
-                <span role="cell"><label><span className="ob-variant-field-label">Stock</span><input aria-label={`Stock for ${label}`} inputMode="numeric" value={row.stock} disabled={!row.offered} onChange={e => setRow(i, { stock: Math.max(0, Math.min(1_000_000, Number(e.target.value.replace(/\D/g, "")) || 0)) })}/></label></span>
-                <span role="cell"><label><span className="ob-variant-field-label">Weight (g)</span><input aria-label={`Weight for ${label}`} inputMode="numeric" placeholder="Package" value={row.weight ?? ""} disabled={!row.offered} onChange={e => setRow(i, { weight: e.target.value })}/></label></span>
+                <span role="cell"><label><span className="ob-variant-field-label">{t("listings.stock")}</span><input aria-label={t("variants.stockAria", { label })} inputMode="numeric" value={row.stock} disabled={!row.offered} onChange={e => setRow(i, { stock: Math.max(0, Math.min(1_000_000, Number(e.target.value.replace(/\D/g, "")) || 0)) })}/></label></span>
+                <span role="cell"><label><span className="ob-variant-field-label">{t("editor.weightG")}</span><input aria-label={t("variants.weightAria", { label })} inputMode="numeric" placeholder={t("variants.packagePlaceholder")} value={row.weight ?? ""} disabled={!row.offered} onChange={e => setRow(i, { weight: e.target.value })}/></label></span>
                 <span role="cell">
-                  <label><span className="ob-variant-field-label">Photo</span>
-                  <select aria-label={`Photo for ${label}`} value={row.image} disabled={!row.offered} onChange={e => setRow(i, { image: Number(e.target.value) })}>
-                    <option value={0}>Cover</option>
-                    {images.map((_, n) => <option key={n} value={n + 1}>Photo {n + 1}</option>)}
+                  <label><span className="ob-variant-field-label">{t("variants.photo")}</span>
+                  <select aria-label={t("variants.photoAria", { label })} value={row.image} disabled={!row.offered} onChange={e => setRow(i, { image: Number(e.target.value) })}>
+                    <option value={0}>{t("variants.cover")}</option>
+                    {images.map((_, n) => <option key={n} value={n + 1}>{t("product.photoAlt", { number: n + 1 })}</option>)}
                   </select></label>
                 </span>
               </div>
             );
           })}
           <p className="ob-variant-summary">
-            {offered.length} of {rows.length} combinations offered · {offered.reduce((n, r) => n + r.stock, 0)} in stock · empty price uses {formatMinor(basePrice, currency)}
+            {t("variants.summary", { offered: offered.length, total: rows.length, stock: offered.reduce((n, r) => n + r.stock, 0), base: formatMinor(basePrice, currency) })}
           </p>
         </div>
       )}

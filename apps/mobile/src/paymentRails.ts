@@ -1,3 +1,5 @@
+import { t } from "./i18n/index.ts";
+
 // Which direct-pay rails the own store can turn on from store settings.
 // Bitcoin is always accepted. Escrow stays on bitcoin and is not a choice here.
 // The sentences match the node's refusal when a route only reports `enabled: false`.
@@ -26,15 +28,15 @@ export type LightningRail = DirectRail & {
   lspAcknowledged: boolean;
 };
 
-export const MONERO_OFF = "Monero is off on this node. Start it with --xmr-daemon.";
-export const ZCASH_OFF = "Zcash is off on this node. Start it with --zec-indexer.";
-export const LIGHTNING_OFF = "Lightning is off on this node. Start it with --lightning.";
-export const STORE_NOT_OPEN = "Save the store once before choosing what it accepts. The choice is signed into the store record.";
+export const MONERO_OFF = t("paymentRails.moneroOff");
+export const ZCASH_OFF = t("paymentRails.zcashOff");
+export const LIGHTNING_OFF = t("paymentRails.lightningOff");
+export const STORE_NOT_OPEN = t("paymentRails.storeNotOpen");
 
 const idle: RailOffer = { on: false, choosable: false, reason: null, problem: null, needsLspAck: false };
 
 function checking(name: string): RailOffer {
-  return { ...idle, reason: `Checking whether this node can take ${name}.` };
+  return { ...idle, reason: t("paymentRails.checking", { name }) };
 }
 
 function closed(on: boolean): RailOffer {

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import { deviceKey, requestPreimage } from "./signing.ts";
 import { signedFetch, signIn } from "./transport.ts";
+
+setLocale("en");
 
 const nodeId = "90".repeat(32);
 const secret = new Uint8Array(32).fill(5);

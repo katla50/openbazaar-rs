@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { formatXmr, type XmrNetwork } from '../xmr'
 import { parseXmrAmount, quoteXmrSend, sendXmr, xmrAddressProblem, type XmrSendQuote } from '../xmrSend'
 import { CopyAddress } from './CopyAddress'
@@ -11,34 +12,34 @@ export function moneroRail(network: XmrNetwork): SendRail<XmrSendQuote> {
   const mainnet = network === 'mainnet'
   return {
     rail: 'monero',
-    title: 'Send Monero',
-    network: mainnet ? 'Monero mainnet · real Monero' : 'Stagenet · test coins, no value',
-    destination: { label: 'Recipient address', placeholder: mainnet ? '4… or 8…' : '5… or 7…', multiline: true },
-    amount: { label: 'Amount in XMR', unit: 'XMR', max: false },
+    title: t('moneroSend.title'),
+    network: mainnet ? t('moneroSend.mainnet') : t('sendRail.stagenetNoValue'),
+    destination: { label: t('sendRail.recipientAddress'), placeholder: mainnet ? '4… or 8…' : '5… or 7…', multiline: true },
+    amount: { label: t('moneroSend.amount'), unit: 'XMR', max: false },
     check: input => xmrAddressProblem(input.destination, network)
-      ?? (parseXmrAmount(input.amount) ? null : 'Enter an amount in XMR above zero, with at most 12 decimals.'),
+      ?? (parseXmrAmount(input.amount) ? null : t('moneroSend.badAmount')),
     quote: input => quoteXmrSend(input.destination, parseXmrAmount(input.amount) ?? 0n),
     review: quote => ({
       rows: [
-        ['Send', <strong>{xmr(quote.amount)}</strong>],
-        ['To', <CopyAddress value={quote.address} label='Copy recipient address'/>],
-        ['Network fee', `${xmr(quote.fee)} (never more than ${xmr(quote.feeCap)})`],
-        ['Total', xmr(quote.total)],
-        ['Network', mainnet ? 'Mainnet' : 'Stagenet · test coins, no value']
+        [t('common.send'), <strong>{xmr(quote.amount)}</strong>],
+        [t('sendRail.to'), <CopyAddress value={quote.address} label={t('sendRail.copyRecipient')}/>],
+        [t('walletLock.networkFee'), t('sendRail.feeCap', { fee: xmr(quote.fee), cap: xmr(quote.feeCap) })],
+        [t('sendRail.total'), xmr(quote.total)],
+        [t('walletLock.network'), mainnet ? t('walletLock.mainnet') : t('sendRail.stagenetNoValue')]
       ],
-      note: 'Your node will send exactly this and nothing else. Monero sends cannot be reversed, and the change is spendable again after 10 confirmations.',
+      note: t('moneroSend.note'),
       expiresInSecs: quote.expiresInSecs
     }),
     send: async (quote, passphrase) => {
       const sent = await sendXmr(quote.quote, passphrase)
       return {
-        idLabel: 'Transaction ID',
+        idLabel: t('sendRail.transactionId'),
         id: sent.txid,
-        summary: `Sent ${xmr(sent.amount)} with a ${xmr(sent.fee)} network fee.`,
-        note: 'The balance updates at the next Monero sync.'
+        summary: t('moneroSend.summary', { amount: xmr(sent.amount), fee: xmr(sent.fee) }),
+        note: t('moneroSend.balanceNote')
       }
     },
-    sendLabel: mainnet ? 'Send real Monero' : 'Send test Monero'
+    sendLabel: mainnet ? t('moneroSend.sendReal') : t('moneroSend.sendTest')
   }
 }
 
@@ -47,7 +48,7 @@ export function MoneroSendButton({ network, blocked, onSent }: { network: XmrNet
   const { lock } = usePairedNode()
   const [open, setOpen] = useState(false)
   return <>
-    <button type='button' className='ob-secondary' disabled={blocked} onClick={() => setOpen(true)}>Send</button>
+    <button type='button' className='ob-secondary' disabled={blocked} onClick={() => setOpen(true)}>{t('common.send')}</button>
     {open && <SendDialog config={moneroRail(network)} lock={lock} onCancel={() => setOpen(false)} onSent={onSent}/>}
   </>
 }

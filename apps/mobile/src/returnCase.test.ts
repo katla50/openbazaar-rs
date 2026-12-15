@@ -3,8 +3,10 @@ import test from "node:test";
 import { parseBuyerOrder } from "./catalog.ts";
 import { parseReturnCase, parseReturnPolicy, RETURN_STATES, returnStateLabel } from "./returnCase.ts";
 import { parseSale } from "./seller.ts";
+import { setLocale } from "./i18n/index.ts";
 
 test("a return is requested, accepted, declined, or shipped", () => {
+  setLocale("en");
   assert.deepEqual(RETURN_STATES, ["requested", "accepted", "declined", "shipped"]);
   const opened = parseReturnCase({
     state: "requested",

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { fiatView, formatFiat, parseWalletRates, rateAgeLabel, STALE_AFTER_SECS, TEST_COINS_NOTE, UNUSABLE_AFTER_SECS, type CoinRate } from "./walletFiat.ts";
+
+setLocale("en");
 
 const NOW = 1_800_000_000_000;
 const fresh: CoinRate = { currencies: { USD: 100_000, EUR: 92_000, GBP: 78_000, JPY: 15_000_000 }, asOf: NOW, fixed: false };

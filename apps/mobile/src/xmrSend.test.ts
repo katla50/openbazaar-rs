@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { parseXmrAmount, parseXmrSendQuote, xmrAddressProblem } from "./xmrSend.ts";
+
+setLocale("en");
 
 const STAGENET = `5${"a".repeat(94)}`;
 const STAGENET_SUB = `7${"b".repeat(94)}`;

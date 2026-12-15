@@ -10,6 +10,7 @@
 // signed native app code (`Platform.OS !== "web"`).
 
 import { bytesToHex, hexToBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 
 import type { ListingHeader, ShopCatalog } from "../catalog.ts";
 import { catalogFromPublic, DIRECT_GET, NOT_A_STORE, storeBase } from "../directStore.ts";
@@ -43,21 +44,21 @@ export async function fetchVerifiedStore(
   if (!url) throw new Error(NOT_A_STORE);
   const response = await fetcher(`${url}/public/store`, DIRECT_GET);
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > MAX_RESPONSE_BYTES) throw new Error("That store's answer is too large.");
+  if (bytes.byteLength > MAX_RESPONSE_BYTES) throw new Error(t("direct.answerTooLarge"));
   if (!response.ok) {
-    throw new Error("That store did not answer or is not selling right now.");
+    throw new Error(t("buyerLight.storeNotAnswering"));
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new Error("That store's answer could not be read.");
+    throw new Error(t("direct.answerUnreadable"));
   }
   const catalog = catalogFromPublic(parsed);
   const raw = parsed as { store: string; listings: string[] };
   const verifiedStore = verifyStoreRecord(raw.store);
   if (!verifiedStore?.details?.mailboxKey) {
-    throw new Error("This store has no signed mailbox key for sealed orders.");
+    throw new Error(t("buyerLight.noMailboxKey"));
   }
   const listingRecordsByHash: Record<string, string> = {};
   for (const hex of raw.listings) {
@@ -96,14 +97,14 @@ export async function submitLightOrder(params: {
     assertEscrowAllowed(params.seed.network, rail);
   }
   if (!Number.isInteger(params.quantity) || params.quantity < 1 || params.quantity > 99) {
-    throw new Error("Enter a quantity between 1 and 99.");
+    throw new Error(t("buyerLight.quantityRange"));
   }
   if (!params.shipTo.trim()) {
-    throw new Error(params.listing.kind === "physical" ? "Enter a shipping address." : "Enter a delivery note.");
+    throw new Error(t(params.listing.kind === "physical" ? "buyerLight.shippingRequired" : "buyerLight.deliveryNoteRequired"));
   }
   const listingRecordHex = params.store.listingRecordsByHash[params.listing.hash];
   if (!listingRecordHex) {
-    throw new Error("That listing's signed record is missing.");
+    throw new Error(t("buyerLight.listingRecordMissing"));
   }
 
   const checkoutId = params.checkoutId ?? bytesToHex(randomBytes(16));
@@ -194,7 +195,7 @@ export async function submitLightOrder(params: {
   });
   if (!response.ok) {
     const errBody = (await response.json().catch(() => ({}))) as { error?: unknown };
-    throw new Error(typeof errBody.error === "string" ? errBody.error : `The seller's node refused the order (HTTP ${response.status}).`);
+    throw new Error(typeof errBody.error === "string" ? errBody.error : t("buyerLight.orderRefused", { status: response.status }));
   }
   record = { ...record, delivered: true };
   const answer = (await response.json().catch(() => ({}))) as { reply?: unknown };
@@ -236,19 +237,19 @@ export async function pullLightOrderStatus(
     body: sealed as unknown as BodyInit,
   });
   if (response.status === 403) {
-    throw new Error("This order status request was not authorized by the seller.");
+    throw new Error(t("buyerLight.pullUnauthorized"));
   }
   if (!response.ok) {
-    throw new Error(`Could not pull order status (HTTP ${response.status}).`);
+    throw new Error(t("buyerLight.pullFailed", { status: response.status }));
   }
   const answer = (await response.json()) as { reply?: unknown };
   if (typeof answer.reply !== "string" || !/^[0-9a-f]+$/i.test(answer.reply)) {
-    throw new Error("The seller's status answer carried no sealed reply.");
+    throw new Error(t("buyerLight.noSealedReply"));
   }
   const opened = openSealedReply(hexToBytes(answer.reply.toLowerCase()), keys.replySecret);
   const body = JSON.parse(new TextDecoder().decode(opened.body)) as Record<string, unknown>;
   if (body.kind !== "status" || body.nonce !== nonceHex) {
-    throw new Error("The seller's status answer failed its freshness check.");
+    throw new Error(t("buyerLight.statusFreshness"));
   }
   return applySellerUpdate(order, body, opened.senderHex);
 }
@@ -261,7 +262,7 @@ export async function sendLightOrderMessage(
   fetcher: LightFetcher = globalThis.fetch,
 ): Promise<LightOrderRecord> {
   const clean = text.trim();
-  if (!clean || clean.length > 2000) throw new Error("Write a message between 1 and 2000 characters.");
+  if (!clean || clean.length > 2000) throw new Error(t("buyerLight.messageLength"));
   const keys = deriveOrderKeys(seed, order.checkoutId, order.storeId);
   const messageId = bytesToHex(randomBytes(16));
   const payload = utf8ToBytes(
@@ -284,7 +285,7 @@ export async function sendLightOrderMessage(
     body: sealed as unknown as BodyInit,
   });
   if (!response.ok) {
-    throw new Error(`The seller's node refused the message (HTTP ${response.status}).`);
+    throw new Error(t("buyerLight.messageRefused", { status: response.status }));
   }
   const nowSecs = Math.floor(Date.now() / 1000);
   return {
@@ -301,7 +302,7 @@ export async function confirmLightOrderComplete(
 ): Promise<LightOrderRecord> {
   if (order.status === "Completed") return order;
   if (order.status !== "Shipped") {
-    throw new Error("Confirm arrival once the seller has shipped the order.");
+    throw new Error(t("buyerLight.confirmAfterShip"));
   }
   const keys = deriveOrderKeys(seed, order.checkoutId, order.storeId);
   const payload = utf8ToBytes(JSON.stringify({ v: 1, sale: keys.dropIdHex, kind: "complete" }));
@@ -316,7 +317,7 @@ export async function confirmLightOrderComplete(
     body: sealed as unknown as BodyInit,
   });
   if (!response.ok) {
-    throw new Error(`The seller's node refused the completion (HTTP ${response.status}).`);
+    throw new Error(t("buyerLight.completionRefused", { status: response.status }));
   }
   return { ...order, status: "Completed" };
 }
@@ -393,7 +394,7 @@ export async function recoverLightOrdersFromStore(params: {
       return null;
     }
     if (!response.ok) {
-      throw new Error(`Could not reach ${sellerName} while restoring orders (HTTP ${response.status}).`);
+      throw new Error(t("buyerLight.restoreUnreachable", { seller: sellerName, status: response.status }));
     }
     const answer = (await response.json().catch(() => ({}))) as { reply?: unknown };
     if (typeof answer.reply !== "string" || !/^[0-9a-f]+$/i.test(answer.reply)) {
@@ -402,7 +403,7 @@ export async function recoverLightOrdersFromStore(params: {
     const opened = openSealedReply(hexToBytes(answer.reply.toLowerCase()), keys.replySecret);
     const body = JSON.parse(new TextDecoder().decode(opened.body)) as Record<string, unknown>;
     if (body.kind !== "status" || body.nonce !== nonceHex) {
-      throw new Error("The seller's restore answer failed its freshness check.");
+      throw new Error(t("buyerLight.restoreFreshness"));
     }
 
     const nowSecs = Math.floor(Date.now() / 1000);

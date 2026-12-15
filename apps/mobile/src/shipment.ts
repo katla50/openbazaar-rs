@@ -1,3 +1,5 @@
+import { t } from "./i18n/index.ts";
+
 /** Normalized shipment tracking shared by a sale and a buyer's order. */
 
 export type ShipmentEvent = {
@@ -22,22 +24,22 @@ export const CARRIER_OPTIONS = [
   { value: "UPS", label: "UPS" },
   { value: "FedEx", label: "FedEx" },
   { value: "DHL", label: "DHL" },
-  { value: "Other", label: "Other carrier" },
+  { value: "Other", label: t("shipment.otherCarrier") },
 ] as const;
 
 const LABELS: Record<string, string> = {
-  pending: "Waiting for carrier updates",
-  label_created: "Label created",
-  in_transit: "In transit",
-  out_for_delivery: "Out for delivery",
-  delivery_attempted: "Delivery attempted",
-  available_for_pickup: "Available for pickup",
-  delivered: "Delivered",
-  exception: "Delivery exception",
-  returned: "Returned to sender",
-  expired: "Tracking expired",
-  manual: "Tracking entered by the seller",
-  unknown: "Tracking update",
+  pending: "shipment.status.pending",
+  label_created: "shipment.status.label_created",
+  in_transit: "shipment.status.in_transit",
+  out_for_delivery: "shipment.status.out_for_delivery",
+  delivery_attempted: "shipment.status.delivery_attempted",
+  available_for_pickup: "shipment.status.available_for_pickup",
+  delivered: "shipment.status.delivered",
+  exception: "shipment.status.exception",
+  returned: "shipment.status.returned",
+  expired: "shipment.status.expired",
+  manual: "shipment.status.manual",
+  unknown: "shipment.status.unknown",
 };
 
 const text = (value: unknown, max = 200) => (typeof value === "string" ? value.slice(0, max) : "");
@@ -48,7 +50,7 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 export function shipmentLabel(status: string): string {
-  return LABELS[status] ?? LABELS.unknown;
+  return t(LABELS[status] ?? LABELS.unknown);
 }
 
 /** Parse a tracking snapshot without letting a node invent statuses or events. */

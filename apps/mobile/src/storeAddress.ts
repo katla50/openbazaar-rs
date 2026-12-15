@@ -5,12 +5,13 @@
 // be fetched: the node keeps the address, tries again each round, and puts
 // the reason on the row.
 import { NODE_ORIGIN, paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 import { parseFollows, type Follow } from "./seller.ts";
 
 const ONION = /^[a-z2-7]{56}\.onion$/;
 const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/;
 
-export const NOT_AN_ADDRESS = "That is not a store address. Paste the address from the seller's storefront: http:// and a name that ends in .onion.";
+export const NOT_AN_ADDRESS = t("storeAddress.notAnAddress");
 
 /** The URL a node follows for what was pasted, or null when it is not a store address. */
 export function storeAddress(pasted: string): string | null {
@@ -36,22 +37,22 @@ export async function unfollowAddress(url: string): Promise<Follow[]> {
 
 /** The node's answer when it will not take an address at all. A name that only looks like an onion gets here. */
 export function refusal(message: string): string {
-  return message.includes("is not a loopback address or a Tor onion") ? "That is not a real store address. Check that it was copied whole." : message;
+  return message.includes("is not a loopback address or a Tor onion") ? t("storeAddress.invalid") : message;
 }
 
 /** Why the node has no copy of a followed store, from the reason it gave. */
 export function followProblem(reason: string): string {
-  if (reason.includes("not selling")) return "That node answered, but it has no open store yet. Your node keeps the address and checks again.";
-  if (reason.includes("not on Tor")) return "Your node is not on Tor, so it cannot reach an onion address. Start it with --remote.";
-  if (/connection|timed out|did not answer/i.test(reason)) return "Your node could not reach that store. It may be offline. Your node keeps the address and tries again.";
-  return `Your node could not copy that store yet. It keeps the address and tries again. The node said: ${reason}`;
+  if (reason.includes("not selling")) return t("storeAddress.notSelling");
+  if (reason.includes("not on Tor")) return t("storeAddress.notOnTor");
+  if (/connection|timed out|did not answer/i.test(reason)) return t("storeAddress.unreachable");
+  return t("storeAddress.copyPending", { reason });
 }
 
 /** What following `url` did, read from the list the node sent back. */
 export function followOutcome(follows: readonly Follow[], url: string): { ok: boolean; message: string } {
   const follow = follows.find(item => item.url === url);
-  if (follow?.storeId && !follow.error) return { ok: true, message: `Following ${follow.name ?? "that store"}. Its listings are in Products.` };
-  return { ok: false, message: followProblem(follow?.error ?? "it has not fetched the store") };
+  if (follow?.storeId && !follow.error) return { ok: true, message: t("storeAddress.following", { name: follow.name ?? t("storeAddress.thatStore") }) };
+  return { ok: false, message: followProblem(follow?.error ?? t("storeAddress.notFetched")) };
 }
 
 /**

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { parseBuyerOrder } from './catalog.ts'
 import {
   canOfferBitcoinPay,
   confirmationTarget,
-  DIRECT_PAY_WARNING,
   directPayWarning,
   isPaid,
   moneroDue,
@@ -16,6 +16,8 @@ import {
   sellerZcashNote,
   zcashDue
 } from './orderState.ts'
+
+setLocale("en");
 
 const bitcoin = {
   settlement: 'direct',
@@ -48,9 +50,10 @@ test('a remote order keeps polling until the seller finishes or declines it', ()
 test('a direct order to a store on another node warns the buyer until it is paid', () => {
   const remote = { delivered: true }
   const order = { ...bitcoin, remote }
-  assert.equal(directPayWarning(order, 'btc'), DIRECT_PAY_WARNING)
+  const warning = directPayWarning(order, 'btc') ?? ''
+  assert.ok(warning.length > 0)
   for (const said of ['straight to the seller', 'no escrow', 'no moderator', 'cannot vouch', 'cannot be reversed']) {
-    assert.ok(DIRECT_PAY_WARNING.includes(said), said)
+    assert.ok(warning.includes(said), said)
   }
   assert.equal(directPayWarning(bitcoin, 'btc'), null, 'a store on this node')
   assert.equal(directPayWarning({ ...order, remote: null }, 'btc'), null)
@@ -169,7 +172,7 @@ test('a Zcash order keeps its shielded address, needs 30 confirmations, and does
 
   // The same order to a store on another node: the direct-pay warning, and whose rate and whose watch it is.
   const remote = { ...parsed, remote: { delivered: true } }
-  assert.equal(directPayWarning(remote, payKind(remote)), DIRECT_PAY_WARNING)
+  assert.equal(directPayWarning(remote, payKind(remote)), directPayWarning({ ...bitcoin, remote: { delivered: true } }, 'btc'))
   assert.equal(
     sellerZcashNote(remote),
     "The seller's node set the amount: 18,000 sats at its rate of 1,229,360 sats for 1 ZEC. It watches this address and tells your node when the payment arrives."

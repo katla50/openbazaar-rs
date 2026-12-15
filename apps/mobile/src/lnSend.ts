@@ -2,6 +2,7 @@
 // on-chain funds: typed access to /ln/send* and /ln/withdraw*.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 import type { LnNetwork } from './lightning.ts'
 import { bitcoinAddressKind, bitcoinAddressOf } from './walletSend.ts'
 
@@ -20,21 +21,21 @@ export type LnWithdrawQuote = { quote: string; network: LnNetwork; address: stri
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable send response.')
+    throw new Error(t('sendApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid amount.')
+    throw new Error(t('walletApi.invalidAmount'))
   return value
 }
 function text(value: unknown): string {
-  if (typeof value !== 'string' || !value) throw new Error('The node returned an incomplete send quote.')
+  if (typeof value !== 'string' || !value) throw new Error(t('sendApi.incompleteQuote'))
   return value
 }
 function network(value: unknown): LnNetwork {
   if (value === 'signet' || value === 'testnet4' || value === 'regtest' || value === 'bitcoin') return value
-  throw new Error('The node named an unknown Lightning network.')
+  throw new Error(t('lnSend.unknownNetwork'))
 }
 
 const INVOICE_NETWORKS: [string, LnNetwork][] = [['lnbcrt', 'regtest'], ['lntbs', 'signet'], ['lntb', 'testnet4'], ['lnbc', 'bitcoin']]
@@ -47,21 +48,21 @@ export function lnInvoiceOf(input: string): string {
 /** Why `invoice` cannot be paid on `net`, before asking the node. The node decodes it fully. */
 export function lnInvoiceProblem(invoice: string, net: LnNetwork): string | null {
   const value = lnInvoiceOf(invoice).toLowerCase()
-  if (!value) return 'Paste the Lightning invoice to pay.'
+  if (!value) return t('lnSend.invoiceRequired')
   const on = INVOICE_NETWORKS.find(([prefix]) => value.startsWith(prefix))?.[1]
-  if (!on || !/^[a-z0-9]+$/.test(value)) return 'That is not a Lightning invoice. It starts with "ln".'
-  if (on !== net) return `That invoice is for ${NAMES[on]}. This Lightning node is on ${NAMES[net]}.`
+  if (!on || !/^[a-z0-9]+$/.test(value)) return t('lnSend.notInvoice')
+  if (on !== net) return t('lnSend.invoiceWrongNetwork', { invoiceNetwork: NAMES[on], nodeNetwork: NAMES[net] })
   return null
 }
 
 /** Why the Lightning node cannot withdraw to `address` on `net`. */
 export function lnAddressProblem(address: string, net: LnNetwork): string | null {
   const value = bitcoinAddressOf(address)
-  if (!value) return 'Enter the address to send to.'
+  if (!value) return t('sendApi.addressRequired')
   const kind = bitcoinAddressKind(value)
-  if (!kind) return 'That is not a bitcoin address.'
+  if (!kind) return t('sendApi.notBitcoinAddress')
   const expected = net === 'bitcoin' ? 'mainnet' : net === 'regtest' ? 'regtest' : 'testnet4'
-  if (kind !== expected) return `That address is not on ${NAMES[net]}, the Lightning node's network.`
+  if (kind !== expected) return t('lnSend.addressWrongNetwork', { network: NAMES[net] })
   return null
 }
 

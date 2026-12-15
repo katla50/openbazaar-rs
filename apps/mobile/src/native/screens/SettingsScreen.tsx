@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
+import { t } from "../../i18n";
 import { allowNotifications, turnPushOff, turnPushOn } from "../push.ts";
 import { fetchDevices, removeDevice, type Device } from "../remoteApi.ts";
 import { forget, useSession } from "../session.ts";
 import { ago, Button, Card, LINE, NAVY, Notice, ui } from "../ui.tsx";
 import { PairAnother } from "./PairAnother.tsx";
 
-const VIA: Record<string, string> = { tor: "Tor", lan: "home Wi-Fi", local: "on the node" };
+function viaLabel(via: string): string {
+  if (via === "lan") return t("native.node.homeWifi");
+  if (via === "local") return t("native.via.local");
+  return "Tor";
+}
 
 function DeviceRow({ device, onRemove }: { device: Device; onRemove: () => void }) {
   return (
@@ -15,15 +20,16 @@ function DeviceRow({ device, onRemove }: { device: Device; onRemove: () => void 
       <View style={styles.deviceHead}>
         <Text style={styles.deviceName}>
           {device.name}
-          {device.thisDevice ? " (this phone)" : ""}
+          {device.thisDevice ? t("native.settings.thisPhoneSuffix") : ""}
         </Text>
         <Text style={ui.muted}>{device.platform || device.kind}</Text>
       </View>
       <Text style={ui.muted}>
-        Last seen {ago(device.lastSeen)}
-        {device.lastVia ? ` over ${VIA[device.lastVia]}` : ""} · push {device.push.enabled ? "on" : "off"}
+        {t("native.settings.lastSeen", { when: ago(device.lastSeen) })}
+        {device.lastVia ? t("native.settings.viaSuffix", { via: viaLabel(device.lastVia) }) : ""}
+        {t("native.settings.pushSuffix", { state: device.push.enabled ? t("homeDevices.pushOn") : t("homeDevices.pushOff") })}
       </Text>
-      <Button label={device.thisDevice ? "Remove this phone" : "Remove"} kind="danger" onPress={onRemove} />
+      <Button label={device.thisDevice ? t("native.settings.removeThisPhone") : t("homeDevices.remove")} kind="danger" onPress={onRemove} />
     </View>
   );
 }
@@ -40,7 +46,7 @@ export function SettingsScreen() {
       setDevices(await fetchDevices());
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The device list did not load.");
+      setError(err instanceof Error ? err.message : t("native.settings.loadFailed"));
     }
   }, []);
   useEffect(() => void load(), [load]);
@@ -52,13 +58,13 @@ export function SettingsScreen() {
         else await removeDevice(device.id, rotate);
         await load();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "The device was not removed.");
+        setError(err instanceof Error ? err.message : t("native.settings.removeFailed"));
       }
     };
-    Alert.alert(`Remove ${device.name}?`, "It loses access at once, with every device it paired. If it was lost or stolen, also move your node to a new address.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => void removeIt(false) },
-      ...(device.thisDevice ? [] : [{ text: "Remove and move address", style: "destructive" as const, onPress: () => void removeIt(true) }]),
+    Alert.alert(t("native.settings.removeTitle", { name: device.name }), t("native.settings.removeBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("homeDevices.remove"), style: "destructive", onPress: () => void removeIt(false) },
+      ...(device.thisDevice ? [] : [{ text: t("native.settings.removeAndMove"), style: "destructive" as const, onPress: () => void removeIt(true) }]),
     ]);
   };
 
@@ -69,7 +75,7 @@ export function SettingsScreen() {
       await (on ? turnPushOn() : turnPushOff());
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Push did not change.");
+      setError(err instanceof Error ? err.message : t("native.settings.pushFailed"));
     } finally {
       setPushBusy(false);
     }
@@ -79,32 +85,31 @@ export function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>Settings</Text>
+      <Text style={ui.title}>{t("nav.settings")}</Text>
       {error ? <Notice tone="error" text={error} /> : null}
-      <Card title="Notifications">
+      <Card title={t("native.settings.notifications")}>
         <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Wake this phone when something changes</Text>
+          <Text style={styles.switchLabel}>{t("native.settings.wakeLabel")}</Text>
           <Switch value={session.pairing?.pushEnabled ?? false} disabled={pushBusy} onValueChange={on => void togglePush(on)} />
         </View>
         <Text style={ui.muted}>
-          Off by default. When on, your node sends a content-free wake-up through Apple or Google; the phone then syncs over Tor and shows only “Something changed in your store”.
-          {Platform.OS === "android" ? " Without push, the app still checks in the background about every 15 minutes." : " Without push, the app syncs when you open it."}
+          {t(Platform.OS === "android" ? "native.settings.pushNoteAndroid" : "native.settings.pushNoteOther")}
         </Text>
-        {Platform.OS === "android" ? <Button label="Allow new-order notices" kind="plain" onPress={() => void allowNotifications()} /> : null}
+        {Platform.OS === "android" ? <Button label={t("native.settings.allowNotices")} kind="plain" onPress={() => void allowNotifications()} /> : null}
       </Card>
-      <Card title="Devices">
-        {devices === null && !error ? <Text style={ui.muted}>Loading…</Text> : null}
+      <Card title={t("native.settings.devices")}>
+        {devices === null && !error ? <Text style={ui.muted}>{t("directoryListing.loading")}</Text> : null}
         {devices?.map(device => <DeviceRow key={device.id} device={device} onRemove={() => confirmRemove(device)} />)}
-        <Button label="Pair another device" onPress={() => setPairing(true)} />
+        <Button label={t("native.pairAnother.title")} onPress={() => setPairing(true)} />
       </Card>
-      <Card title="This phone">
+      <Card title={t("native.settings.thisPhone")}>
         <Button
-          label="Forget this node"
+          label={t("native.settings.forgetNode")}
           kind="danger"
           onPress={() =>
-            Alert.alert("Forget your home node?", "This phone asks the node to remove it, then deletes its key. You can pair again with a new code.", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Forget", style: "destructive", onPress: () => void forget(true) },
+            Alert.alert(t("native.settings.forgetTitle"), t("native.settings.forgetBody"), [
+              { text: t("common.cancel"), style: "cancel" },
+              { text: t("native.settings.forget"), style: "destructive", onPress: () => void forget(true) },
             ])
           }
         />

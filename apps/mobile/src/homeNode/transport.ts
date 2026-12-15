@@ -1,4 +1,5 @@
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 import { deviceKey, signedHeaders, type DeviceKey } from "./signing.ts";
 
 // Where the shop's node requests go. There are three cases:
@@ -32,7 +33,7 @@ const DEVICE_KEY = "ob-home-device";
 
 export class HomeSignInRequired extends Error {
   constructor() {
-    super("Sign in with this browser's access key.");
+    super(t("homeNode.signInRequired"));
     this.name = "HomeSignInRequired";
   }
 }
@@ -85,7 +86,7 @@ function now(): number {
 async function hello(): Promise<string> {
   const response = await fetch("/remote/hello", { cache: "no-store" });
   const body = (await response.json()) as { nodeId?: unknown };
-  if (typeof body.nodeId !== "string") throw new Error("This page is not served by an OpenBazaar home node.");
+  if (typeof body.nodeId !== "string") throw new Error(t("homeNode.notHomeNodePage"));
   return body.nodeId;
 }
 
@@ -101,7 +102,7 @@ async function bodyBytes(body: BodyInit | null | undefined): Promise<Uint8Array>
   if (typeof body === "string") return utf8ToBytes(body);
   // An uploaded image (`POST /media`) is a file. Its bytes are signed as they are.
   if (body instanceof Blob) return new Uint8Array(await body.arrayBuffer());
-  throw new Error("Only text and files can be sent to a home node.");
+  throw new Error(t("homeNode.onlyTextFiles"));
 }
 
 /** fetch() for a page served by the home node: signed, with one retry on the node's clock. */
@@ -129,7 +130,7 @@ export async function signIn(secret: Uint8Array, remember: boolean): Promise<voi
   try {
     key = deviceKey(secret);
   } catch {
-    throw new Error("That access key is not valid. Check it against the one you saved.");
+    throw new Error(t("homeNode.invalidAccessKey"));
   }
   const candidate = { key, nodeId: await hello() };
   session = candidate;
@@ -137,7 +138,7 @@ export async function signIn(secret: Uint8Array, remember: boolean): Promise<voi
   if (!check.ok) {
     session = null;
     const body = (await check.json().catch(() => ({}))) as { error?: unknown };
-    throw new Error(typeof body.error === "string" ? body.error : "The node did not accept this access key.");
+    throw new Error(typeof body.error === "string" ? body.error : t("homeNode.accessKeyRejected"));
   }
   session = candidate;
   if (remember) storage()?.setItem(DEVICE_KEY, bytesToHex(secret));

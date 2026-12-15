@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { t } from "../i18n";
 import { fetchDirectory, followStore, unfollowStore, type DirectoryStore } from "../follows";
 import { useNodeResource } from "../useNodeResource";
 import { FollowAddress } from "./FollowAddress";
@@ -19,7 +20,7 @@ export function Follows({ onChanged, onOpen }: { onChanged: (message: string) =>
       onChanged(message);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The node could not change its followed stores.");
+      setError(e instanceof Error ? e.message : t("follows.changeFailed"));
       return false;
     } finally {
       setBusy(false);
@@ -30,7 +31,7 @@ export function Follows({ onChanged, onOpen }: { onChanged: (message: string) =>
     if (busy || !ready) return;
     const saved = await change(
       () => followStore(key),
-      "Store key saved. The node will keep its records.",
+      t("follows.keySaved"),
     );
     if (saved) setStoreId("");
   }
@@ -38,18 +39,18 @@ export function Follows({ onChanged, onOpen }: { onChanged: (message: string) =>
   const admitted = stores.filter(store => store.admitted);
   const rest = stores.filter(store => !store.admitted);
   const rows = (list: DirectoryStore[]) => <ul className="ob-follow-list">{list.map(store => <li key={store.storeId}>
-    <span><strong>{store.name ?? "Waiting for the store's record"}</strong><small>{store.listings} listing{store.listings === 1 ? "" : "s"}</small></span>
-    <div className="ob-follow-actions">{onOpen ? <button className="ob-text-link" onClick={() => onOpen(store.storeId)}>Browse</button> : null}{store.added ? <button className="ob-text-link" disabled={busy} onClick={() => void change(() => unfollowStore(store.storeId), "Stopped following that store")}>Remove</button> : null}</div>
+    <span><strong>{store.name ?? t("follows.waitingForRecord")}</strong><small>{t("store.listingCount", { count: store.listings })}</small></span>
+    <div className="ob-follow-actions">{onOpen ? <button className="ob-text-link" onClick={() => onOpen(store.storeId)}>{t("follows.browse")}</button> : null}{store.added ? <button className="ob-text-link" disabled={busy} onClick={() => void change(() => unfollowStore(store.storeId), t("follows.stopped"))}>{t("bag.remove")}</button> : null}</div>
   </li>)}</ul>;
   return <div className="ob-settings-page">
-    <header className="ob-settings-heading"><h1>Followed stores</h1><p>Stores the directory has named show up in Products. Paste a store key someone handed you. This node keeps that store's signed records and sends an order to the onion inside the record.</p></header>
+    <header className="ob-settings-heading"><h1>{t("follows.title")}</h1><p>{t("follows.description")}</p></header>
     <form className="ob-follow-form" onSubmit={e => void submit(e)}>
-      <label className="ob-field"><span>Store key</span><input aria-label="Store key" value={storeId} spellCheck={false} autoCapitalize="off" placeholder="64 hex characters" onChange={e => setStoreId(e.target.value)}/></label>
-      <button className="ob-primary" disabled={busy || !ready}>{busy ? "Adding…" : "Add store"}</button>
+      <label className="ob-field"><span>{t("follows.storeKey")}</span><input aria-label={t("follows.storeKey")} value={storeId} spellCheck={false} autoCapitalize="off" placeholder={t("follows.storeKeyPlaceholder")} onChange={e => setStoreId(e.target.value)}/></label>
+      <button className="ob-primary" disabled={busy || !ready}>{busy ? t("follows.adding") : t("follows.addStore")}</button>
     </form>
     {(error || resource.error) && <p className="ob-form-error" role="alert">{error || resource.error}</p>}
-    {resource.loading && !resource.data ? <p role="status">Loading stores…</p> : !stores.length ? <p className="ob-page-intro">No stores yet. A store the directory admits shows up here, and in Products, after the next check.</p> : <>
-      {admitted.length > 0 && <section><h2 className="ob-admitted-heading">Stores the directory admitted</h2>{rows(admitted)}</section>}
+    {resource.loading && !resource.data ? <p role="status">{t("directory.loading")}</p> : !stores.length ? <p className="ob-page-intro">{t("follows.none")}</p> : <>
+      {admitted.length > 0 && <section><h2 className="ob-admitted-heading">{t("follows.admitted")}</h2>{rows(admitted)}</section>}
       {rest.length > 0 && rows(rest)}
     </>}
     <FollowAddress onChanged={onChanged}/>

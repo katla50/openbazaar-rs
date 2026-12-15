@@ -7,6 +7,7 @@ import {
   type ReactNode
 } from 'react'
 import QRCode from 'qrcode'
+import { t } from '../i18n'
 import {
   fetchOrder,
   fetchOrders,
@@ -53,6 +54,7 @@ import { PageHeading } from './PageHeading'
 import { onThisComputer, pairShop, shopPairingMessage } from '../catalog'
 import { copyValueLabel } from '../copyControl'
 import { InfoTip } from './InfoTip'
+import { orderStatusText } from '../orderStatus'
 import { CopyAddress, CopyButton } from './CopyAddress'
 import { pairingKind, pairingWalletPrompt } from '../pairingUi'
 import { SpeedUpPayment } from './SpeedUpPayment'
@@ -70,7 +72,7 @@ type PaymentState = ReturnType<typeof usePaymentState>
 const NodeContext = createContext<PaymentState | null>(null)
 export function usePairedNode() {
   const node = useContext(NodeContext)
-  if (!node) throw new Error('Missing paired node context')
+  if (!node) throw new Error(t('nodePayments.missingContext'))
   return node
 }
 export function NodePaymentsProvider({
@@ -95,16 +97,16 @@ export function NetworkBadge() {
   const info = network.data ? networkInfo(network.data) : null
   const warning = network.data ? privacyStatus(network.data) : ''
   const shortLabel = network.error
-    ? 'Offline'
+    ? t('nodePayments.offline')
     : !info
-      ? 'Checking…'
+      ? t('nodePayments.checking')
       : info.network === 'testnet4'
-        ? 'Testnet4'
-        : 'Mainnet'
+        ? t('nodePayments.testnet4')
+        : t('nodePayments.mainnet')
   const detailTitle = info
     ? info.network === 'testnet4'
-      ? 'Testnet4 · test coins, no value'
-      : 'Mainnet'
+      ? t('nodePayments.testnet4NoValue')
+      : t('nodePayments.mainnet')
     : shortLabel
   return (
     <details
@@ -117,9 +119,9 @@ export function NetworkBadge() {
       <div className='ob-network-pill-panel' role='status'>
         <strong>{detailTitle}</strong>
         {network.error
-          ? <p>Network unavailable · payments disabled</p>
+          ? <p>{t('nodePayments.networkUnavailable')}</p>
           : !info
-            ? <p>Checking bitcoin network…</p>
+            ? <p>{t('nodePayments.checkingNetwork')}</p>
             : <p>{chainHeightLabel(info)}</p>}
         {warning ? <p>{warning}</p> : null}
       </div>
@@ -130,7 +132,7 @@ function ConnectionCard({ info }: { info: NetworkInfo }) {
   const rows = connectionRows(info)
   return (
     <details className='ob-wallet-connection'>
-      <summary>Connection and privacy<span>{privacyStatus(info) || 'Connection details'}</span></summary>
+      <summary>{t('wallet.connectionPrivacy')}<span>{privacyStatus(info) || t('nodePayments.connectionDetails')}</span></summary>
       <dl className='ob-privacy-rows'>
         {rows.map(row => (
           <div key={row.label}>
@@ -177,7 +179,7 @@ export function CopyPaymentValue({
 }) {
   return (
     <div className='ob-copy-value'>
-      <span className='ob-copy-label'>{label}{help && <InfoTip label='Transaction privacy'>{help}</InfoTip>}</span>
+      <span className='ob-copy-label'>{label}{help && <InfoTip label={t('nodePayments.transactionPrivacy')}>{help}</InfoTip>}</span>
       <code>{value}</code>
       <div className='ob-copy-actions'>
         <CopyButton value={value} label={copyValueLabel(label)} className={button ? 'ob-secondary' : 'ob-text-link'}/>
@@ -186,7 +188,7 @@ export function CopyPaymentValue({
     </div>
   )
 }
-export function PaymentQr({ value, paper = false, label = 'Bitcoin payment QR code' }: { value: string; paper?: boolean; label?: string }) {
+export function PaymentQr({ value, paper = false, label = t('nodePayments.bitcoinQr') }: { value: string; paper?: boolean; label?: string }) {
   const [src, setSrc] = useState('')
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -211,7 +213,7 @@ export function PaymentQr({ value, paper = false, label = 'Bitcoin payment QR co
     }
   }, [value, paper])
   return error ? (
-    <p role='alert'>QR code unavailable. Copy the address instead.</p>
+    <p role='alert'>{t('nodePayments.qrUnavailable')}</p>
   ) : src ? (
     <img
       className={paper ? 'ob-payment-qr is-paper' : 'ob-payment-qr'}
@@ -222,7 +224,7 @@ export function PaymentQr({ value, paper = false, label = 'Bitcoin payment QR co
       data-payment-uri={value}
     />
   ) : (
-    <p role='status'>Preparing QR code…</p>
+    <p role='status'>{t('nodePayments.preparingQr')}</p>
   )
 }
 export function WalletPanel({ currency, onOrders, embedded = false }: {
@@ -263,7 +265,7 @@ export function WalletPanel({ currency, onOrders, embedded = false }: {
     try {
       setFreshAddress(await newWalletAddress())
       await wallet.refresh()
-    } catch (e) { setError(e instanceof Error ? e.message : 'A new address could not be created.') }
+    } catch (e) { setError(e instanceof Error ? e.message : t('nodePayments.newAddressFailed')) }
     finally { setBusy(false) }
   }
   async function enterPairingCode() {
@@ -271,7 +273,7 @@ export function WalletPanel({ currency, onOrders, embedded = false }: {
     try { await pairShop(); await refresh() }
     catch (e) {
       if (!(e instanceof Error && shopPairingMessage(e.message)))
-        setError(e instanceof Error ? e.message : 'The shop could not be paired.')
+        setError(e instanceof Error ? e.message : t('nodePayments.pairFailed'))
     }
   }
   async function lockNow() {
@@ -279,82 +281,82 @@ export function WalletPanel({ currency, onOrders, embedded = false }: {
     setLocking(true)
     setError('')
     try { lock.update(await lockWallet()) }
-    catch (e) { setError(e instanceof Error ? e.message : 'The wallet could not be locked.') }
+    catch (e) { setError(e instanceof Error ? e.message : t('walletLock.lockError')) }
     finally { setLocking(false) }
   }
   const stale = !!wallet.error || !!current?.syncError || mismatch || !current?.lastSync
   return (
     <section className='ob-wallet-page ob-wallet-overview'>
-      {!embedded && <PageHeading title="Your wallet" description="Pay for purchases. Store proceeds are held separately." action={
-        <button type='button' className='ob-secondary' aria-label='Wallet settings' onClick={() => setSettings(true)}>Settings</button>
+      {!embedded && <PageHeading title={t('wallet.title')} description={t('nodePayments.description')} action={
+        <button type='button' className='ob-secondary' aria-label={t('wallet.settings')} onClick={() => setSettings(true)}>{t('nav.settings')}</button>
       } />}
       {pairing ? <div className='ob-wallet-alert' role='status'><p>{pairingPrompt.text}</p><button className='ob-secondary' onClick={() => void enterPairingCode()}>{pairingPrompt.action}</button></div>
-        : (error || wallet.error || network.error || lock.error) && <p className='ob-form-error' role='alert'>{error || wallet.error || network.error || lock.error}{current && wallet.error ? ' Showing the last available balance.' : ''}</p>}
-      {mismatch && <p className='ob-form-error' role='alert'>Wallet and node networks do not match. Payments are disabled.</p>}
-      <section className='ob-wallet-summary' aria-label='Wallet balance'>
+        : (error || wallet.error || network.error || lock.error) && <p className='ob-form-error' role='alert'>{error || wallet.error || network.error || lock.error}{current && wallet.error ? t('wallet.showingLastBalance') : ''}</p>}
+      {mismatch && <p className='ob-form-error' role='alert'>{t('nodePayments.networkMismatch')}</p>}
+      <section className='ob-wallet-summary' aria-label={t('nodePayments.walletBalance')}>
         <div className='ob-wallet-toolbar'>
-          <span className='ob-wallet-account'><RailMark rail='bitcoin' /> Bitcoin · {current?.network === 'testnet4' ? 'Testnet4' : current?.network === 'mainnet' ? 'Mainnet' : 'Node wallet'}</span>
+          <span className='ob-wallet-account'><RailMark rail='bitcoin' /> {t('nodePayments.bitcoinNetwork', { network: current?.network === 'testnet4' ? t('nodePayments.testnet4') : current?.network === 'mainnet' ? t('nodePayments.mainnet') : t('nodePayments.nodeWallet') })}</span>
           <div className='ob-wallet-security'>
-            <span>{!status ? (lock.error ? 'Lock state unavailable' : 'Checking lock…') : status.state === 'unlocked' ? 'Unlocked · payments require passphrase' : status.state === 'locked' ? 'Locked · receiving available' : 'Wallet setup required'}</span>
-            {status?.state === 'unlocked' ? <button type='button' className='ob-text-link' disabled={locking} onClick={() => void lockNow()}>{locking ? 'Locking…' : 'Lock now'}</button>
-              : status && <button type='button' className='ob-text-link' onClick={() => setSettings(true)}>{status.state === 'locked' ? 'Unlock wallet' : 'Set up wallet'}</button>}
+            <span>{!status ? (lock.error ? t('nodePayments.lockUnavailable') : t('nodePayments.checkingLock')) : status.state === 'unlocked' ? t('walletLock.unlockedViewing') : status.state === 'locked' ? t('nodePayments.lockedReceiving') : t('nodePayments.walletSetupRequired')}</span>
+            {status?.state === 'unlocked' ? <button type='button' className='ob-text-link' disabled={locking} onClick={() => void lockNow()}>{locking ? t('nodePayments.locking') : t('walletLock.lockNow')}</button>
+              : status && <button type='button' className='ob-text-link' onClick={() => setSettings(true)}>{status.state === 'locked' ? t('walletLock.unlockWallet') : t('nodePayments.setUpWallet')}</button>}
           </div>
         </div>
         <div className='ob-wallet-balance-grid'>
           <article className='ob-wallet-spendable'>
-            <h2>{stale && current ? 'Last known spendable balance' : 'Spendable balance'}</h2>
+            <h2>{stale && current ? t('wallet.lastKnownSpendable') : t('nodePayments.spendableBalance')}</h2>
             {current ? <WalletAmount sats={current.balance.spendableSats} currency={currency} testCoins={testCoins} />
-              : <p className='ob-wallet-loading' role='status'>{wallet.loading ? 'Loading balance…' : 'Balance unavailable'}</p>}
-            {!!current?.balance.heldBackSats && <p>{current.balance.heldBackSats.toLocaleString('en-US')} sats of change from earlier payments is held back so those payments stay unlinked on chain. Paying the same recipient again can use it; a send can include it if you choose.</p>}
+              : <p className='ob-wallet-loading' role='status'>{wallet.loading ? t('wallet.loadingBalance') : t('wallet.balanceUnavailable')}</p>}
+            {!!current?.balance.heldBackSats && <p>{t('nodePayments.heldBack', { sats: current.balance.heldBackSats.toLocaleString('en-US') })}</p>}
           </article>
           <article className='ob-wallet-pending'>
-            <h2>Pending confirmation</h2>
+            <h2>{t('wallet.pendingConfirmation')}</h2>
             {current ? <WalletAmount sats={current.balance.pendingSats} currency={currency} testCoins={testCoins} /> : <span>—</span>}
-            <p>Available to spend after confirmation.</p>
+            <p>{t('nodePayments.availableAfterConfirm')}</p>
           </article>
         </div>
         <div className='ob-wallet-summary-footer'>
           <div className='ob-wallet-actions'>
-            <button type='button' className='ob-primary' disabled={receiveBlocked} onClick={() => setReceive(true)}>Receive bitcoin</button>
+            <button type='button' className='ob-primary' disabled={receiveBlocked} onClick={() => setReceive(true)}>{t('nodePayments.receiveBitcoin')}</button>
             {!pairing && <BitcoinSendButton />}
-            {onOrders && <button type='button' className='ob-secondary' onClick={onOrders}>Your orders{dueOrders.length ? ` · ${dueOrders.length} unpaid` : ''}</button>}
+            {onOrders && <button type='button' className='ob-secondary' onClick={onOrders}>{t('orders.title')}{dueOrders.length ? ` · ${t('nodePayments.unpaid', { count: dueOrders.length })}` : ''}</button>}
           </div>
           <div className='ob-wallet-sync'>
             <span className={`ob-status-dot ${stale ? 'is-loading' : ''}`} aria-hidden='true' />
-            <span>{current?.lastSync ? `Last synced ${new Date(current.lastSync * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · updates automatically` : 'Not synced yet'}</span>
-            <button type='button' className='ob-text-link' disabled={refreshing || wallet.loading} onClick={() => void refresh()}>{refreshing ? 'Refreshing…' : 'Refresh wallet'}</button>
+            <span>{current?.lastSync ? t('nodePayments.lastSyncedWithUpdates', { when: new Date(current.lastSync * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('wallet.notSyncedYet')}</span>
+            <button type='button' className='ob-text-link' disabled={refreshing || wallet.loading} onClick={() => void refresh()}>{refreshing ? t('nodePayments.refreshing') : t('nodePayments.refreshWallet')}</button>
           </div>
         </div>
-        {current?.syncError && <p className='ob-wallet-sync-error' role='alert'>Balance may be out of date. {current.syncError}{checkedAt ? ` Checked again at ${new Date(checkedAt).toLocaleTimeString(undefined, { timeStyle: 'short' })}.` : ''} <button type='button' className='ob-text-link' disabled={refreshing || wallet.loading} onClick={() => void refresh()}>Try again</button></p>}
+        {current?.syncError && <p className='ob-wallet-sync-error' role='alert'>{t('nodePayments.balanceStale', { error: current.syncError, checked: checkedAt ? t('nodePayments.checkedAgain', { time: new Date(checkedAt).toLocaleTimeString(undefined, { timeStyle: 'short' }) }) : '' })} <button type='button' className='ob-text-link' disabled={refreshing || wallet.loading} onClick={() => void refresh()}>{t('nodePayments.tryAgain')}</button></p>}
       </section>
       {status && (status.state === 'setup' || !status.backupConfirmed) && <div className='ob-wallet-alert' role='status'>
-        <p>{status.state === 'setup' ? 'Protect your wallet before making a payment.' : 'Your wallet backup has not been confirmed.'}</p>
-        <button type='button' className='ob-secondary' onClick={() => setSettings(true)}>{status.state === 'setup' ? 'Protect wallet' : 'Back up wallet'}</button>
+        <p>{status.state === 'setup' ? t('nodePayments.protectBeforePaying') : t('nodePayments.backupNotConfirmed')}</p>
+        <button type='button' className='ob-secondary' onClick={() => setSettings(true)}>{status.state === 'setup' ? t('nodePayments.protectWallet') : t('nodePayments.backUpWallet')}</button>
       </div>}
       {dueOrders.length > 0 && onOrders && <div className='ob-wallet-attention'>
-        <div><strong>{dueOrders.length} {dueOrders.length === 1 ? 'order awaits' : 'orders await'} payment</strong><p>Review and pay each seller separately from your orders.</p></div>
-        <button type='button' className='ob-text-link' onClick={onOrders}>Review orders</button>
+        <div><strong>{t('nodePayments.dueOrders', { count: dueOrders.length })}</strong><p>{t('nodePayments.dueOrdersNote')}</p></div>
+        <button type='button' className='ob-text-link' onClick={onOrders}>{t('nodePayments.reviewOrders')}</button>
       </div>}
       <div className='ob-wallet-workspace'>
         <WalletActivityList activity={current?.activity ?? []} available={!!current} stale={!!wallet.error || !!current?.syncError} />
         <aside className='ob-wallet-receive-panel' aria-labelledby='ob-receive-title'>
-          <h2 id='ob-receive-title'>Fund your wallet</h2>
-          <p>{current?.network === 'testnet4' ? 'Receive testnet4 bitcoin from a faucet or another testnet4 wallet.' : 'Transfer bitcoin here from another wallet to pay for purchases.'}</p>
+          <h2 id='ob-receive-title'>{t('nodePayments.fundWallet')}</h2>
+          <p>{current?.network === 'testnet4' ? t('nodePayments.receiveTestnet') : t('nodePayments.receiveMainnet')}</p>
           {address && !mismatch && !pairing ? <div className='ob-wallet-receive'>
-            <CopyPaymentValue label='Receive address' value={address} button />
+            <CopyPaymentValue label={t('wallet.receiveAddress')} value={address} button />
             <div className='ob-wallet-receive-actions'>
-              <button className='ob-secondary' type='button' disabled={receiveBlocked} onClick={() => setReceive(true)}>Show QR code</button>
-              <button className='ob-text-link' type='button' disabled={busy || receiveBlocked} onClick={() => void nextAddress()}>{busy ? 'Creating address…' : 'New address'}</button>
+              <button className='ob-secondary' type='button' disabled={receiveBlocked} onClick={() => setReceive(true)}>{t('wallet.showQr')}</button>
+              <button className='ob-text-link' type='button' disabled={busy || receiveBlocked} onClick={() => void nextAddress()}>{busy ? t('wallet.creatingAddress') : t('nodePayments.newAddress')}</button>
             </div>
-          </div> : <p className='ob-wallet-note'>The receive address is unavailable until your node connects.</p>}
-          {current?.network === 'testnet4' && <p className='ob-wallet-faucet'>Need test coins? <a className='ob-inline-link' href='https://mempool.space/testnet4/faucet' target='_blank' rel='noreferrer'>Open testnet4 faucet ↗</a><small>Opens an external website.</small></p>}
+          </div> : <p className='ob-wallet-note'>{t('nodePayments.receiveUnavailable')}</p>}
+          {current?.network === 'testnet4' && <p className='ob-wallet-faucet'>{t('nodePayments.needTestCoins')} <a className='ob-inline-link' href='https://mempool.space/testnet4/faucet' target='_blank' rel='noreferrer'>{t('nodePayments.openFaucet')}</a><small>{t('nodePayments.externalSite')}</small></p>}
         </aside>
       </div>
       {network.data && <ConnectionCard info={network.data} />}
-      {settings && <Dialog label='Wallet settings' className='ob-wallet-dialog' onCancel={() => setSettings(false)}><h2>Wallet settings</h2><WalletLockPanel lock={lock} /><div className='ob-form-actions'><button type='button' className='ob-secondary' onClick={() => setSettings(false)}>Done</button></div></Dialog>}
-      {receive && !receiveBlocked && address && <Dialog label='Receive bitcoin' className='ob-wallet-dialog' onCancel={() => setReceive(false)}>
-        <div className='ob-wallet-receive-dialog'><h2>Receive bitcoin</h2><p>{current?.network === 'testnet4' ? 'Testnet4 only · test coins, no value' : 'Bitcoin mainnet only'}</p><PaymentQr value={bitcoinUri(address)} paper /><CopyAddress value={address} label='Copy receive address'/><p>Scan this code from the wallet sending your funds.</p></div>
-        <div className='ob-form-actions'><button className='ob-secondary' type='button' onClick={() => setReceive(false)}>Done</button></div>
+      {settings && <Dialog label={t('wallet.settings')} className='ob-wallet-dialog' onCancel={() => setSettings(false)}><h2>{t('wallet.settings')}</h2><WalletLockPanel lock={lock} /><div className='ob-form-actions'><button type='button' className='ob-secondary' onClick={() => setSettings(false)}>{t('common.done')}</button></div></Dialog>}
+      {receive && !receiveBlocked && address && <Dialog label={t('nodePayments.receiveBitcoin')} className='ob-wallet-dialog' onCancel={() => setReceive(false)}>
+        <div className='ob-wallet-receive-dialog'><h2>{t('nodePayments.receiveBitcoin')}</h2><p>{current?.network === 'testnet4' ? t('nodePayments.testnet4Only') : t('nodePayments.mainnetOnly')}</p><PaymentQr value={bitcoinUri(address)} paper /><CopyAddress value={address} label={t('nodePayments.copyReceiveAddress')}/><p>{t('nodePayments.scanCode')}</p></div>
+        <div className='ob-form-actions'><button className='ob-secondary' type='button' onClick={() => setReceive(false)}>{t('common.done')}</button></div>
       </Dialog>}
     </section>
   )
@@ -363,12 +365,12 @@ function WalletActivityList({ activity, available, stale }: { activity: WalletAc
   const [filter, setFilter] = useState('all')
   const visible = activity.filter(tx => filter === 'all' || tx.direction === filter)
   return <section className='ob-wallet-ledger' aria-labelledby='ob-wallet-activity'>
-    <header><h2 id='ob-wallet-activity'>Activity</h2><label>Show<select aria-label='Filter wallet activity' value={filter} onChange={event => setFilter(event.target.value)}><option value='all'>All activity</option><option value='in'>Received</option><option value='out'>Sent</option></select></label></header>
-    {!available ? <p className='ob-wallet-empty'>Activity is unavailable until your node connects.</p>
-      : visible.length === 0 ? <p className='ob-wallet-empty'>{activity.length ? 'No activity matches this filter.' : stale ? 'No activity in the last available wallet data.' : 'No transactions yet. Fund your wallet to get started.'}</p>
+    <header><h2 id='ob-wallet-activity'>{t('nodePayments.activity')}</h2><label>{t('nodePayments.show')}<select aria-label={t('nodePayments.filterActivity')} value={filter} onChange={event => setFilter(event.target.value)}><option value='all'>{t('nodePayments.allActivity')}</option><option value='in'>{t('nodePayments.received')}</option><option value='out'>{t('nodePayments.sent')}</option></select></label></header>
+    {!available ? <p className='ob-wallet-empty'>{t('nodePayments.activityUnavailable')}</p>
+      : visible.length === 0 ? <p className='ob-wallet-empty'>{activity.length ? t('nodePayments.noMatchingActivity') : stale ? t('nodePayments.noActivityStale') : t('nodePayments.noTransactions')}</p>
       : <ul className='ob-wallet-activity'>{visible.map(tx => <li key={tx.txid}>
-        <details><summary><span className={`ob-wallet-direction ${tx.direction === 'in' ? 'is-incoming' : ''}`} aria-hidden='true'>{tx.direction === 'in' ? '↙' : '↗'}</span><span className='ob-wallet-transaction'><strong>{tx.label}</strong><span className='ob-activity-meta'>{tx.confirmed ? 'Confirmed' : 'Pending'}{tx.time ? ` · ${new Date(tx.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</span></span><span className='ob-activity-amount'>{tx.direction === 'in' ? '+' : '−'}{tx.sats.toLocaleString('en-US')} sats</span><span className='ob-wallet-expand' aria-hidden='true'>⌄</span></summary>
-          <div className='ob-wallet-transaction-details'><CopyPaymentValue label='Transaction ID' value={tx.txid} help={<>{tx.direction === 'out' && <p>Net wallet movement includes network fees.</p>}<p>{EXTERNAL_TX_NOTE}</p></>} /></div>
+        <details><summary><span className={`ob-wallet-direction ${tx.direction === 'in' ? 'is-incoming' : ''}`} aria-hidden='true'>{tx.direction === 'in' ? '↙' : '↗'}</span><span className='ob-wallet-transaction'><strong>{tx.label}</strong><span className='ob-activity-meta'>{tx.confirmed ? t('wallet.confirmed') : t('nodePayments.pending')}{tx.time ? ` · ${new Date(tx.time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</span></span><span className='ob-activity-amount'>{tx.direction === 'in' ? '+' : '−'}{tx.sats.toLocaleString('en-US')} sats</span><span className='ob-wallet-expand' aria-hidden='true'>⌄</span></summary>
+          <div className='ob-wallet-transaction-details'><CopyPaymentValue label={t('nodePayments.transactionId')} value={tx.txid} help={<>{tx.direction === 'out' && <p>{t('nodePayments.netMovement')}</p>}<p>{EXTERNAL_TX_NOTE}</p></>} /></div>
         </details>
       </li>)}</ul>}
   </section>
@@ -464,7 +466,7 @@ export function OrderPayment({
         await lock.refresh()
         setStep({ kind: 'unlock' })
       } else
-        setError(e instanceof Error ? e.message : 'Payment could not be quoted.')
+        setError(e instanceof Error ? e.message : t('nodePayments.quoteFailed'))
     } finally {
       submitting.current = false
     }
@@ -484,7 +486,7 @@ export function OrderPayment({
       resource.update(await payOrder(id, net, ticket.ticket))
     } catch (e) {
       if (isLocked(e)) void lock.refresh()
-      setError(e instanceof Error ? e.message : 'Payment could not be started.')
+      setError(e instanceof Error ? e.message : t('nodePayments.startFailed'))
     } finally {
       await resource.refresh()
       await wallet.refresh()
@@ -498,40 +500,39 @@ export function OrderPayment({
   return (
     <section
       className='ob-order-payment'
-      aria-label={`Payment for ${order.seller}`}
+      aria-label={t('nodePayments.paymentFor', { seller: order.seller })}
     >
       <div className='ob-payment-progress' aria-live='polite'>
-        {(!hideStatus || order.status !== initial.status) && <strong>{order.status}</strong>}
+        {(!hideStatus || order.status !== initial.status) && <strong>{orderStatusText(order.status)}</strong>}
         {monero ? (
           <span>
-            Received {monero.receivedXmr} / {monero.amountXmr} XMR
+            {t('nodePayments.receivedXmr', { received: monero.receivedXmr, total: monero.amountXmr })}
           </span>
         ) : zcash ? (
           <span>
-            Received {zcash.receivedZec} / {zcash.amountZec} ZEC
+            {t('nodePayments.receivedZec', { received: zcash.receivedZec, total: zcash.amountZec })}
           </span>
         ) : !fulfilled || order.receivedSats > 0 ? (
           <span>
-            Received {order.receivedSats.toLocaleString()} /{' '}
-            {order.totalSats.toLocaleString()} sats
+            {t('nodePayments.receivedSats', { received: order.receivedSats.toLocaleString(), total: order.totalSats.toLocaleString() })}
           </span>
         ) : null}
         {(kind === 'btc' || kind === 'escrow') && (order.status === ORDER_STATUS.awaitingPayment || order.status === ORDER_STATUS.paymentSeen || order.status === ORDER_STATUS.awaitingFunding) && (
           <span>
-            Still owed: {due.toLocaleString()} sats ({bitcoinAmount(due)} BTC)
+            {t('nodePayments.stillOwed', { sats: due.toLocaleString(), btc: bitcoinAmount(due) })}
           </span>
         )}
         <span>{view.confirmations}</span>
       </div>
       {order.status === ORDER_STATUS.declined && (
         <p role='alert' className='ob-form-error'>
-          {('remote' in order && order.remote?.reason) || 'The seller declined this order.'} Nothing was paid.
+          {('remote' in order && order.remote?.reason) || t('nodePayments.declined')} {t('nodePayments.nothingPaid')}
         </p>
       )}
       {txids.map(txid => (
         <CopyPaymentValue
           key={txid}
-          label={order.payTxid === txid ? 'Sent transaction' : 'Transaction'}
+          label={order.payTxid === txid ? t('nodePayments.sentTransaction') : t('nodePayments.transaction')}
           value={txid}
           help={EXTERNAL_TX_NOTE}
         />
@@ -550,12 +551,12 @@ export function OrderPayment({
         <>
           {order.escrow?.moderator ? (
             <p className='ob-page-intro'>
-              Moderator: {order.escrow.moderator.name || 'Unnamed moderator'}{order.escrow.moderator.builtIn ? ' (built-in test moderator)' : ''}, key <code title={order.escrow.moderator.id}>{order.escrow.moderator.id.slice(0, 8)}…{order.escrow.moderator.id.slice(-6)}</code>. A dispute on this order goes to this moderator only.
+              {t('nodePayments.moderatorPrefix')}{order.escrow.moderator.name || t('nodePayments.unnamedModerator')}{order.escrow.moderator.builtIn ? t('nodePayments.builtInModerator') : ''}{t('nodePayments.moderatorKey')}<code title={order.escrow.moderator.id}>{order.escrow.moderator.id.slice(0, 8)}…{order.escrow.moderator.id.slice(-6)}</code>{t('nodePayments.moderatorDisputeNote')}
             </p>
           ) : null}
           {order.escrow?.moderatorFeeSats && order.escrow.feeKind !== 'filing' ? (
             <p className='ob-page-intro'>
-              Moderator fee {order.escrow.moderatorFeeSats.toLocaleString()} sats, paid from the escrow to the moderator key in the terms.
+              {t('nodePayments.moderatorFee', { sats: order.escrow.moderatorFeeSats.toLocaleString() })}
             </p>
           ) : null}
           {order.escrow && 'checkoutId' in order ? (
@@ -563,7 +564,7 @@ export function OrderPayment({
           ) : null}
           {order.status === ORDER_STATUS.awaitingTerms && (
             <p className='ob-page-intro'>
-              Waiting for the seller to name the escrow address and amounts. You can pay from this node or another wallet once those terms arrive.
+              {t('nodePayments.awaitingTerms')}
             </p>
           )}
         </>
@@ -573,16 +574,16 @@ export function OrderPayment({
           {view.progress && <p role='status'>{view.progress}</p>}
           {monero && monero.awaiting && order.status === ORDER_STATUS.awaitingPayment && !order.payTxid ? (
             <div className='ob-payment-options'>
-              <PaymentQr value={monero.uri} label='Monero payment QR code' />
-              <CopyPaymentValue label='Monero subaddress' value={monero.subaddress} />
-              <CopyPaymentValue label='Amount in XMR' value={monero.remainingXmr} />
+              <PaymentQr value={monero.uri} label={t('nodePayments.moneroQr')} />
+              <CopyPaymentValue label={t('nodePayments.moneroSubaddress')} value={monero.subaddress} />
+              <CopyPaymentValue label={t('nodePayments.amountXmr')} value={monero.remainingXmr} />
               <p className='ob-page-intro'>
-                Send only {monero.network} Monero to this subaddress. The QR code requests the remaining amount.
+                {t('nodePayments.sendOnlyMonero', { network: monero.network })}
               </p>
               <ShieldedPay id={id} seller={order.seller} rail='xmr' paying={order.paying} disabled={!!order.payTxid} onDone={() => void resource.refresh()} />
             </div>
           ) : monero ? null : (
-            <p className='ob-page-intro'>This Monero payment could not be read.</p>
+            <p className='ob-page-intro'>{t('nodePayments.moneroUnreadable')}</p>
           )}
         </>
       ) : kind === 'zec' ? (
@@ -590,32 +591,32 @@ export function OrderPayment({
           {view.progress && <p role='status'>{view.progress}</p>}
           {zcash?.expired ? (
             <p className='ob-form-error' role='alert'>
-              This Zcash quote has expired. Do not pay it. Place the order again for a new one.
-              {zcash.receivedZec !== '0' ? ` ${zcash.receivedZec} ZEC arrived and is recorded on this order, but the order was not marked paid.` : ''}
+              {t('nodePayments.zcashExpired')}
+              {zcash.receivedZec !== '0' ? t('nodePayments.zcashArrived', { amount: zcash.receivedZec }) : ''}
             </p>
           ) : zcash && zcash.awaiting && order.status === ORDER_STATUS.awaitingPayment ? (
             <div className='ob-payment-options'>
-              <PaymentQr value={zcash.uri} label='Zcash payment QR code' />
-              <CopyPaymentValue label='Zcash address' value={zcash.address} />
-              <CopyPaymentValue label='Amount in ZEC' value={zcash.remainingZec} />
+              <PaymentQr value={zcash.uri} label={t('nodePayments.zcashQr')} />
+              <CopyPaymentValue label={t('nodePayments.zcashAddress')} value={zcash.address} />
+              <CopyPaymentValue label={t('nodePayments.amountZec')} value={zcash.remainingZec} />
               <p className='ob-page-intro'>
-                Send only {zcash.network} Zcash to this shielded address, from any Zcash wallet. It has no transparent receiver, so the wallet sends shielded and the payment lands in Ironwood. The QR code requests the remaining amount.
-                {zcash.expiresAt != null ? ` The quote expires ${new Date(zcash.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' })}.` : ''}
+                {t('nodePayments.sendOnlyZcash', { network: zcash.network })}
+                {zcash.expiresAt != null ? t('nodePayments.quoteExpires', { time: new Date(zcash.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' }) }) : ''}
               </p>
               {sellerZcashNote(order) && <p className='ob-page-intro'>{sellerZcashNote(order)}</p>}
               <ShieldedPay id={id} seller={order.seller} rail='zec' paying={order.paying} disabled={!!order.payTxid || zcash.expired} onDone={() => void resource.refresh()} />
             </div>
           ) : zcash ? (
-            zcash.overpaidZec && <p className='ob-page-intro'>{zcash.overpaidZec} ZEC more than the price arrived.</p>
+            zcash.overpaidZec && <p className='ob-page-intro'>{t('nodePayments.zcashOverpaid', { amount: zcash.overpaidZec })}</p>
           ) : (
-            <p className='ob-page-intro'>This Zcash payment could not be read.</p>
+            <p className='ob-page-intro'>{t('nodePayments.zcashUnreadable')}</p>
           )}
         </>
       ) : (
         <>
           {mismatch && (
             <p className='ob-form-error' role='alert'>
-              Order, wallet, and node networks must match before paying.
+              {t('nodePayments.networksMustMatch')}
             </p>
           )}
           {(network.error || wallet.error) && (
@@ -627,38 +628,38 @@ export function OrderPayment({
           {offerBitcoinPay && (
             <div className='ob-payment-options'>
               <div className='ob-pay-wallet'>
-                <p className='ob-rail'><RailMark rail='bitcoin' /> Bitcoin on-chain</p>
+                <p className='ob-rail'><RailMark rail='bitcoin' /> {t('nodePayments.bitcoinOnchain')}</p>
                 <button
                   className='ob-primary'
                   disabled={blocked}
                   onClick={() => void start()}
                 >
-                  Pay from your node wallet
+                  {t('nodePayments.payFromNode')}
                 </button>
                 {view.balance && (
                   <p className='ob-pay-note is-blocking'>
                     {view.balance.message}{' '}
                     <button className='ob-text-link' onClick={onWallet}>
                       {view.balance.kind === 'pending'
-                        ? 'Open wallet'
-                        : 'Fund your node wallet'}
+                        ? t('nodePayments.openWallet')
+                        : t('nodePayments.fundNodeWallet')}
                     </button>
                   </p>
                 )}
                 {wallet.data?.syncError && (
                   <p className='ob-pay-note is-blocking'>
-                    Wallet sync failed.{' '}
+                    {t('nodePayments.walletSyncFailed')}{' '}
                     <button className='ob-text-link' onClick={onWallet}>
-                      Open wallet
+                      {t('nodePayments.openWallet')}
                     </button>
                   </p>
                 )}
                 <p className='ob-pay-note'>
-                  This pays only {order.seller}. Network fees are additional.
+                  {t('nodePayments.paysOnly', { seller: order.seller })}
                 </p>
               </div>
               <details className='ob-external-payment'>
-                <summary>Pay from another wallet</summary>
+                <summary>{t('nodePayments.payFromOther')}</summary>
                 {payAddress &&
                   !mismatch &&
                   orderNetwork &&
@@ -669,20 +670,15 @@ export function OrderPayment({
                         value={bitcoinUri(payAddress, due)}
                       />
                       <CopyPaymentValue
-                        label='Payment address'
+                        label={t('sales.paymentAddress')}
                         value={payAddress}
                       />
                       <CopyPaymentValue
-                        label='Amount in BTC'
+                        label={t('nodePayments.amountBtc')}
                         value={bitcoinAmount(due)}
                       />
                       <p className='ob-page-intro'>
-                        Send only{' '}
-                        {orderNetwork === 'testnet4'
-                          ? 'testnet4 coins'
-                          : 'mainnet bitcoin'}{' '}
-                        to this address. The QR code requests the remaining
-                        amount.
+                        {t('nodePayments.sendOnlyBitcoin', { network: orderNetwork === 'testnet4' ? t('nodePayments.testnetCoins') : t('nodePayments.mainnetBitcoin') })}
                       </p>
                     </>
                   )}

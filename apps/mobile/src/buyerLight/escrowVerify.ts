@@ -12,11 +12,11 @@ import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
+import { t } from "../i18n/index.ts";
 import type { StoreRecord } from "../records.ts";
 import { encodeTaprootAddress, taggedHash, taprootTweakXOnly, type BuyerNetwork } from "./keys.ts";
 
-export const ESCROW_MAINNET_REFUSAL =
-  "Moderated escrow is not available on mainnet. It is a testnet4 demo until the two-party escrow protocol is reviewed.";
+export const ESCROW_MAINNET_REFUSAL = t("escrowVerify.mainnetRefusal");
 
 export type PaymentRailKind = "btc" | "xmr" | "zec" | "ln";
 
@@ -54,7 +54,7 @@ export function assertEscrowAllowed(network: BuyerNetwork, rail: PaymentRailKind
     throw new Error(ESCROW_MAINNET_REFUSAL);
   }
   if (rail !== "btc") {
-    throw new Error("Moderated escrow is only available for Bitcoin on testnet4, never Monero, Zcash, or Lightning.");
+    throw new Error(t("escrowVerify.railRefusal"));
   }
 }
 
@@ -69,10 +69,10 @@ export function deriveEscrowFundingAddress(
 ): { internalXOnlyHex: string; outputXOnlyHex: string; address: string } {
   assertEscrowAllowed(network, "btc");
   if (buyerPubkey33.length !== 33 || vendorPubkey33.length !== 33) {
-    throw new Error("Escrow public keys must be 33-byte compressed secp256k1 keys.");
+    throw new Error(t("escrowVerify.pubkeyLength"));
   }
   if (compareBytes(buyerPubkey33, vendorPubkey33) === 0) {
-    throw new Error("Buyer and vendor escrow keys must differ.");
+    throw new Error(t("escrowVerify.keysDiffer"));
   }
   const sorted = compareBytes(buyerPubkey33, vendorPubkey33) < 0
     ? [buyerPubkey33, vendorPubkey33]
@@ -105,7 +105,7 @@ class WireReader {
   }
 
   take(len: number): Uint8Array {
-    if (this.at + len > this.bytes.length) throw new Error("Escrow record truncated.");
+    if (this.at + len > this.bytes.length) throw new Error(t("escrowVerify.recordTruncated"));
     const slice = this.bytes.subarray(this.at, this.at + len);
     this.at += len;
     return slice;
@@ -124,26 +124,26 @@ class WireReader {
     const lo = this.u32();
     const hi = this.u32();
     const value = hi * 0x100000000 + lo;
-    if (!Number.isSafeInteger(value)) throw new Error("Escrow amount overflow.");
+    if (!Number.isSafeInteger(value)) throw new Error(t("escrowVerify.amountOverflow"));
     return value;
   }
 
   varBytes(max: number): Uint8Array {
     const len = this.u32();
-    if (len > max) throw new Error("Escrow field too large.");
+    if (len > max) throw new Error(t("escrowVerify.fieldTooLarge"));
     return this.take(len);
   }
 
   magic(expected: string, versions: readonly number[]): number {
     const got = new TextDecoder().decode(this.take(4));
-    if (got !== expected) throw new Error(`Expected ${expected} header.`);
+    if (got !== expected) throw new Error(t("escrowVerify.expectedHeader", { magic: expected }));
     const ver = this.u8();
-    if (!versions.includes(ver)) throw new Error(`Unsupported ${expected} version ${ver}.`);
+    if (!versions.includes(ver)) throw new Error(t("escrowVerify.unsupportedVersion", { magic: expected, version: ver }));
     return ver;
   }
 
   finish(): void {
-    if (this.at !== this.bytes.length) throw new Error("Trailing bytes in escrow record.");
+    if (this.at !== this.bytes.length) throw new Error(t("escrowVerify.trailingBytes"));
   }
 }
 
@@ -247,8 +247,8 @@ export function verifySignedEscrowContract(params: {
   store: StoreRecord;
 }): VerifiedEscrowContract {
   assertEscrowAllowed(params.network, params.rail ?? "btc");
-  if (!/^[0-9a-f]{32}$/i.test(params.escrowIdHex)) throw new Error("Invalid escrow id.");
-  if (!/^[0-9a-f]{128}$/i.test(params.storeSignatureHex)) throw new Error("Invalid store signature.");
+  if (!/^[0-9a-f]{32}$/i.test(params.escrowIdHex)) throw new Error(t("escrowVerify.invalidEscrowId"));
+  if (!/^[0-9a-f]{128}$/i.test(params.storeSignatureHex)) throw new Error(t("escrowVerify.invalidStoreSignature"));
 
   const signedBytes = hexToBytes(params.signedTermsHex.toLowerCase());
   const r = new WireReader(signedBytes);
@@ -259,20 +259,20 @@ export function verifySignedEscrowContract(params: {
   r.finish();
 
   const terms = decodeEscrowTerms(termsBytes);
-  if (terms.version !== version) throw new Error("SignedTerms version mismatch.");
+  if (terms.version !== version) throw new Error(t("escrowVerify.termsVersion"));
 
   if (terms.buyerPubkeyHex !== params.expectedBuyerPubkeyHex.toLowerCase()) {
-    throw new Error("Escrow terms do not match your recovery seed's buyer key.");
+    throw new Error(t("escrowVerify.buyerKeyMismatch"));
   }
 
   const termsDigest = hexToBytes(terms.termsDigestHex);
   const buyerXOnly = hexToBytes(terms.buyerPubkeyHex).subarray(1);
   const vendorXOnly = hexToBytes(terms.vendorPubkeyHex).subarray(1);
   if (!schnorr.verify(buyerSig, termsDigest, buyerXOnly)) {
-    throw new Error("Buyer signature on escrow terms is invalid.");
+    throw new Error(t("escrowVerify.buyerSigInvalid"));
   }
   if (!schnorr.verify(vendorSig, termsDigest, vendorXOnly)) {
-    throw new Error("Vendor signature on escrow terms is invalid.");
+    throw new Error(t("escrowVerify.vendorSigInvalid"));
   }
 
   // Verify seller store-key signature binding escrowId + terms (+ optional listingId).
@@ -281,14 +281,14 @@ export function verifySignedEscrowContract(params: {
     ? sha256(concatBytes(OFFER_V2_TAG, escrowIdBytes, termsDigest, hexToBytes(params.listingIdHex.toLowerCase())))
     : sha256(concatBytes(OFFER_V1_TAG, escrowIdBytes, termsDigest));
   if (!schnorr.verify(hexToBytes(params.storeSignatureHex.toLowerCase()), offerDigest, hexToBytes(params.store.key))) {
-    throw new Error("The escrow offer is not signed by the seller's store key.");
+    throw new Error(t("escrowVerify.offerUnsigned"));
   }
 
   // Moderator key must be authorized by the seller's signed store record.
   const moderatorXOnlyHex = terms.moderatorSigningKeyHex.slice(2);
   const acceptedModerators = params.store.details?.moderators ?? [];
   if (!acceptedModerators.includes(moderatorXOnlyHex)) {
-    throw new Error("The seller's signed store record does not accept this moderator.");
+    throw new Error(t("escrowVerify.moderatorNotAccepted"));
   }
 
   // Independently derive the MuSig2 Taproot address and reject any tampering.
@@ -298,7 +298,7 @@ export function verifySignedEscrowContract(params: {
     params.network,
   );
   if (derived.address !== params.claimedAddress.trim()) {
-    throw new Error("Escrow address mismatch: the seller's claimed address does not match the signed MuSig2 terms.");
+    throw new Error(t("escrowVerify.addressMismatch"));
   }
 
   return {

@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "./i18n/index.ts";
 
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
 import { verifyAdmissionIndex, verifyCatalogIndex } from "./catalogIndex.ts";
-import { admittedAddresses, aggregatePublicStores, loadPublicMarket, marketNotice, NODE_REQUIRED, nodeRequired } from "./publicMarket.ts";
+import { admittedAddresses, aggregatePublicStores, loadPublicMarket, marketNotice, nodeRequired } from "./publicMarket.ts";
 import { bytesToHex, hexToBytes, verifyListingRecord, verifyStoreRecord } from "./records.ts";
+
+setLocale("en");
 
 type Raw = { stores: { key: string; name: string; record: string }[]; listings: { storeId: string; record: string; title: string }[] };
 const raw = (): Raw => JSON.parse(readFileSync(new URL("./catalog.json", import.meta.url), "utf8")) as Raw;
@@ -121,8 +124,7 @@ test("buying and selling stay on the node's download", () => {
   const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
   const buy = nodeRequired("buy", mac);
   const sell = nodeRequired("sell", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-  assert.equal(buy.text, NODE_REQUIRED);
-  assert.equal(sell.text, NODE_REQUIRED);
+  assert.equal(buy.text, sell.text);
   assert.match(buy.text, /Buying and selling run on your own node/);
   assert.equal(buy.href, "https://github.com/OpenBazaar/openbazaar-rs/releases/download/v0.1.0-alpha.14/OpenBazaar_0.1.0-alpha.14_universal.dmg");
   assert.equal(sell.href, "https://github.com/OpenBazaar/openbazaar-rs/releases/download/v0.1.0-alpha.14/OpenBazaar_0.1.0-alpha.14_x64-setup.exe");

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "../i18n";
 import { afterShopPair } from "../catalog";
 import { fetchStoreImage } from "../stores";
 import { uploadImage } from "../seller";
@@ -48,7 +49,7 @@ export function ImageUpload({ label, onUploaded, disabled = false, multiple = fa
     try {
       for (const file of Array.from(files)) await onUploaded(await uploadImage(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The image could not be uploaded.");
+      setError(e instanceof Error ? e.message : t("sellerKit.uploadFailed"));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -56,7 +57,7 @@ export function ImageUpload({ label, onUploaded, disabled = false, multiple = fa
   }
   return <span className="ob-image-upload">
     <label className={`ob-secondary ${disabled || busy ? "is-disabled" : ""}`}>
-      {busy ? "Uploading…" : label}
+      {busy ? t("sellerKit.uploading") : label}
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple={multiple} disabled={disabled || busy} aria-label={label} onChange={e => void upload(e.target.files)}/>
     </label>
     {error && <span className="ob-form-error" role="alert">{error}</span>}
@@ -77,10 +78,10 @@ export function useLockedAction(onError: (message: string) => void) {
       if (isLocked(e)) {
         await lock.refresh();
         setPending({ task });
-      } else onError(e instanceof Error ? e.message : "The node could not save that.");
+      } else onError(e instanceof Error ? e.message : t("sellerKit.saveFailed"));
     }
   }
-  const dialog = pending && lock.data ? <UnlockDialog status={lock.data} reason="Unlock the wallet so your node can sign your store." onCancel={() => setPending(null)} onUnlocked={status => {
+  const dialog = pending && lock.data ? <UnlockDialog status={lock.data} reason={t("sellerKit.unlockReason")} onCancel={() => setPending(null)} onUnlocked={status => {
     lock.update(status);
     const { task } = pending;
     setPending(null);

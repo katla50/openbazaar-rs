@@ -9,6 +9,11 @@ import {
   pairingOrdersText,
   pairingWalletPrompt,
 } from "./pairingUi.ts";
+import { setLocale } from "./i18n/index.ts";
+
+test("the pairing copy reads in English when that is the language", () => {
+  setLocale("en");
+});
 
 test("loopback copy offers Continue and does not mention the terminal", () => {
   const kind = pairingKind(true);

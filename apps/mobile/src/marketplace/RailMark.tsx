@@ -2,6 +2,7 @@
 // Lightning, or Zcash trademark artwork, and they are not an icon font.
 
 import type { ReactNode } from "react";
+import { t } from "../i18n";
 
 export type Rail = "bitcoin" | "monero" | "lightning" | "zcash";
 
@@ -54,14 +55,14 @@ export function ListingRails({ listing }: { listing: { acceptsModerator: boolean
   return (
     <div className="ob-payment-note">
       <div>
-        <strong>Payment options</strong>
+        <strong>{t("listingRails.title")}</strong>
         <p className="ob-rail-row">
           <span className="ob-rail"><RailMark rail="bitcoin" /> Bitcoin</span>
           {listing.acceptsLightning && <span className="ob-rail"><RailMark rail="lightning" /> Lightning</span>}
           {listing.acceptsXmr && <span className="ob-rail"><RailMark rail="monero" /> Monero</span>}
           {listing.acceptsZec && <span className="ob-rail"><RailMark rail="zcash" /> Zcash</span>}
         </p>
-        <p>{listing.acceptsModerator ? "Pay the seller directly, or choose moderated escrow at checkout." : "Pay the seller directly with bitcoin."}</p>
+        <p>{listing.acceptsModerator ? t("listingRails.directOrEscrow") : t("listingRails.direct")}</p>
       </div>
     </div>
   );

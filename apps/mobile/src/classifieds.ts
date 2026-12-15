@@ -1,5 +1,6 @@
 // Classifieds board and contact threads against the paired node.
 import { paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 import { DIRECT_GET } from "./directStore.ts";
 
 export const CLASSIFIEDS_ROUTE = "/classifieds";
@@ -50,7 +51,7 @@ export type ContactThread = {
 };
 
 function record(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("The node sent classifieds the page could not read.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(t("classifieds.readFailed"));
   return value as Record<string, unknown>;
 }
 
@@ -58,9 +59,9 @@ function parseClassified(value: unknown): Classified {
   const row = record(value);
   const kind = row.kind;
   const category = row.category;
-  if (kind !== "wtb" && kind !== "wts") throw new Error("The node sent classifieds the page could not read.");
+  if (kind !== "wtb" && kind !== "wts") throw new Error(t("classifieds.readFailed"));
   if (category !== "goods" && category !== "services" && category !== "housing" && category !== "jobs" && category !== "other") {
-    throw new Error("The node sent classifieds the page could not read.");
+    throw new Error(t("classifieds.readFailed"));
   }
   const id = row.id;
   const title = row.title;
@@ -78,7 +79,7 @@ function parseClassified(value: unknown): Classified {
     typeof currency !== "string" ||
     typeof poster !== "string"
   ) {
-    throw new Error("The node sent classifieds the page could not read.");
+    throw new Error(t("classifieds.readFailed"));
   }
   const priceHint = row.priceHint;
   const createdOn = row.createdOn;
@@ -92,7 +93,7 @@ function parseClassified(value: unknown): Classified {
     !Number.isInteger(lifeDays) ||
     typeof expired !== "boolean"
   ) {
-    throw new Error("The node sent classifieds the page could not read.");
+    throw new Error(t("classifieds.readFailed"));
   }
   return {
     id,
@@ -172,17 +173,17 @@ export async function fetchPublicClassifieds(filters?: ClassifiedsQuery): Promis
   const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20_000) : undefined;
   const init: RequestInit = signal ? { ...DIRECT_GET, signal } : { ...DIRECT_GET };
   const response = await fetch(`${PUBLIC_CLASSIFIEDS_BOARD}?${query}`, init);
-  if (!response.ok) throw new Error(`The classifieds board could not be loaded (${response.status}).`);
+  if (!response.ok) throw new Error(t("classifieds.boardLoadFailed", { status: response.status }));
   return parseClassifiedsPage(await response.json());
 }
 
 export function classifiedSubmission(draft: ClassifiedDraft): { path: string; body: Record<string, unknown> } {
   const title = draft.title.trim();
   const body = draft.body.trim();
-  if (!title) throw new Error("Give the post a title.");
-  if (!body) throw new Error("Write a short description.");
+  if (!title) throw new Error(t("classifieds.postTitleRequired"));
+  if (!body) throw new Error(t("classifieds.bodyRequired"));
   const lifeDays = draft.lifeDays ?? 14;
-  if (!Number.isInteger(lifeDays) || lifeDays < 1 || lifeDays > 30) throw new Error("A classified lives between 1 and 30 days.");
+  if (!Number.isInteger(lifeDays) || lifeDays < 1 || lifeDays > 30) throw new Error(t("classifieds.lifeDaysRange"));
   const payload: Record<string, unknown> = {
     kind: draft.kind,
     category: draft.category,
@@ -195,9 +196,9 @@ export function classifiedSubmission(draft: ClassifiedDraft): { path: string; bo
   const amount = draft.priceHint?.trim();
   if (amount) {
     const priceHint = Number(amount);
-    if (!Number.isInteger(priceHint) || priceHint <= 0) throw new Error("Enter a whole-number price hint in minor units, or leave it blank.");
+    if (!Number.isInteger(priceHint) || priceHint <= 0) throw new Error(t("classifieds.priceHintWhole"));
     const currency = (draft.currency ?? "USD").trim().toUpperCase();
-    if (currency.length !== 3) throw new Error("A price hint needs a three-letter currency.");
+    if (currency.length !== 3) throw new Error(t("classifieds.priceHintCurrency"));
     payload.priceHint = priceHint;
     payload.currency = currency;
   }
@@ -210,7 +211,7 @@ export async function createClassified(draft: ClassifiedDraft): Promise<Classifi
 }
 
 export async function deleteClassified(id: string): Promise<void> {
-  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error("That classified is not on this node.");
+  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error(t("classifieds.notOnNode"));
   await paired(`${CLASSIFIEDS_ROUTE}/${id}`, { method: "DELETE" });
 }
 
@@ -221,7 +222,7 @@ function parseMessage(value: unknown): ContactMessage {
   const text = row.text;
   const at = row.at;
   if (typeof id !== "string" || (from !== "me" && from !== "them") || typeof text !== "string" || !Number.isInteger(at)) {
-    throw new Error("The node sent a contact thread the page could not read.");
+    throw new Error(t("classifieds.threadReadFailed"));
   }
   return { id, from, text, at: at as number };
 }
@@ -244,7 +245,7 @@ export function parseContactThread(value: unknown): ContactThread {
     typeof asPoster !== "boolean" ||
     !Array.isArray(messages)
   ) {
-    throw new Error("The node sent a contact thread the page could not read.");
+    throw new Error(t("classifieds.threadReadFailed"));
   }
   return { id, classifiedId, poster, peer, asPoster, title, messages: messages.map(parseMessage) };
 }
@@ -260,9 +261,9 @@ export async function fetchContactThreads(): Promise<ContactThread[]> {
 }
 
 export async function contactClassified(id: string, text: string): Promise<ContactThread> {
-  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error("That classified is not on this node.");
+  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error(t("classifieds.notOnNode"));
   const trimmed = text.trim();
-  if (!trimmed) throw new Error("Write a message first.");
+  if (!trimmed) throw new Error(t("classifieds.writeFirst"));
   return parseContactThread(
     await paired(`${CLASSIFIEDS_ROUTE}/${id}/contact`, {
       method: "POST",
@@ -273,9 +274,9 @@ export async function contactClassified(id: string, text: string): Promise<Conta
 }
 
 export async function replyContact(id: string, text: string): Promise<ContactThread> {
-  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error("That contact thread is not on this node.");
+  if (!/^[0-9a-f]{32}$/i.test(id)) throw new Error(t("classifieds.threadNotOnNode"));
   const trimmed = text.trim();
-  if (!trimmed) throw new Error("Write a message first.");
+  if (!trimmed) throw new Error(t("classifieds.writeFirst"));
   return parseContactThread(
     await paired(`${CONTACT_ROUTE}/${id}/message`, {
       method: "POST",

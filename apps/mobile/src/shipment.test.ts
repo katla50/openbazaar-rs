@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test from "node:test"
+import { setLocale } from "./i18n/index.ts";
 import { parseShipmentTracking } from "./shipment.ts";
+
+setLocale("en");
 
 test("shipment tracking keeps normalized events and drops unrecognized statuses", () => {
   const tracking = parseShipmentTracking({

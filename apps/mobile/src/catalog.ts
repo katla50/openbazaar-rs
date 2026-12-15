@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.ts";
 import { verifiedListings, verifiedStore, type StoreSummary } from "./records.ts";
 import type { LabelerLabel } from "./safety/filter";
 import { hasSession, homeFetch, servedByHomeNode, servedByLocalShop, signedFetch, targetPrefix } from "./homeNode/transport.ts";
@@ -31,7 +32,7 @@ export const NODE_ORIGIN = servedByHomeNode()
       : "http://127.0.0.1:8787";
 
 export const OFFLINE_MESSAGE =
-  "The shop cannot be reached because your node is offline.";
+  t("catalog.offline");
 
 const PAIR_HEADER = "X-Ob-Pair";
 const TOKEN_PATTERN = /^[0-9a-fA-F]{64}$/;
@@ -382,7 +383,7 @@ export async function pairedJson(path: string): Promise<unknown> {
 }
 
 export async function fetchAddresses(): Promise<SavedAddress[]> {
-  const body = recordOf(await paired("/addresses"), "The address book could not be read.");
+  const body = recordOf(await paired("/addresses"), t("catalog.addressBookUnreadable"));
   if (!Array.isArray(body.addresses)) {
     return [];
   }
@@ -408,7 +409,7 @@ export async function deleteAddress(id: string): Promise<void> {
 }
 
 export async function fetchOrders(): Promise<BuyerOrder[]> {
-  const body = recordOf(await paired("/orders"), "The orders could not be read.");
+  const body = recordOf(await paired("/orders"), t("catalog.ordersUnreadable"));
   if (!Array.isArray(body.orders)) {
     return [];
   }
@@ -462,7 +463,7 @@ export async function setContentLabel(label: {
 }): Promise<{ hash: string | null; catalog: ShopCatalog }> {
   const body = recordOf(
     await paired("/content-labels", { method: "POST", body: JSON.stringify(label), headers: { "Content-Type": "application/json" } }),
-    "The label could not be saved.",
+    t("catalog.labelSaveFailed"),
   );
   return { hash: typeof body.hash === "string" ? body.hash : null, catalog: parseCatalog(body.catalog) };
 }
@@ -482,7 +483,7 @@ export async function setLabelers(labelers: { key: string; url?: string | null }
 }
 
 function parseLabelers(value: unknown): LabelerState {
-  const body = recordOf(value, "The labelers could not be read.");
+  const body = recordOf(value, t("catalog.labelersUnreadable"));
   const list = (items: unknown) => (Array.isArray(items) ? items.filter((item): item is Record<string, unknown> => !!item && typeof item === "object") : []);
   const text = (item: unknown) => (typeof item === "string" ? item : null);
   return {
@@ -543,12 +544,12 @@ function fromClick(init?: RequestInit): boolean {
   return !!init?.method && init.method.toUpperCase() !== "GET";
 }
 
-const NOT_PAIRED = "The shop is not paired with this node.";
+const NOT_PAIRED = t("catalog.notPaired");
 
 /// The browser still needs a pairing code. This is the ask, not a finished failure.
 export class ShopPairingNeeded extends Error {
   constructor() {
-    super("Type the pairing code from your node.");
+    super(t("catalog.typePairingCode"));
     this.name = "ShopPairingNeeded";
   }
 }
@@ -635,14 +636,14 @@ export function browserTicketPath(body: string, origin: string): string | null {
 export async function mintBrowserPairingCode(): Promise<string> {
   const value = recordOf(
     await paired("/pair", { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } }),
-    "A pairing code could not be made.",
+    t("catalog.pairCodeFailed"),
   );
   if (typeof value.token === "string") {
-    throw new Error("A pairing code could not be made.");
+    throw new Error(t("catalog.pairCodeFailed"));
   }
   const code = value.code;
   if (typeof code !== "string" || !PAIR_CODE_PATTERN.test(code)) {
-    throw new Error("A pairing code could not be made.");
+    throw new Error(t("catalog.pairCodeFailed"));
   }
   return code;
 }
@@ -749,7 +750,7 @@ async function pairWithCode(): Promise<string> {
 async function pairHere(): Promise<string> {
   const ask = pairingAsk;
   if (!ask) {
-    throw new Error("Open the shop in a browser to pair it with your node.");
+    throw new Error(t("catalog.openShopInBrowser"));
   }
   let token = "";
   setAwaitingCode(false);
@@ -776,7 +777,7 @@ async function openLoopbackSession(): Promise<void> {
   if (!servedByLocalShop()) {
     resetLocalShopSession();
     if (await ensureLoopbackSession()) return;
-    throw new Error("Type the pairing code from your node.");
+    throw new Error(t("catalog.typePairingCode"));
   }
   let response: Response;
   try {
@@ -785,12 +786,12 @@ async function openLoopbackSession(): Promise<void> {
     throw new NodeOfflineError();
   }
   if (!response.ok) {
-    throw new Error("Type the pairing code from your node.");
+    throw new Error(t("catalog.typePairingCode"));
   }
   const origin = typeof location === "undefined" ? NODE_ORIGIN : location.origin;
   const path = browserTicketPath(await response.text(), origin);
   if (!path) {
-    throw new Error("The shop could not start a session on this computer.");
+    throw new Error(t("catalog.sessionStartFailed"));
   }
   if (typeof location !== "undefined" && typeof location.assign === "function") {
     location.assign(path);
@@ -800,11 +801,11 @@ async function openLoopbackSession(): Promise<void> {
 async function pairByTypedCode(): Promise<string> {
   const asked = await postPair({});
   if (asked.status === 403) {
-    throw new Error(asked.error ?? "This node does not pair browser shops.");
+    throw new Error(asked.error ?? t("catalog.nodeDoesNotPair"));
   }
   const ask = pairingAsk;
   if (!ask) {
-    throw new Error("Open the shop in a browser to pair it with your node.");
+    throw new Error(t("catalog.openShopInBrowser"));
   }
   let token = "";
   setAwaitingCode(false);
@@ -824,7 +825,7 @@ async function pairByTypedCode(): Promise<string> {
 async function tradeTypedCode(code: string): Promise<string> {
   const traded = await postPair({ code });
   if (typeof traded.token !== "string" || !TOKEN_PATTERN.test(traded.token)) {
-    throw new Error(traded.error ?? "That pairing code is wrong or has expired.");
+    throw new Error(traded.error ?? t("catalog.wrongPairingCode"));
   }
   return traded.token;
 }
@@ -952,7 +953,7 @@ async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
-    throw new Error("The shop sent a response the page could not read.");
+    throw new Error(t("catalog.responseUnreadable"));
   }
 }
 
@@ -970,9 +971,9 @@ async function errorDetail(response: Response): Promise<{ message: string; code?
     return { message: body.error, code, retryAfterSecs };
   }
   if (response.status === 404) {
-    return { message: "That listing is not in this shop.", code };
+    return { message: t("catalog.listingNotInShop"), code };
   }
-  return { message: "The shop can't be reached. The node returned an error.", code };
+  return { message: t("catalog.shopUnreachable"), code };
 }
 
 const RATING_RANK: Record<ContentRating, number> = { general: 0, unrated: 1, sensitive: 2, adult: 3 };
@@ -980,9 +981,9 @@ const RATING_RANK: Record<ContentRating, number> = { general: 0, unrated: 1, sen
 /// Every listing and store is checked against its signed record here; the
 /// page never sees a header the store key did not sign.
 export function parseCatalog(value: unknown): ShopCatalog {
-  const record = recordOf(value, "The shop sent a catalog the page could not read.");
+  const record = recordOf(value, t("catalog.catalogUnreadable"));
   if (!Array.isArray(record.listings)) {
-    throw new Error("The shop sent a catalog the page could not read.");
+    throw new Error(t("catalog.catalogUnreadable"));
   }
   const stores = (Array.isArray(record.stores) ? record.stores : [])
     .map(verifiedStore)
@@ -1022,7 +1023,7 @@ export function storeRatingOf(catalog: ShopCatalog, listing: ListingHeader): Con
 }
 
 function parseAddress(value: unknown): SavedAddress {
-  const address = recordOf(value, "The address book could not be read.");
+  const address = recordOf(value, t("catalog.addressBookUnreadable"));
   return {
     id: requiredString(address.id),
     label: requiredString(address.label),
@@ -1038,10 +1039,10 @@ function parseAddress(value: unknown): SavedAddress {
 }
 
 export function parseBuyerOrder(value: unknown): BuyerOrder {
-  const order = recordOf(value, "The orders could not be read.");
+  const order = recordOf(value, t("catalog.ordersUnreadable"));
   const settlement = order.settlement;
   if (settlement !== "direct" && settlement !== "escrow") {
-    throw new Error("The orders could not be read.");
+    throw new Error(t("catalog.ordersUnreadable"));
   }
   return {
     id: requiredString(order.id),
@@ -1113,9 +1114,9 @@ function parseModerator(value: unknown): Moderator | null {
 }
 
 function parseCheckout(value: unknown): CheckoutReceipt {
-  const receipt = recordOf(value, "The shop accepted the order but the page could not read the receipt.");
+  const receipt = recordOf(value, t("catalog.receiptUnreadable"));
   if (receipt.sealed !== true || !Array.isArray(receipt.orders) || receipt.orders.length === 0) {
-    throw new Error("The shop accepted the order but the page could not read the receipt.");
+    throw new Error(t("catalog.receiptUnreadable"));
   }
   return {
     checkoutId: requiredString(receipt.checkoutId),
@@ -1127,10 +1128,10 @@ function parseCheckout(value: unknown): CheckoutReceipt {
 }
 
 function parseSellerOrder(value: unknown): SellerOrder {
-  const order = recordOf(value, "The shop accepted the order but the page could not read the receipt.");
+  const order = recordOf(value, t("catalog.receiptUnreadable"));
   const settlement = order.settlement;
   if (settlement !== "direct" && settlement !== "escrow") {
-    throw new Error("The shop accepted the order but the page could not read the receipt.");
+    throw new Error(t("catalog.receiptUnreadable"));
   }
   return {
     orderId: requiredString(order.orderId),
@@ -1155,15 +1156,15 @@ function parseSellerOrder(value: unknown): SellerOrder {
 }
 
 function parseReceipt(value: unknown): OrderReceipt {
-  const receipt = recordOf(value, "The shop accepted the order but the page could not read the receipt.");
+  const receipt = recordOf(value, t("catalog.receiptUnreadable"));
   const settlement = receipt.settlement;
   if (settlement !== "direct" && settlement !== "escrow") {
-    throw new Error("The shop accepted the order but the page could not read the receipt.");
+    throw new Error(t("catalog.receiptUnreadable"));
   }
   const payment = settlement === "direct" ? parsePayment(receipt.payment) : null;
   const escrow = settlement === "escrow" ? parseEscrow(receipt.escrow) : null;
   if (receipt.sealed !== true) {
-    throw new Error("The shop accepted the order but the page could not read the receipt.");
+    throw new Error(t("catalog.receiptUnreadable"));
   }
   return {
     letterId: requiredString(receipt.letterId),
@@ -1193,7 +1194,7 @@ function parseLines(value: unknown, fallback: BuyerLine): BuyerLine[] {
     return [fallback];
   }
   return value.map((item) => {
-    const line = recordOf(item, "The shop accepted the order but the page could not read the receipt.");
+    const line = recordOf(item, t("catalog.receiptUnreadable"));
     return {
       listingHash: requiredString(line.listingHash),
       title: requiredString(line.title),
@@ -1250,7 +1251,7 @@ function parseZcash(payment: Record<string, unknown>): ZcashPaymentFields | null
 }
 
 function parsePayment(value: unknown): DirectPayment {
-  const payment = recordOf(value, "The shop accepted the order but the page could not read the receipt.");
+  const payment = recordOf(value, t("catalog.receiptUnreadable"));
   const rail = payment.rail === "xmr" ? "xmr" : payment.rail === "zec" ? "zec" : "btc";
   return {
     rail,
@@ -1268,7 +1269,7 @@ function parsePayment(value: unknown): DirectPayment {
 
 function parseEscrow(value: unknown): EscrowReceipt | null {
   if (value == null) return null;
-  const escrow = recordOf(value, "The shop sent unreadable escrow terms.");
+  const escrow = recordOf(value, t("catalog.escrowTermsUnreadable"));
   const moderator = escrow.moderator && typeof escrow.moderator === "object" ? (escrow.moderator as Record<string, unknown>) : null;
   // Awaiting vendor terms has no funding address yet. Once terms arrive, the shop shows QR and pay-from-node.
   return {
@@ -1293,14 +1294,14 @@ function recordOf(value: unknown, message: string): Record<string, unknown> {
 
 function requiredString(value: unknown): string {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error("The shop sent a record the page could not read.");
+    throw new Error(t("catalog.recordUnreadable"));
   }
   return value;
 }
 
 function requiredNumber(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error("The shop sent a record the page could not read.");
+    throw new Error(t("catalog.recordUnreadable"));
   }
   return value;
 }
