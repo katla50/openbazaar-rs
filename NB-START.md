@@ -9,10 +9,26 @@ bare hvor arbeidet står og hva som er neste steg.
 - `origin` = https://github.com/katla50/openbazaar-rs (forken). `upstream` =
   OpenBazaar/openbazaar-rs med `DISABLED-no-push` som push-URL.
   **Ingen PR er åpnet, og ingenting er pushet til upstream.**
-- `npm run typecheck` + `npm test` er grønne: 453 tester (inkl. `format.test.ts`).
+- `npm run typecheck` + `npm test` er grønne: 457 tester (inkl. `format.test.ts` og `countries.test.ts`).
 - `npx expo export --platform web` er grønn og `apps/mobile/dist` er bygget.
 - **Fase 2 er ferdig for UI og e2e:** alle synlige strenger i TSX/native/logikk
   går gjennom `t()`, og e2e-forventningene er oppdatert til bokmål.
+- **Fase 4 (frakt og land) er implementert:**
+  - `src/countries.ts` holder ISO-kodene og lagrede engelske navn urørt; visning
+    går gjennom `countryName()`, `placeDisplayName()`, `countryListName()` og
+    `countriesByDisplayName()` (Intl.DisplayNames, norsk rekkefølge i velgere).
+    `src/countries.test.ts` dekker bokmål/engelsk, koder vs. lagrede navn og
+    rekkefølge.
+  - Faste frakttjenestenavn (`Standard`, `Economy`, `Expedited`, …) vises via
+    `choiceDisplayName()` i butikk, kasse og redigering; lagrede verdier blir
+    engelske. Frie tjenester (f.eks. Posten/Bring/Helthjem) er fortsatt
+    selgerinnhold, ikke hardkodet.
+  - Land vises lokalisert i produktkort/-detalj, filtre, handlekurv, kasse,
+    adressekort, butikkfront, butikkatalog, frakttjenesters destinasjoner
+    (`USA, Norge`) og sporing; App.tsx-native adresse- og fraktflater bruker
+    eksisterende `address.*`/`checkout.*`-nøkler og nye `native.shop.*`-nøkler.
+  - Henting/lokal pickup vises fortsatt via `listing.pickupNote`,
+    `product.pickupAvailable` og `address.note`; ingen logikk endret.
 - **Fase 3 (NOK og valuta) er implementert:**
   - Node `/rates` tar nå NOK fra Coinbase-kilden og `/rates`-svaret; XMR/ZEC
     fiat skaleres fra samme BTC-kart. `fiat::CURRENCIES` og eier-listinger
@@ -40,22 +56,20 @@ bare hvor arbeidet står og hva som er neste steg.
   listingtester). Vurder `BTCNOK` i `--fixed-rates` bare hvis real-node e2e
   skal vise NOK-estimater.
 - Norske visningshjelpere: `orderStatusText()`, `returnStateLabel()`,
-  `categoryDisplayName()`, `choiceDisplayName()`, `countryName()`
-  (`Intl.DisplayNames`), `formatNumber()`, `formatCurrency()`,
-  lokaliserte sikkerhetsetiketter i filterårsaker.
+  `categoryDisplayName()`, `choiceDisplayName()`, `countryName()`,
+  `placeDisplayName()`, `countryListName()`, `formatNumber()`,
+  `formatCurrency()`, lokaliserte sikkerhetsetiketter i filterårsaker.
   Lagrede/protokollverdier er fortsatt engelske.
 
 ## Neste steg (i rekkefølge)
 
 1. **Kjør full crawl:** `npm run test:crawl` mot bygget node/eksport og se om
    norske navn avdekker nye kjente funn i `e2e/crawl/known.ts`.
-2. **Fase 4 (frakt/land)** gjenstår å kvalitetssikre: land vises nå lokalisert
-   via `Intl.DisplayNames`, men frakt-terminologi/placement og ev. Posten/Bring-
-   hints må gjennomgås mot `AGENT.md` og `i18n/TERMS.md`.
-3. **Valgfri fase 2-opprydding:** noen eldre engelske strenger i `App.tsx`
-   (utenom valuta-menyen som nå er lokalisert) og interne parserfeilmeldinger
-   i `src/commerce.ts` bør kartlegges og ev. gjennom `t()`.
-4. **Fase 5**: PR-serie til upstream (infrastruktur først), og `NB-SYNC.md`.
+2. **Valgfri fase 2-opprydding:** App.tsx-native har fortsatt eldre engelske
+   strenger utenfor adresse/frakt/valuta (f.eks. sikkerhetsfiltre, ordrelister
+   og noen knapper), og interne parserfeilmeldinger i `src/commerce.ts` bør
+   kartlegges og ev. gjennom `t()`.
+3. **Fase 5**: PR-serie til upstream (infrastruktur først), og `NB-SYNC.md`.
 
 ## Mønsteret som er brukt (følg det)
 
