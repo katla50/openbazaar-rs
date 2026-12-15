@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { placeDisplayName } from "../countries";
 import { formatNumber } from "../format";
 import type { StoreSummary } from "../records";
 import { isDemoStore } from "../demoStores";
@@ -11,7 +12,7 @@ const MAX_CATEGORY_PILLS = 3;
 
 /** One store in the directory. The whole card opens the store; Follow sits above that and does not. */
 export function StoreDirectoryCard({ store, onOpen, onFollowChanged, directory }: { store: StoreSummary; onOpen: (storeId: string) => void; onFollowChanged: (message: string) => void; directory: SharedDirectory }) {
-  const meta = [store.region, listingCountLabel(store.listingCount)].filter(Boolean);
+  const meta = [placeDisplayName(store.region), listingCountLabel(store.listingCount)].filter(Boolean);
   const hasRating = store.reviewCount > 0 && store.reviewAverage !== null;
   return <article className="ob-directory-card">
     <div className="ob-directory-banner" aria-hidden="true">{store.banner && <MediaImage hash={store.banner} alt="" className="ob-directory-banner-img"/>}</div>

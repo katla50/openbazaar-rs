@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { placeDisplayName } from "../countries";
 import type { ShipmentTracking } from "../shipment";
 
 function when(at: string): string {
@@ -7,7 +8,7 @@ function when(at: string): string {
 }
 
 function place(event: ShipmentTracking["events"][number]): string {
-  return [event.city, event.state, event.country].filter(Boolean).join(", ");
+  return [event.city, event.state, placeDisplayName(event.country)].filter(Boolean).join(", ");
 }
 
 /** Carrier progress, received from the seller's node rather than a live carrier query. */

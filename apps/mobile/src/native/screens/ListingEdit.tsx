@@ -5,7 +5,7 @@ import { File } from "expo-file-system";
 import { t } from "../../i18n";
 import type { ListingHeader } from "../../catalog.ts";
 import { compareAtText, listingFacts, packageFieldsOf, priceTerms, purchaseFields, purchaseTerms, returnsDraft, saleFieldsOf, scheduledSale, shippingTerms, specificRows, TAXONOMY, tierRows, volumeTiers, withFacts, withPackage, withPrice, withPurchase, withSale, withTaxonomy, withTiers, withVariantWeights, type AvailabilityDraft, type PackageInput, type ReturnsDraft, type SpecificRow, type TierRow } from "../../commerceDraft.ts";
-import { categoryDisplayName, categoryFieldsOf, signedCategory } from "../../listingFields.ts";
+import { categoryDisplayName, categoryFieldsOf, choiceDisplayName, signedCategory } from "../../listingFields.ts";
 import { draftListingId } from "../../listingDraft.ts";
 import { CONTENT_TAGS, MAX_LISTING_IMAGES, PRICE_CURRENCIES, deleteDraft, deleteListing, draftOf, fromMinorUnits, saveDraft, saveListing, toMinorUnits, uploadImage, type ListingDraft, type PriceCurrency, type SavedDraft } from "../../seller.ts";
 import { isLocked, passphraseError, unlockWallet } from "../../walletLock.ts";
@@ -303,7 +303,7 @@ export function ListingEdit({ listing, unpublished, onClose }: { listing: Listin
             {form.shipsTo.map((line, index) => (
               <Field
                 key={form.commerce?.shipping.services[index]?.name ?? `ships-${index}`}
-                label={t("native.listingEdit.shipsTo", { name: form.commerce?.shipping.services[index]?.name || t("native.listingEdit.serviceFallback") })}
+                label={t("native.listingEdit.shipsTo", { name: choiceDisplayName(form.commerce?.shipping.services[index]?.name ?? "") || t("native.listingEdit.serviceFallback") })}
                 value={line}
                 onChangeText={(text) => set("shipsTo", form.shipsTo.map((item, at) => (at === index ? text : item)))}
               />

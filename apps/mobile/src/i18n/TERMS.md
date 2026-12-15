@@ -22,6 +22,11 @@ der ISO-kode kreves.
 | Sats | Sats |
 | Shipping | Frakt |
 | Follow (store) | Følg |
+| Carrier | Fraktør |
+| Tracking | Sporing |
+| Handling time | Behandlingstid |
+| Ships from / Ships to | Sendes fra / Sender til |
+| Economy / Expedited / Tracked | Økonomi / Ekspress / Sporet |
 | Review | Anmeldelse |
 | Coupon | Rabattkode |
 | Free shipping | Fri frakt |
@@ -29,3 +34,9 @@ der ISO-kode kreves.
 
 Bitcoin-spesifikke ord beholds på engelsk der norsk krypto-miljø
 gjør det: sats, txid, UTXO, seed.
+
+Landelister viser norsk navn via `Intl.DisplayNames` (`countryName()`,
+`placeDisplayName()`), mens ISO-koder og lagrede engelske navn bli stående i
+signerte data. Faste frakttjenestenavn lagres på engelsk og vises gjennom
+`choiceDisplayName()`; frie tjenestenavn (Posten, Bring, Helthjem m.fl.) er
+selgerens innhold.

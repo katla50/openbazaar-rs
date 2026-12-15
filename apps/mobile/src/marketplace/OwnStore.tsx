@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { countryListName, placeDisplayName } from "../countries";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import type { SellerProfile } from "../seller";
 import { storefrontImages } from "../stores";
@@ -20,7 +21,7 @@ export function OwnStore({ profile, listings, rates, currency, onOpen, onEdit, o
       <div>
         <h1 id="ob-storefront-name">{profile.name}</h1>
         {profile.tagline && <p className="ob-storefront-tagline">{profile.tagline}</p>}
-        <p className="ob-meta">{[profile.region, profile.shipsTo.length ? t("store.shipsTo", { places: profile.shipsTo.join(", ") }) : "", t("store.listingCount", { count: own.length })].filter(Boolean).join(" · ")}</p>
+        <p className="ob-meta">{[placeDisplayName(profile.region), profile.shipsTo.length ? t("store.shipsTo", { places: countryListName(profile.shipsTo) }) : "", t("store.listingCount", { count: own.length })].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="ob-storefront-actions"><button className="ob-secondary" onClick={onEdit}>{t("ownStore.edit")}</button><button className="ob-primary" onClick={onAddListing}>{t("listings.new")}</button></div>
     </header>

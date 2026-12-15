@@ -101,6 +101,7 @@ test('the seller lists, edits, and removes goods', async ({ page }, info) => {
   await expect(page.getByText('Annonsen er publisert')).toBeVisible()
   const row = page.locator('.ob-own-listing', { hasText: 'Ash glaze mug' })
   await expect(row).toContainText('5 på lager')
+  await expect(row).toContainText('Sendes fra USA')
   await page.getByLabel('Søk', { exact: true }).fill('does not exist')
   await expect(page.getByText('Ingen annonser passer filtrene', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Fjern filtre', exact: true }).click()

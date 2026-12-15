@@ -288,3 +288,27 @@ export function countryOf(text: string): Country | null {
   if (!wanted) return null;
   return COUNTRIES.find(country => country.name.toLowerCase() === wanted || country.code.toLowerCase() === wanted) ?? null;
 }
+
+/// A stored place (country name or code, or a seller's own locality) shown in the app's language.
+export function placeDisplayName(text: string): string {
+  const country = countryOf(text);
+  return country ? countryName(country.code) : text;
+}
+
+/// Country codes from a signed service or store shown as a localized list.
+export function countryListName(codes: readonly string[]): string {
+  return codes.map(countryName).join(", ");
+}
+
+const SORTED: Map<string, readonly Country[]> = new Map();
+
+/// Countries ordered by their displayed name in the current language, for pickers.
+export function countriesByDisplayName(): readonly Country[] {
+  const locale = getLocale();
+  const cached = SORTED.get(locale);
+  if (cached) return cached;
+  const collator = locale === "nb" ? "nb" : "en";
+  const sorted = [...COUNTRIES].sort((a, b) => countryName(a.code).localeCompare(countryName(b.code), collator));
+  SORTED.set(locale, sorted);
+  return sorted;
+}

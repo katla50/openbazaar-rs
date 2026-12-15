@@ -4,6 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import * as Clipboard from "expo-clipboard";
 
 import { t } from "../i18n";
+import { placeDisplayName } from "../countries";
 import { orderStatusText } from "../orderStatus.ts";
 import type { ListingHeader } from "../catalog.ts";
 import {
@@ -411,7 +412,7 @@ function LightShopView({
               >
                 <Text style={styles.listingTitle}>{item.title}</Text>
                 <Text style={ui.muted}>
-                  {formatNumber(item.priceSats)} sats · {item.kind === "digital" ? t("native.buyerLight.digital") : t("native.buyerLight.shipsFrom", { place: item.shipFrom })}
+                  {formatNumber(item.priceSats)} sats · {item.kind === "digital" ? t("native.buyerLight.digital") : t("native.buyerLight.shipsFrom", { place: placeDisplayName(item.shipFrom) })}
                 </Text>
               </Pressable>
             ))
