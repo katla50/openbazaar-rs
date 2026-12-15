@@ -27,7 +27,7 @@ test('bitcoin send: check, review, passphrase, then the txid', async ({ page }, 
   await expect(dialog).toContainText('Testnet4 · testmynter, uten verdi')
 
   await dialog.getByLabel('Mottakeradresse').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4')
-  await dialog.getByLabel('Beløp i sats').fill('25,000')
+  await dialog.getByLabel('Beløp i sats').fill('25 000')
   await dialog.getByRole('button', { name: 'Kontroller', exact: true }).click()
   await expect(dialog).toContainText('Det er en mainnet-adresse. Denne lommeboken har testnet4-mynter')
   expect(bodies).toHaveLength(0)
@@ -36,7 +36,7 @@ test('bitcoin send: check, review, passphrase, then the txid', async ({ page }, 
   await dialog.getByLabel('Mottakeradresse').fill(to)
   await dialog.getByRole('button', { name: 'Kontroller', exact: true }).click()
   await expect(dialog).toContainText('282 sats ved 2 sat/vB (aldri mer enn 423 sats)')
-  await expect(dialog).toContainText('25,282 sats')
+  await expect(dialog).toContainText('25 282 sats')
   expect(bodies[0]).toEqual({ address: to, amountSats: 25000 })
   const send = dialog.getByRole('button', { name: 'Send test-bitcoin', exact: true })
   await expect(send).toBeDisabled()
@@ -44,7 +44,7 @@ test('bitcoin send: check, review, passphrase, then the txid', async ({ page }, 
 
   await dialog.getByLabel('Lommebokpassfrase').fill('correct horse battery')
   await send.click()
-  await expect(dialog).toContainText('Sendte 25,000 sats med et nettverksgebyr på 282 sats.')
+  await expect(dialog).toContainText('Sendte 25 000 sats med et nettverksgebyr på 282 sats.')
   await expect(dialog).toContainText(txid)
   expect(bodies[1]).toEqual({ quote: 'q1', passphrase: 'correct horse battery', confirm: true })
   await page.screenshot({ path: info.outputPath('send-result.png') })

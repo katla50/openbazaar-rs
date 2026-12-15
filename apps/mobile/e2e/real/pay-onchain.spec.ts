@@ -26,7 +26,7 @@ async function order(page: Page, seller: TestNode, buyer: TestNode, title: strin
 
 async function confirmAndMine(page: Page, chain: Chain, seller: TestNode) {
   const confirm = page.getByRole('dialog', { name: 'Bekreft betaling' })
-  await expect(confirm).toContainText('15,000 sats')
+  await expect(confirm).toContainText('15 000 sats')
   await confirm.getByLabel('Lommebokpassfrase').fill(PASSPHRASE)
   await confirm.getByRole('button', { name: 'Bekreft betaling', exact: true }).click()
   await expect(confirm).toBeHidden()

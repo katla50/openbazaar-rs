@@ -49,9 +49,9 @@ for (const [width,dark] of [[320,false],[812,true],[1440,false],[1920,true]] as 
   await page.screenshot({path:info.outputPath(`wallet-bitcoin-${width}.png`)})
   await page.getByRole('tab',{name:/^Lightning/}).click()
   const panel=page.getByRole('tabpanel')
-  await expect(panel.getByRole('region',{name:'Lightning-saldoer'})).toContainText('345,340')
-  await expect(panel).toContainText('47,000')
-  await expect(panel).toContainText('199,616 sats')
+  await expect(panel.getByRole('region',{name:'Lightning-saldoer'})).toContainText('345 340')
+  await expect(panel).toContainText('47 000')
+  await expect(panel).toContainText('199 616 sats')
   await expect(panel).toContainText('Mutinynet signet · testmynter, uten verdi')
   await expect(panel).not.toContainText('$')
   if(width>640) {
@@ -104,7 +104,7 @@ test('Lightning refresh failures keep the last balances visible',async({page})=>
   const panel=page.getByRole('tabpanel')
   await expect(panel.getByRole('alert')).toContainText('Viser siste tilgjengelige saldoer.')
   await expect(panel).toContainText('Siste kjente saldo')
-  await expect(panel).toContainText('345,340')
+  await expect(panel).toContainText('345 340')
 })
 
 test('Lightning setup shows unavailable balances rather than zero',async({page})=>{

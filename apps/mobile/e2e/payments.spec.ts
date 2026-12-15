@@ -179,7 +179,7 @@ test('testnet4 wallet, setup, real checkout, and a real quote request', async ({
     .getByRole('button', { name: 'Oppdater lommeboken', exact: true })
     .click()
   await expect(page.locator('.ob-wallet-amount strong').first()).toContainText(
-    '1,000,000'
+    '1 000 000'
   )
   await page.getByRole('button', { name: 'Ordrene dine', exact: true }).click()
   await page
@@ -264,7 +264,7 @@ test('mainnet shows the node’s terms and needs the passphrase before confirm:t
   await expect(dialog).toBeVisible()
   // The node's quoted values, not the order the client already had.
   await expect(dialog).toContainText('bc1qquotedbythenode')
-  await expect(dialog).toContainText('4,321 sats')
+  await expect(dialog).toContainText('4 321 sats')
   expect(bodies).toEqual([])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 740 })
@@ -323,7 +323,7 @@ test('partial payment QR, confirmations, tx links, and status polling', async ({
   const due = order.totalSats - 1500
   await expect(
     page.getByText(
-      `Fortsatt skyldig: ${due.toLocaleString('en-US')} sats (${(due / 1e8).toFixed(8)} BTC)`,
+      `Fortsatt skyldig: ${due.toLocaleString('nb-NO').replace(/[\u00a0\u202f]/g, ' ')} sats (${(due / 1e8).toFixed(8)} BTC)`,
       { exact: true }
     )
   ).toBeVisible()
@@ -453,7 +453,7 @@ test('a Zcash order to a store on another node shows the warning, the seller\'s 
   const warning = page.getByRole('note').filter({ hasText: DIRECT_PAY_WARNING })
   await expect(warning).toBeVisible()
   await expect(page.getByRole('img', { name: /QR-kode/ })).toHaveAttribute('data-payment-uri', payment.uri)
-  await expect(page.getByText("Selgerens node fastsatte beløpet: 28,000 sats til kursen 1,229,360 sats for 1 ZEC. Den følger denne adressen og forteller noden din når betalingen kommer.", { exact: true })).toBeVisible()
+  await expect(page.getByText("Selgerens node fastsatte beløpet: 28 000 sats til kursen 1 229 360 sats for 1 ZEC. Den følger denne adressen og forteller noden din når betalingen kommer.", { exact: true })).toBeVisible()
   // This node's Zcash wallet is off, so it does not offer to pay from it.
   await expect(page.getByRole('button', { name: 'Betal fra nodelommeboken', exact: true })).toHaveCount(0)
   await expect(page.getByText("Lommeboken for Zcash er av på denne noden, så betal med en annen Zcash-lommebok.", { exact: true })).toBeVisible()

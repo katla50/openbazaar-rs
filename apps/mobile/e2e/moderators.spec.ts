@@ -125,7 +125,7 @@ for (const [width, height] of widths) {
     await section.getByRole('button', { name: 'Legg til mekler', exact: true }).click()
     await expect(accepted.getByRole('listitem')).toHaveCount(2)
     const added = accepted.getByRole('listitem').filter({ hasText: 'Ines Varga' })
-    await expect(added).toContainText('Å åpne en tvist koster 1,500 sats')
+    await expect(added).toContainText('Å åpne en tvist koster 1 500 sats')
     await expect(added).toContainText('3 signerte offentlige avgjørelser på tvers av 2 butikker.')
     await expect(added).toContainText('8f4f09e7…b197b8')
     await expect(section.getByText('Mekler lagt til. Butikkregistret ditt ble signert på nytt.', { exact: true })).toBeVisible()

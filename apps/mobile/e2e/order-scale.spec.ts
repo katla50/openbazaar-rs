@@ -26,7 +26,7 @@ async function mock(page: Page, data: ReturnType<typeof fixtures>) {
   await page.route('**/sales', route => { requests++; return route.fulfill({ json: { sales: data.sales } }) })
   return () => requests
 }
-for (const width of [320, 1366]) test(`1,000 orders remain navigable at ${width}px`, async ({ page }, info) => {
+for (const width of [320, 1366]) test(`1 000 orders remain navigable at ${width}px`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 1000 })
   await page.emulateMedia({ colorScheme: width === 320 ? 'light' : 'dark', reducedMotion: 'reduce' })
   await page.clock.install()
@@ -47,7 +47,7 @@ for (const width of [320, 1366]) test(`1,000 orders remain navigable at ${width}
   await page.getByLabel('Ordrer per side', { exact: true }).selectOption('50')
   await expect(page.locator('.ob-order-row')).toHaveCount(50)
   await pager.getByRole('button', { name: 'Siste side', exact: true }).click()
-  await expect(page.locator('.ob-order-list-meta')).toContainText('951–1,000 av 1,000 ordrer')
+  await expect(page.locator('.ob-order-list-meta')).toContainText('951–1 000 av 1 000 ordrer')
   await page.getByRole('searchbox', { name: 'Søk i ordrer', exact: true }).fill('Ceramic order 0999')
   await expect(page.locator('.ob-order-row')).toHaveCount(1)
   await expect(page.locator('.ob-order-list-meta')).toContainText('1–1 av 1 ordre')

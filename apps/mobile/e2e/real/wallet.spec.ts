@@ -17,13 +17,13 @@ test('coins sent to the receive address show as pending, then spendable once min
   await expect.poll(async () => (await buyer.balance()).totalSats).toBe(250000)
   await balance.getByRole('button', { name: 'Oppdater lommeboken' }).click()
   await balance.getByRole('button', { name: 'Oppdater lommeboken' }).click()
-  await expect(balance.getByRole('article').filter({ hasText: 'Venter på bekreftelse' })).toContainText('250,000', { timeout: 20000 })
+  await expect(balance.getByRole('article').filter({ hasText: 'Venter på bekreftelse' })).toContainText('250 000', { timeout: 20000 })
   chain.mine(1)
   await expect.poll(async () => (await buyer.balance()).spendableSats).toBe(250000)
   await balance.getByRole('button', { name: 'Oppdater lommeboken' }).click()
   await balance.getByRole('button', { name: 'Oppdater lommeboken' }).click()
-  await expect(balance.getByRole('article').filter({ hasText: 'Tilgjengelig saldo' })).toContainText('250,000', { timeout: 20000 })
-  await expect(page.getByRole('region', { name: 'Aktivitet' })).toContainText('250,000')
+  await expect(balance.getByRole('article').filter({ hasText: 'Tilgjengelig saldo' })).toContainText('250 000', { timeout: 20000 })
+  await expect(page.getByRole('region', { name: 'Aktivitet' })).toContainText('250 000')
 })
 
 // https://github.com/OpenBazaar/openbazaar-rs/issues/174
