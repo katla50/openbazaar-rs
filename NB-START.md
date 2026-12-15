@@ -5,7 +5,11 @@ bare hvor arbeidet står og hva som er neste steg.
 
 ## Status
 
-- Gren: `nb-i18n-infra`, base `0c978de` (i `NB-BASE.txt`), 33 commits over `main`.
+- Gren: `nb-i18n-infra`, base `0c978de` (i `NB-BASE.txt`), 36 commits over `main`.
+- PR-serie-grener, alle pushet til `origin` og verifisert hver for seg:
+  `pr/1-i18n-layer`, `pr/2-nok-rate-table`, `pr/3-extract-strings`,
+  `pr/4-nok-display`, `pr/5-shipping-terms` — se `NB-PR.md`.
+  Synklogg: `NB-SYNC.md`.
 - `origin` = https://github.com/katla50/openbazaar-rs (forken). `upstream` =
   OpenBazaar/openbazaar-rs med `DISABLED-no-push` som push-URL.
   **Ingen PR er åpnet, og ingenting er pushet til upstream.**
@@ -69,7 +73,16 @@ bare hvor arbeidet står og hva som er neste steg.
    strenger utenfor adresse/frakt/valuta (f.eks. sikkerhetsfiltre, ordrelister
    og noen knapper), og interne parserfeilmeldinger i `src/commerce.ts` bør
    kartlegges og ev. gjennom `t()`.
-3. **Fase 5**: PR-serie til upstream (infrastruktur først), og `NB-SYNC.md`.
+3. **Fase 5 — PR-serien er klar og pushet til forkens `origin`**
+   (ingen PR åpnet, ingenting til upstream). Se `NB-PR.md`:
+   `pr/1-i18n-layer` (mot `main`), `pr/2-nok-rate-table` (mot `main`),
+   `pr/3-extract-strings` (mot 1), `pr/4-nok-display` (mot 3),
+   `pr/5-shipping-terms` (mot 4). Alle er verifisert på nytt i denne serien:
+   typecheck + tester grønne (440/447/453/457), `npm run build` grønn, og
+   `cargo test -p ob-node --lib` grønn for `fiat::`/`rates::`/
+   `seller_store_tests::` på PR 2. `NB-SYNC.md` har synkloggen.
+   Gjenstår: Kjetil åpner PR-ene i forkens navnerom, og å bestemme når
+   `nb.json` (norsk) er kvalitetssikret nok til å tilbys oppstrøm.
 
 ## Mønsteret som er brukt (følg det)
 
