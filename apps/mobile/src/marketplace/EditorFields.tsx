@@ -1,7 +1,7 @@
 import { cloneElement, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
 import { COUNTRIES, countryName, countryOf } from "../countries";
-import { sameChoice } from "../listingFields";
+import { choiceDisplayName, sameChoice } from "../listingFields";
 
 /// Where the editor found a problem: the id of a field or a section, and what to fix.
 export type Problem = { at: string; message: string };
@@ -41,7 +41,7 @@ export function ChoiceOrOther({ label, value, options, onChange, maxLength, othe
       onChange(e.target.value);
     }}>
       <option value="" disabled>{t("editor.choose")}</option>
-      {options.map(option => <option key={option} value={option}>{option}</option>)}
+      {options.map(option => <option key={option} value={option}>{choiceDisplayName(option)}</option>)}
       <option value={"\u0000other"}>{t("editor.other")}</option>
     </select>
     {other && <input aria-label={t("editor.otherAria", { label })} value={value} maxLength={maxLength} placeholder={otherPlaceholder} autoFocus onChange={e => onChange(e.target.value)}/>}
@@ -57,7 +57,7 @@ export function CountrySelect({ id, label, value, onChange, hint, error }: { id?
     <select id={id} value={country?.name ?? legacy ?? ""} aria-invalid={error ? true : undefined} onChange={e => onChange(e.target.value)}>
       <option value="" disabled>{t("editor.chooseCountry")}</option>
       {legacy && <option value={legacy}>{t("editor.savedEarlier", { name: legacy })}</option>}
-      {COUNTRIES.map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
+      {COUNTRIES.map(c => <option key={c.code} value={c.name}>{countryName(c.code)}</option>)}
     </select>
   </Field>;
 }
@@ -73,7 +73,7 @@ export function CountryPicker({ label, codes, onChange, max }: { label: string; 
     </div>
     {codes.length < max && <select aria-label={t("editor.addCountryTo", { label: label.toLowerCase() })} aria-describedby={hint} value="" onChange={e => { if (e.target.value) onChange([...new Set([...codes, e.target.value])].sort()); }}>
       <option value="">{codes.length ? t("editor.addAnotherCountry") : t("editor.limitToCountry")}</option>
-      {COUNTRIES.filter(c => !codes.includes(c.code)).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+      {COUNTRIES.filter(c => !codes.includes(c.code)).map(c => <option key={c.code} value={c.code}>{countryName(c.code)}</option>)}
     </select>}
     <small className="ob-field-hint" id={hint}>{codes.length ? t("editor.countryLimit", { count: max }) : t("editor.shipsEverywhere")}</small>
   </div>;

@@ -71,7 +71,7 @@ type PaymentState = ReturnType<typeof usePaymentState>
 const NodeContext = createContext<PaymentState | null>(null)
 export function usePairedNode() {
   const node = useContext(NodeContext)
-  if (!node) throw new Error('Missing paired node context')
+  if (!node) throw new Error(t('nodePayments.missingContext'))
   return node
 }
 export function NodePaymentsProvider({

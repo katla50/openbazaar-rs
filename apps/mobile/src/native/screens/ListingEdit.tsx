@@ -5,7 +5,7 @@ import { File } from "expo-file-system";
 import { t } from "../../i18n";
 import type { ListingHeader } from "../../catalog.ts";
 import { compareAtText, listingFacts, packageFieldsOf, priceTerms, purchaseFields, purchaseTerms, returnsDraft, saleFieldsOf, scheduledSale, shippingTerms, specificRows, TAXONOMY, tierRows, volumeTiers, withFacts, withPackage, withPrice, withPurchase, withSale, withTaxonomy, withTiers, withVariantWeights, type AvailabilityDraft, type PackageInput, type ReturnsDraft, type SpecificRow, type TierRow } from "../../commerceDraft.ts";
-import { categoryFieldsOf, signedCategory } from "../../listingFields.ts";
+import { categoryDisplayName, categoryFieldsOf, signedCategory } from "../../listingFields.ts";
 import { draftListingId } from "../../listingDraft.ts";
 import { CONTENT_TAGS, MAX_LISTING_IMAGES, PRICE_CURRENCIES, deleteDraft, deleteListing, draftOf, fromMinorUnits, saveDraft, saveListing, toMinorUnits, uploadImage, type ListingDraft, type PriceCurrency, type SavedDraft } from "../../seller.ts";
 import { isLocked, passphraseError, unlockWallet } from "../../walletLock.ts";
@@ -236,7 +236,7 @@ export function ListingEdit({ listing, unpublished, onClose }: { listing: Listin
         <Text style={ui.muted}>{t("listingEditor.category")}</Text>
         <View style={styles.choices}>
           {TAXONOMY.map(({ id, name }) => (
-            <Chip key={id} label={name} selected={form.taxonomy === String(id)} onPress={() => set("taxonomy", String(id))} />
+            <Chip key={id} label={categoryDisplayName(name)} selected={form.taxonomy === String(id)} onPress={() => set("taxonomy", String(id))} />
           ))}
         </View>
         {form.currency !== "SAT" ? <Field label={t("native.listingEdit.subcategoryOptional")} value={form.subcategory} placeholder={t("native.listingEdit.subcategoryPlaceholder")} capitalize="none" onChangeText={(subcategory) => set("subcategory", subcategory)} /> : null}

@@ -10,11 +10,12 @@ import {
   type UpdateStatus
 } from '../updater'
 import { dismissKey, retryAction } from '../updateView'
+import { t } from '../i18n/index.ts'
 
 /** How often to ask the shell while it is working, in case an event is missed. */
 const POLL_MS = 400
 
-const failed = (err: unknown) => (err instanceof Error && err.message ? err.message : 'The update could not be started.')
+const failed = (err: unknown) => (err instanceof Error && err.message ? err.message : t('updater.startFailed'))
 
 /**
  * The desktop shell's update status and the actions on it. One instance per

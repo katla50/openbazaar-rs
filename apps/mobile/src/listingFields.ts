@@ -66,9 +66,69 @@ export function topCategory(listing: { category: string; commerce?: Pick<Commerc
 /// The fixed categories in the order the buyer's navigation lists them.
 export const CATEGORY_NAMES: readonly string[] = TAXONOMY.map(entry => entry.name);
 
+const CATEGORY_KEYS: ReadonlyMap<string, string> = new Map([
+  ["Books", "taxonomy.books"],
+  ["Art and collectibles", "taxonomy.artCollectibles"],
+  ["Clothing and shoes", "taxonomy.clothingShoes"],
+  ["Electronics", "taxonomy.electronics"],
+  ["Home and kitchen", "taxonomy.homeKitchen"],
+  ["Toys and games", "taxonomy.toysGames"],
+  ["Sports and outdoors", "taxonomy.sportsOutdoors"],
+  ["Health and beauty", "taxonomy.healthBeauty"],
+  ["Jewelry and accessories", "taxonomy.jewelryAccessories"],
+  ["Music and media", "taxonomy.musicMedia"],
+  ["Tools and supplies", "taxonomy.toolsSupplies"],
+  ["Digital goods", "taxonomy.digitalGoods"],
+  ["Food and drink", "taxonomy.foodDrink"],
+  ["Vehicles and parts", "taxonomy.vehiclesParts"],
+  ["Other", "taxonomy.other"],
+]);
+
+/** The display name of a fixed category, or the text itself when it is a seller's own subcategory. */
+export function categoryDisplayName(name: string): string {
+  const key = CATEGORY_KEYS.get(name);
+  return key ? t(key) : name;
+}
+
 /// The seller's own category text, cleaned for display on a card or listing page.
 export function categoryLabel(listing: { category: string }): string {
   return displayText(listing.category, MAX_CATEGORY) || OTHER;
+}
+
+const CHOICE_KEYS: ReadonlyMap<string, string> = new Map(Object.entries({
+  Standard: "choice.standard",
+  Economy: "choice.economy",
+  Expedited: "choice.expedited",
+  Express: "choice.express",
+  Overnight: "choice.overnight",
+  Tracked: "choice.tracked",
+  Freight: "choice.freight",
+  "Local delivery": "choice.localDelivery",
+  Size: "choice.size",
+  Color: "choice.color",
+  Material: "choice.material",
+  Style: "choice.style",
+  Finish: "choice.finish",
+  Scent: "choice.scent",
+  Flavor: "choice.flavor",
+  Length: "choice.length",
+  "Pack size": "choice.packSize",
+  Brand: "choice.brand",
+  Model: "choice.model",
+  Dimensions: "choice.dimensions",
+  Weight: "choice.weight",
+  Year: "choice.year",
+  Author: "choice.author",
+  Publisher: "choice.publisher",
+  Format: "choice.format",
+  Language: "choice.language",
+  "Country of origin": "choice.countryOfOrigin",
+}));
+
+/** The display name of a fixed suggestion, while its stored value stays the English text. */
+export function choiceDisplayName(choice: string): string {
+  const key = CHOICE_KEYS.get(choice);
+  return key ? t(key) : choice;
 }
 
 /// Shipping service names offered before "Other".

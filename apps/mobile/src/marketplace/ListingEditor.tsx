@@ -6,7 +6,7 @@ import { CONTENT_TAGS, MAX_LISTING_IMAGES, PRICE_CURRENCIES, deleteDraft, draftO
 import { ImageUpload, MediaImage, useLockedAction } from "./SellerKit";
 import { TAXONOMY, axesProblem, compareAtText, emptyCommerce, listingFacts, packageFieldsOf, priceTerms, purchaseFields, purchaseTerms, returnsDraft, rowsOf, saleFieldsOf, scheduledSale, shippingTerms, specificRows, tierRows, volumeTiers, withPackage, withVariantWeights, type AvailabilityDraft, type ReturnsDraft, type SpecificRow, type TierRow } from "../commerceDraft";
 import { draftListingId } from "../listingDraft";
-import { categoryFieldsOf, filledSpecifics, filledTiers, signedCategory } from "../listingFields";
+import { categoryDisplayName, categoryFieldsOf, filledSpecifics, filledTiers, signedCategory } from "../listingFields";
 import { movePhoto } from "../photoOrder";
 import { ItemDetails, OptionFields, ReturnsFields, ShippingServices, type PackageFields } from "./CommerceFields";
 import { CountrySelect, Field, Reveal, WholeNumber, type Problem } from "./EditorFields";
@@ -173,7 +173,7 @@ export function ListingEditor({ listing, savedDraft, rates, onSaved, onCancel }:
         <Field label={t("listingEditor.category")} error={at(CATEGORY)}>
           <select id={CATEGORY} value={form.taxonomy} aria-invalid={at(CATEGORY) ? true : undefined} onChange={e => set("taxonomy", e.target.value)}>
             <option value="" disabled>{t("listingEditor.chooseCategory")}</option>
-            {TAXONOMY.map(entry => <option key={entry.id} value={String(entry.id)}>{entry.name}</option>)}
+            {TAXONOMY.map(entry => <option key={entry.id} value={String(entry.id)}>{categoryDisplayName(entry.name)}</option>)}
           </select>
         </Field>
         {fiat && <Field label={t("listingEditor.subcategory")} hint={t("listingEditor.subcategoryHint")} error={at(SUBCATEGORY)}><input id={SUBCATEGORY} value={form.subcategory} maxLength={40} autoCapitalize="off" aria-invalid={at(SUBCATEGORY) ? true : undefined} onChange={e => set("subcategory", e.target.value)}/></Field>}

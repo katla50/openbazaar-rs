@@ -100,7 +100,7 @@ function ratingVerdicts(rating: ContentRating, tags: readonly string[], who: str
   if (rating === "adult" && settings.adult === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.adultRated", { who }) });
   if (rating === "sensitive") verdicts.push(forSensitive(settings.sensitive, t("safety.filter.sensitiveRated", { who })));
   for (const tag of tags) {
-    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.tagged", { who, tag }) });
+    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.tagged", { who, tag: t(`safety.tag.${tag}`).toLocaleLowerCase() }) });
   }
   return verdicts;
 }
@@ -133,7 +133,7 @@ export function safetyVerdict(
   const who = t(rating === storeRating && rating !== listing.contentRating ? "safety.filter.storeWho" : "safety.filter.sellerWho");
   const verdicts = ratingVerdicts(rating, [], who, settings);
   for (const tag of listing.contentTags) {
-    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.taggedSimple", { tag }) });
+    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.taggedSimple", { tag: t(`safety.tag.${tag}`).toLocaleLowerCase() }) });
   }
   for (const label of labelsFor(listing, labels)) {
     const code = label.reason ? ` (${label.reason})` : "";

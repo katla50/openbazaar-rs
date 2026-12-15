@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
 
 import { buildReceiptRestoreUrl, parseReceiptHash } from "./torReceiptLink.ts";
+
+setLocale("en");
 
 const VALID_PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";

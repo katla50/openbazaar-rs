@@ -6,6 +6,7 @@ import { DEFAULT_OPTIONS, directoryCategories, filterAndSortStores, filtersActiv
 import { useNodeResource } from "../useNodeResource";
 import { FollowStoreDialog } from "./FollowStoreDialog";
 import { Empty, Icon } from "./Marketplace";
+import { categoryDisplayName } from "../listingFields";
 import { StoreDirectoryCard } from "./StoreDirectoryCard";
 
 const RAILS: [DirectoryRail, string][] = [["all", t("directory.railAll")], ["btc", "Bitcoin"], ["ln", "Lightning"], ["xmr", "Monero"], ["zec", "Zcash"]];
@@ -53,7 +54,7 @@ export function StoreDirectory({ onOpen, onFollowChanged }: { onOpen: (storeId: 
         <label className="ob-directory-select"><span className="ob-sr-only">{t("directory.category")}</span>
           <select aria-label={t("directory.category")} value={filters.category} onChange={event => set({ category: event.target.value })}>
             <option value="">{t("directory.allCategories")}</option>
-            {categories.map(category => <option key={category.name} value={category.name}>{category.name} ({category.count})</option>)}
+            {categories.map(category => <option key={category.name} value={category.name}>{categoryDisplayName(category.name)} ({category.count})</option>)}
           </select>
         </label>
         <label className="ob-directory-select"><span className="ob-sr-only">{t("directory.paymentRail")}</span>

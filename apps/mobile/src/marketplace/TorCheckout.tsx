@@ -211,7 +211,7 @@ function SeedStep({
             type="text"
             name="username"
             autoComplete="username"
-            value="OpenBazaar Receipt"
+            value={t("torCheckout.receiptAutofillName")}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
@@ -278,7 +278,7 @@ function SeedStep({
             type="text"
             name="username"
             autoComplete="username"
-            value="OpenBazaar Receipt"
+            value={t("torCheckout.receiptAutofillName")}
             readOnly
             tabIndex={-1}
             aria-hidden="true"
