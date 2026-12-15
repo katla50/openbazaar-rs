@@ -1,16 +1,16 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 
 async function navigation(page: Page, label: string, group?: string) {
-  const drawer = page.getByRole('button', { name: 'Open navigation', exact: true })
+  const drawer = page.getByRole('button', { name: 'Åpne navigasjonen', exact: true })
   if (await drawer.isVisible()) await drawer.click()
   const scope = group
     ? page.getByRole('navigation', { name: group, exact: true })
-    : page.getByRole('complementary', { name: 'Main navigation', exact: true })
+    : page.getByRole('complementary', { name: 'Hovednavigasjon', exact: true })
   await scope.getByRole('button', { name: label, exact: true }).click()
 }
 async function setting(page: Page, label: string) {
-  await navigation(page, 'Settings')
-  await page.getByRole('navigation', { name: 'Settings', exact: true }).getByRole('button', { name: label, exact: true }).click()
+  await navigation(page, 'Innstillinger')
+  await page.getByRole('navigation', { name: 'Innstillinger', exact: true }).getByRole('button', { name: label, exact: true }).click()
 }
 async function capture(page: Page, info: TestInfo, name: string) {
   const content = page.locator('.ob-content')
@@ -36,14 +36,14 @@ for (const [width, dark] of [[320, false], [768, true], [1280, false], [1920, tr
       shipTo: 'Test Buyer\n1 Test Street\nTest City, 00000', txids: ['d'.repeat(64)]
     }] } }))
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: /^All products/ })).toBeVisible()
-    await navigation(page, 'Storefront', 'Your store')
-    await expect(page.getByRole('navigation', { name: 'Shopping categories', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /^Alle varer/ })).toBeVisible()
+    await navigation(page, 'Butikkfront', 'Butikken din')
+    await expect(page.getByRole('navigation', { name: 'Kategorier for handel', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Brook and Pine', exact: true, level: 1 })).toBeVisible()
     await capture(page, info, 'storefront')
 
-    await setting(page, 'Store settings')
-    const name = page.getByLabel('Display name', { exact: true })
+    await setting(page, 'Butikkinnstillinger')
+    const name = page.getByLabel('Visningsnavn', { exact: true })
     await expect(name).toBeVisible()
     const grid = name.locator('..').locator('..')
     const nameBox = await name.boundingBox()
@@ -51,11 +51,11 @@ for (const [width, dark] of [[320, false], [768, true], [1280, false], [1920, tr
     expect(nameBox!.width).toBeGreaterThan(gridBox!.width * .9)
     await capture(page, info, 'store-settings')
 
-    await navigation(page, 'Listings', 'Your store')
-    await page.getByRole('button', { name: 'New listing', exact: true }).click()
-    await page.getByRole('button', { name: 'Add option', exact: true }).click()
-    await page.getByLabel('Option name', { exact: true }).selectOption('Size')
-    await page.getByLabel('Values, separated by commas', { exact: true }).fill('Small, Medium, Large')
+    await navigation(page, 'Annonser', 'Butikken din')
+    await page.getByRole('button', { name: 'Ny annonse', exact: true }).click()
+    await page.getByRole('button', { name: 'Legg til valg', exact: true }).click()
+    await page.getByLabel('Navn på valget', { exact: true }).selectOption('Size')
+    await page.getByLabel('Verdier, skilt med komma', { exact: true }).fill('Small, Medium, Large')
     const variant = page.locator('.ob-variant-row').first()
     await expect(variant).toBeVisible()
     await variant.scrollIntoViewIfNeeded()
@@ -66,29 +66,29 @@ for (const [width, dark] of [[320, false], [768, true], [1280, false], [1920, tr
     }
     if (width < 1280) await expect(variant.getByText('SKU', { exact: true })).toBeVisible()
     await capture(page, info, 'variants')
-    await page.getByRole('button', { name: 'Add a shipping service', exact: true }).click()
-    await page.getByLabel('Service', { exact: true }).last().scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: 'Legg til en frakttjeneste', exact: true }).click()
+    await page.getByLabel('Tjeneste', { exact: true }).last().scrollIntoViewIfNeeded()
     await capture(page, info, 'shipping-services')
 
-    await navigation(page, 'Coupons', 'Your store')
+    await navigation(page, 'Rabattkoder', 'Butikken din')
     const coupon = page.locator('.ob-coupon-list tbody tr')
     await expect(coupon).toContainText('WELCOME10')
     expect((await coupon.locator('td').first().boundingBox())!.width).toBeGreaterThan(width <= 640 ? 180 : 90)
     await capture(page, info, 'coupons')
 
-    await navigation(page, 'Sales', 'Your store')
-    await page.getByRole('navigation', { name: 'Sales views', exact: true }).getByRole('button', { name: 'Offers', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Offers', exact: true })).toBeVisible()
+    await navigation(page, 'Salg', 'Butikken din')
+    await page.getByRole('navigation', { name: 'Visninger for salg', exact: true }).getByRole('button', { name: 'Tilbud', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Tilbud', exact: true })).toBeVisible()
     await capture(page, info, 'offers')
-    await page.getByRole('navigation', { name: 'Sales views', exact: true }).getByRole('button', { name: 'Orders', exact: true }).click()
-    await page.getByRole('button', { name: 'Ship order: Hand-thrown stoneware mug', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Ship this order', exact: true })).toBeVisible()
+    await page.getByRole('navigation', { name: 'Visninger for salg', exact: true }).getByRole('button', { name: 'ordrer', exact: true }).click()
+    await page.getByRole('button', { name: 'Send ordren: Hand-thrown stoneware mug', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Send denne ordren', exact: true })).toBeVisible()
     await capture(page, info, 'sale-details')
-    await page.getByRole('button', { name: 'Back to sales', exact: true }).click()
+    await page.getByRole('button', { name: 'Tilbake til salg', exact: true }).click()
 
-    for (const label of ['Content filters', 'Addresses', 'Store labels', 'Home node', 'Lightning', 'Followed stores']) {
+    for (const label of ['Innholdsfiltre', 'Adressene dine', 'Butikketiketter', 'Hjemmenode', 'Lightning', 'Butikker du følger']) {
       await setting(page, label)
-      await expect(page.getByRole('heading', { name: label === 'Addresses' ? 'Your addresses' : label, exact: true, level: 1 })).toBeVisible()
+      await expect(page.getByRole('heading', { name: label, exact: true, level: 1 })).toBeVisible()
       await capture(page, info, label.toLowerCase().replaceAll(' ', '-'))
     }
   })
@@ -120,24 +120,24 @@ test('the Sales sidebar badge shows new sales, then the total after Sales is ope
   await page.route('**/offers', route => route.fulfill({ json: { offers: [] } }))
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /^All products/ })).toBeVisible()
-  const badge = page.getByRole('navigation', { name: 'Your store', exact: true }).locator('.ob-nav-count')
+  await expect(page.getByRole('heading', { name: /^Alle varer/ })).toBeVisible()
+  const badge = page.getByRole('navigation', { name: 'Butikken din', exact: true }).locator('.ob-nav-count')
   await expect(badge).toHaveText('1')
   await expect(badge).toHaveClass(/is-new/)
-  await expect(badge).toHaveAttribute('aria-label', '3 sales, 1 new')
+  await expect(badge).toHaveAttribute('aria-label', '3 salg, 1 nye')
   await page.locator('.ob-sidebar').screenshot({ path: '/tmp/sales-badge-new.png' })
 
-  await navigation(page, 'Sales', 'Your store')
-  await expect(page.getByRole('heading', { name: 'Sales', exact: true })).toBeVisible()
-  await navigation(page, 'Products')
+  await navigation(page, 'Salg', 'Butikken din')
+  await expect(page.getByRole('heading', { name: 'Salg', exact: true })).toBeVisible()
+  await navigation(page, 'Varer')
   await expect(badge).toHaveText('3')
   await expect(badge).not.toHaveClass(/is-new/)
-  await expect(badge).toHaveAttribute('aria-label', '3 sales')
+  await expect(badge).toHaveAttribute('aria-label', '3 salg')
   await page.locator('.ob-sidebar').screenshot({ path: '/tmp/sales-badge-neutral.png' })
 
   sales = [seen, shipped, fresh, saleRow('dd'.repeat(16), 'Awaiting payment', 1797000000)]
   await expect(badge).toHaveClass(/is-new/, { timeout: 15000 })
   await expect(badge).toHaveText('1')
-  await expect(badge).toHaveAttribute('aria-label', '4 sales, 1 new')
+  await expect(badge).toHaveAttribute('aria-label', '4 salg, 1 nye')
 })
 

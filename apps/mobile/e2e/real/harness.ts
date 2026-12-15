@@ -153,20 +153,20 @@ export class TestNode {
 
 /** Onboarding's wallet step in the UI: passphrase, backup phrase, and its confirmation. */
 export async function protectWallet(page: Page, passphrase = PASSPHRASE) {
-  await expect(page.getByRole('heading', { name: 'Protect this wallet' })).toBeVisible()
-  await page.getByLabel('Wallet passphrase', { exact: true }).fill(passphrase)
-  await page.getByLabel('Repeat passphrase', { exact: true }).fill(passphrase)
-  await page.getByRole('button', { name: 'Set passphrase' }).click()
-  await expect(page.getByRole('heading', { name: 'Write down your backup phrase' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Beskytt denne lommeboken' })).toBeVisible()
+  await page.getByLabel('Lommebokpassfrase', { exact: true }).fill(passphrase)
+  await page.getByLabel('Gjenta passfrasen', { exact: true }).fill(passphrase)
+  await page.getByRole('button', { name: 'Sett passfrase' }).click()
+  await expect(page.getByRole('heading', { name: 'Skriv ned sikkerhetskopifrasen din' })).toBeVisible()
   const words = await page.locator('.ob-backup-phrase li').allTextContents()
-  await page.getByRole('button', { name: 'I wrote it down' }).click()
-  const confirm = page.getByRole('heading', { name: 'Confirm your backup' })
+  await page.getByRole('button', { name: 'Jeg har skrevet det ned' }).click()
+  const confirm = page.getByRole('heading', { name: 'Bekreft sikkerhetskopien' })
   if (await confirm.isVisible()) {
     for (const label of await page.locator('.ob-wallet-lock .ob-field span').allTextContents()) {
-      const position = Number(label.replace('Word ', ''))
+      const position = Number(label.replace('Ord ', ''))
       await page.getByLabel(label, { exact: true }).fill(words[position - 1])
     }
-    await page.getByRole('button', { name: 'Confirm backup' }).click()
+    await page.getByRole('button', { name: 'Bekreft sikkerhetskopi' }).click()
   }
   return words
 }

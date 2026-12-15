@@ -118,12 +118,12 @@ test.describe('listing image aspect-ratio and contain verification', () => {
     })
 
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: /^All products/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Alle varer/ })).toBeVisible()
 
     // Filter to seller Marlow Goods so all items on the grid display actual photos:
     // Row 1: Clothbound notebook (Landscape), Stoneware mug (Square), Work shirt (Square), Wool socks (Portrait)
     await page.locator('details.ob-advanced-filters summary').click()
-    await page.getByLabel('Filter by seller').selectOption('Marlow Goods')
+    await page.getByLabel('Filtrer etter selger').selectOption('Marlow Goods')
     await page.locator('details.ob-advanced-filters summary').click()
 
     await expect(page.locator('.ob-product-card', { hasText: 'Wool socks' })).toBeVisible()
@@ -229,7 +229,7 @@ test.describe('listing image aspect-ratio and contain verification', () => {
     })
 
     // 3. Return to products and switch to light mode
-    await page.getByRole('button', { name: 'Back to products' }).click()
+    await page.getByRole('button', { name: 'Tilbake til varer' }).click()
     await expect(page.locator('.ob-product-card', { hasText: 'Wool socks' })).toBeVisible()
 
     await page.evaluate(() => {
@@ -250,7 +250,7 @@ test.describe('listing image aspect-ratio and contain verification', () => {
     })
     await page.locator('.ob-update-pill').click()
 
-    await expect(page.getByRole('heading', { name: 'App updates', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Appoppdateringer', exact: true })).toBeVisible()
     await expect(page.locator('.ob-update-card')).toBeVisible()
 
     // Confirm that the top UpdateBanner is hidden when on the updates section
