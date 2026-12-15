@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import type { StoreSummary } from "../records";
 import { isDemoStore } from "../demoStores";
+import { categoryDisplayName } from "../listingFields";
 import { formatRating, listingCountLabel, monogram, railLabels } from "../storeDirectory";
 import { FollowButton, type SharedDirectory } from "./FollowButton";
 import { MediaImage } from "./SellerKit";
@@ -30,7 +31,7 @@ export function StoreDirectoryCard({ store, onOpen, onFollowChanged, directory }
       </p>
       <ul className="ob-directory-pills" aria-label={t("storeDirectoryCard.pillsAria")}>
         {railLabels(store).map(rail => <li key={rail} className="ob-directory-pill is-rail">{rail}</li>)}
-        {store.categories.slice(0, MAX_CATEGORY_PILLS).map(name => <li key={name} className="ob-directory-pill">{name}</li>)}
+        {store.categories.slice(0, MAX_CATEGORY_PILLS).map(name => <li key={name} className="ob-directory-pill">{categoryDisplayName(name)}</li>)}
       </ul>
     </div>
   </article>;

@@ -407,6 +407,7 @@
   "copyAddress.copy": "Copy address",
   "copyAddress.notAvailable": "Not available",
   "copyAddress.selectText": "Select the text to copy",
+  "copyControl.copy": "Copy {{label}}",
   "couponDraft.amount": "amount",
   "couponDraft.amountInvalid": "Enter a valid discount amount in the selected currency.",
   "couponDraft.codeInvalid": "A coupon code is 3 to 24 uppercase letters, digits or dashes.",

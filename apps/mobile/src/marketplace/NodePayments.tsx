@@ -54,6 +54,7 @@ import { PageHeading } from './PageHeading'
 import { onThisComputer, pairShop, shopPairingMessage } from '../catalog'
 import { copyValueLabel } from '../copyControl'
 import { InfoTip } from './InfoTip'
+import { orderStatusText } from '../orderStatus'
 import { CopyAddress, CopyButton } from './CopyAddress'
 import { pairingKind, pairingWalletPrompt } from '../pairingUi'
 import { SpeedUpPayment } from './SpeedUpPayment'
@@ -502,7 +503,7 @@ export function OrderPayment({
       aria-label={t('nodePayments.paymentFor', { seller: order.seller })}
     >
       <div className='ob-payment-progress' aria-live='polite'>
-        {(!hideStatus || order.status !== initial.status) && <strong>{order.status}</strong>}
+        {(!hideStatus || order.status !== initial.status) && <strong>{orderStatusText(order.status)}</strong>}
         {monero ? (
           <span>
             {t('nodePayments.receivedXmr', { received: monero.receivedXmr, total: monero.amountXmr })}
