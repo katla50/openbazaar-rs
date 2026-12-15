@@ -91,7 +91,7 @@ fn rates_stay_optional_when_the_price_source_cannot_be_reached() {
     let value: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(value["base"], "BTC");
     let currencies = value["currencies"].as_object().unwrap();
-    for code in ["USD", "EUR", "GBP", "JPY"] {
+    for code in ["USD", "EUR", "GBP", "JPY", "NOK"] {
         if let Some(price) = currencies.get(code) {
             let price = price.as_f64().unwrap();
             assert!(price.is_finite() && price > 0.0);

@@ -10,7 +10,7 @@ use openbazaar_protocol::{FiatPrice, Listing};
 use crate::Node;
 
 /// Currencies the node has rates for.
-pub(crate) const CURRENCIES: [&str; 4] = ["USD", "EUR", "GBP", "JPY"];
+pub(crate) const CURRENCIES: [&str; 5] = ["USD", "EUR", "GBP", "JPY", "NOK"];
 
 /// `minor` units of `currency` in sats at `btc_price` (units of the currency per BTC).
 pub(crate) fn sats_for(minor: u64, currency: &str, btc_price: f64) -> Option<u64> {
@@ -60,6 +60,7 @@ mod tests {
     fn minor_units_convert_at_the_rate() {
         assert_eq!(sats_for(2_500, "USD", 100_000.0), Some(25_000));
         assert_eq!(sats_for(150, "JPY", 15_000_000.0), Some(1_000));
+        assert_eq!(sats_for(200_000, "NOK", 2_000_000.0), Some(100_000));
         assert_eq!(sats_for(1, "USD", 0.0), None);
         assert_eq!(sats_for(0, "USD", 100_000.0), None);
     }

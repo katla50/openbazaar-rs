@@ -255,7 +255,7 @@ fn parse_draft(body: &Value, media_has: impl Fn(&[u8; 32]) -> bool) -> Result<Dr
         code if crate::fiat::CURRENCIES.contains(&code) => {
             Pricing::Fiat(FiatPrice { currency: code.to_string(), amount: price, shipping })
         }
-        _ => return Err(StoreError::invalid("Price it in sats, USD, EUR, GBP, or JPY.")),
+        _ => return Err(StoreError::invalid("Price it in sats, NOK, USD, EUR, GBP, or JPY.")),
     };
     let rating = match body["contentRating"].as_str() {
         None => ContentRating::General,
@@ -386,7 +386,7 @@ impl Node {
             value => Some(crate::commerce_draft::parse(value, previous.and_then(|listing| listing.commerce.as_ref())).map_err(StoreError::Invalid)?),
         };
         if commerce.is_some() && fiat.is_none() {
-            return Err(StoreError::invalid("Price a listing with options or shipping services in USD, EUR, GBP, or JPY."));
+            return Err(StoreError::invalid("Price a listing with options or shipping services in NOK, USD, EUR, GBP, or JPY."));
         }
         let stock = match &commerce {
             Some(commerce) if !commerce.variants.is_empty() => commerce.variants.total_stock().min(u64::from(u32::MAX)) as u32,

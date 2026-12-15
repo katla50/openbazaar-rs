@@ -264,7 +264,7 @@ fn bad_listings_are_refused_with_a_reason() {
         ("title", json!(""), "Enter a title"),
         ("price", json!(0), "above zero"),
         ("kind", json!("service"), "physical or a digital"),
-        ("currency", json!("CHF"), "USD, EUR, GBP, or JPY"),
+        ("currency", json!("CHF"), "NOK, USD, EUR, GBP, or JPY"),
         ("images", json!(["11".repeat(32)]), "Upload each image"),
         ("stock", json!(-1), "from 0"),
         ("colour", json!("blue"), "not part of a listing"),
@@ -292,9 +292,18 @@ fn a_fiat_price_is_signed_with_its_sats_at_todays_rate() {
     assert_eq!(priced["price"], json!({ "currency": "USD", "amount": 2_500, "shipping": 500 }));
     assert_eq!((priced["priceSats"].as_u64(), priced["shippingSats"].as_u64()), (Some(25_000), Some(5_000)));
 
+    node.fix_rates(&[("NOK", 2_000_000.0)]);
+    body["currency"] = json!("NOK");
+    body["price"] = json!(200_000);
+    body["shipping"] = json!(20_000);
+    let (status, kroner) = request(&node, "POST", "/store/listings", &body.to_string());
+    assert!(status.contains("200"), "{status} {kroner}");
+    assert_eq!(kroner["price"], json!({ "currency": "NOK", "amount": 200_000, "shipping": 20_000 }));
+    assert_eq!((kroner["priceSats"].as_u64(), kroner["shippingSats"].as_u64()), (Some(100_000), Some(10_000)));
+
     node.fix_rates(&[]);
     let (status, refused) = request(&node, "POST", "/store/listings", &body.to_string());
-    assert!(status.contains("400") && refused["error"].as_str().unwrap().contains("USD rate"), "{status} {refused}");
+    assert!(status.contains("400") && refused["error"].as_str().unwrap().contains("NOK rate"), "{status} {refused}");
 }
 
 #[test]
