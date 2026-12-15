@@ -32,7 +32,9 @@ skal forbli kort, og hver fil som krevde manuell løsning skal stå her.
 - upstream/main har stått på `0c978de` siden oppsettet (sjekket 2026-12-15).
   Ingen synk trengs; `git log main ^upstream/main --oneline` er tom.
 - Ved neste synk: `git fetch upstream`, `git checkout main && git merge
-  upstream/main`, `git push origin main`, og deretter rebase hver `nb-*`- og
-  `pr/*`-gren mot ny `main`. Konfliktflaten å se etter: `src/i18n/en.json` og
-  `nb.json` vokser med hver streng som trekkes ut, så en upstream-endring i en
-  TSX-fil kolliderer bare i den filen — ikke i katalogene.
+  upstream/main`, `git push origin main`, og deretter rebase `nb-i18n-infra`
+  og hver av de oppdelte grenene mot ny `main`. Konfliktflaten å se etter:
+  `src/i18n/en.json` og `nb.json` vokser med hver streng som trekkes ut, så en
+  upstream-endring i en TSX-fil kolliderer bare i den filen — ikke i
+  katalogene. Er diff-flaten blitt for stor, er det fase 1 som har feilet og
+  som må strammes.
