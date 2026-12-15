@@ -1,4 +1,5 @@
 import { paired, parseNetworkName, type NetworkName } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 // Which build is running. The desktop shell sets __OB_SHELL_BUILD__ before the
 // page loads; the node answers GET /version. Both come from the same build
@@ -25,7 +26,7 @@ export function parseBuildInfo(value: unknown): BuildInfo {
     typeof body.buildDate !== 'string' ||
     typeof body.buildKind !== 'string'
   )
-    throw new Error('The build information could not be read.')
+    throw new Error(t('buildInfo.unreadable'))
   return {
     version: body.version,
     commit: body.commit,
@@ -37,7 +38,7 @@ export function parseBuildInfo(value: unknown): BuildInfo {
 
 export function parseNodeBuild(value: unknown): NodeBuild {
   const network = parseNetworkName((value as { network?: unknown } | null)?.network)
-  if (!network) throw new Error('The build information could not be read.')
+  if (!network) throw new Error(t('buildInfo.unreadable'))
   return { ...parseBuildInfo(value), network }
 }
 
@@ -71,7 +72,7 @@ export function buildMismatch(
     node.commit !== UNKNOWN_COMMIT &&
     shell.commit !== node.commit
   if (shell.version === node.version && !commits) return null
-  return `This app is ${shell.version} (${commitLabel(shell)}) but its node is ${node.version} (${commitLabel(node)}). Quit OpenBazaar and reinstall it so both come from the same build.`
+  return t('buildInfo.mismatch', { appVersion: shell.version, appCommit: commitLabel(shell), nodeVersion: node.version, nodeCommit: commitLabel(node) })
 }
 
 /// "OpenBazaar 0.1.0 · a1b2c3d · testnet4". The shell's build is the app's
@@ -96,7 +97,7 @@ export function buildReport(
     `${build.version} ${commitLabel(build)} ${build.buildKind} build ${build.buildDate}`
   return [
     versionLine(shell, node) ?? 'OpenBazaar',
-    `App: ${shell ? describe(shell) : 'browser (no desktop shell)'}`,
-    `Node: ${node ? `${describe(node)} ${node.network}` : 'not reachable'}`
+    t('buildInfo.reportApp', { build: shell ? describe(shell) : t('buildInfo.reportBrowser') }),
+    t('buildInfo.reportNode', { build: node ? `${describe(node)} ${node.network}` : t('buildInfo.reportUnreachable') })
   ].join('\n')
 }

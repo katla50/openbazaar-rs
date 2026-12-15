@@ -12,6 +12,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
+import { t } from "../i18n/index.ts";
 import { isPlainText } from "../directStore.ts";
 import { displayText } from "../safeText.ts";
 import { verifyStoreRecord } from "../records.ts";
@@ -170,7 +171,7 @@ export function buildBip21Uri(address: string, amountSats: number): string {
 export function sanitizeSellerText(text: unknown, max: number, multiline: boolean): string {
   if (typeof text !== "string") return "";
   if (!isPlainText(text, multiline)) {
-    throw new Error("The seller sent hostile control or direction characters.");
+    throw new Error(t("buyerLight.hostileChars"));
   }
   return displayText(text, max);
 }
@@ -222,7 +223,7 @@ export function applySellerUpdate(
   nowSecs: number = Math.floor(Date.now() / 1000),
 ): LightOrderRecord {
   if (order.pinnedSellerHex && order.pinnedSellerHex !== sellerSenderHex) {
-    throw new Error("That update was not signed by this order's seller.");
+    throw new Error(t("buyerLight.updateUnsigned"));
   }
   let next: LightOrderRecord = {
     ...order,
@@ -235,7 +236,7 @@ export function applySellerUpdate(
 
   const kind = body.kind;
   if (kind === "declined" && next.status === "Awaiting seller") {
-    const reason = sanitizeSellerText(body.reason ?? "The seller declined the order.", 400, true) || "The seller declined the order.";
+    const reason = sanitizeSellerText(body.reason ?? t("buyerLight.defaultDeclineReason"), 400, true) || t("buyerLight.defaultDeclineReason");
     return { ...next, status: "Declined by the seller", declinedReason: reason };
   }
 
@@ -248,14 +249,14 @@ export function applySellerUpdate(
       return {
         ...next,
         status: "Declined by the seller",
-        declinedReason: `The seller's payment address is not valid on ${next.network}. Nothing was paid.`,
+        declinedReason: t("buyerLight.badSellerAddress", { network: next.network }),
       };
     }
     if (amountSats <= 0 || amountSats > ceiling) {
       return {
         ...next,
         status: "Declined by the seller",
-        declinedReason: `The seller asked ${amountSats} sats; checkout showed ${next.estimateSats}. Nothing was paid.`,
+        declinedReason: t("buyerLight.priceCeiling", { asked: amountSats, shown: next.estimateSats }),
       };
     }
     next = {
@@ -361,17 +362,17 @@ export function buildOfflineDisputeBundle(
   assertEscrowAllowed(order.network, order.rail);
   const cleanMemo = memo.trim();
   if (!cleanMemo || cleanMemo.length > 1000) {
-    throw new Error("Describe the problem in 1 to 1000 characters.");
+    throw new Error(t("buyerLight.disputeMemoLength"));
   }
   if (!isPlainText(cleanMemo, true)) {
-    throw new Error("The dispute memo contains invalid control or direction characters.");
+    throw new Error(t("buyerLight.disputeMemoChars"));
   }
   if (!order.escrow) {
-    throw new Error("This order has no retained escrow contract to dispute.");
+    throw new Error(t("buyerLight.noEscrowContract"));
   }
   const store = verifyStoreRecord(order.storeRecordHex);
   if (!store || store.key !== order.storeId) {
-    throw new Error("The retained store record failed signature verification.");
+    throw new Error(t("buyerLight.storeSignatureFailed"));
   }
   const buyerEscrow = deriveEscrowKey(seed, order.escrow.buyerKeyIndex);
   const verified = verifySignedEscrowContract({

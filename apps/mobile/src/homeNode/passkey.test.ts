@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
 import { bytesToHex } from "@noble/hashes/utils.js";
 
 import { boundChallenge, passkeyKeyText } from "./passkey.ts";
+
+setLocale("en");
 
 test("a passkey's public key is sent as the compressed P-256 point", async () => {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);

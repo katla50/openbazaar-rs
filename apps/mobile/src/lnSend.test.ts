@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { lnAddressProblem, lnInvoiceOf, lnInvoiceProblem, parseLnInvoiceQuote, parseLnWithdrawQuote } from "./lnSend.ts";
+
+setLocale("en");
 
 const SIGNET_INVOICE = "lntbs200u1pjexample";
 

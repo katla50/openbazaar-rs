@@ -3,6 +3,7 @@
 // missing or very old one shows "Price unavailable", never a guessed number.
 
 import { paired, type CurrencyCode, type RateTable } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 const CURRENCIES: readonly CurrencyCode[] = ['USD', 'EUR', 'GBP', 'JPY']
 
@@ -53,12 +54,12 @@ export function formatFiat(value: number, currency: CurrencyCode): string {
 
 export function rateAgeLabel(ageSecs: number): string {
   const minutes = Math.floor(ageSecs / 60)
-  return minutes < 60 ? `price from ${minutes} min ago` : `price from ${Math.floor(minutes / 60)}h ago`
+  return minutes < 60 ? t('walletFiat.priceAgeMinutes', { minutes }) : t('walletFiat.priceAgeHours', { hours: Math.floor(minutes / 60) })
 }
 
 export type FiatView = { estimate: string | null; note: string | null }
 
-export const TEST_COINS_NOTE = 'Test coins · no monetary value'
+export const TEST_COINS_NOTE = t('walletFiat.testCoinsNote')
 
 /**
  * The line under a balance. `coins` is the amount in whole BTC or XMR.
@@ -67,9 +68,9 @@ export const TEST_COINS_NOTE = 'Test coins · no monetary value'
 export function fiatView({ coins, rate, currency, testCoins, now = Date.now() }: { coins: number; rate: CoinRate | null | undefined; currency: CurrencyCode; testCoins: boolean; now?: number }): FiatView {
   const price = rate?.currencies[currency]
   const ageSecs = rate?.asOf == null ? null : Math.max(0, (now - rate.asOf) / 1000)
-  if (!rate || !price || (ageSecs != null && ageSecs > UNUSABLE_AFTER_SECS)) return { estimate: null, note: testCoins ? TEST_COINS_NOTE : 'Price unavailable' }
+  if (!rate || !price || (ageSecs != null && ageSecs > UNUSABLE_AFTER_SECS)) return { estimate: null, note: testCoins ? TEST_COINS_NOTE : t('walletFiat.priceUnavailable') }
   const notes: string[] = []
-  if (testCoins) notes.push(rate.fixed ? 'at a fixed test rate · test coins, no value' : 'at mainnet price · test coins, no value')
+  if (testCoins) notes.push(t(rate.fixed ? 'walletFiat.testFixedRate' : 'walletFiat.testMainnetRate'))
   if (ageSecs != null && ageSecs > STALE_AFTER_SECS) notes.push(rateAgeLabel(ageSecs))
   const value = formatFiat(coins * price, currency)
   return { estimate: value.startsWith('<') ? value : `≈ ${value}`, note: notes.length ? notes.join(' · ') : null }

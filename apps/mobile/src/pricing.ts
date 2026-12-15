@@ -5,6 +5,7 @@
 // and how they check the seller's quote.
 
 import type { Coupon, ListingTerms, Offer } from "./commerce.ts";
+import { t } from "./i18n/index.ts";
 
 export type Delivery = { service: number } | "pickup" | "digital";
 
@@ -18,25 +19,25 @@ export type QuoteError =
   | "CouponDates" | "CouponScope" | "CouponMinimum" | "Overflow";
 
 export const QUOTE_ERRORS: Record<QuoteError, string> = {
-  Empty: "The package is empty.",
-  NotFiat: "A listing has no fiat price.",
-  MixedStores: "A package is from one store.",
-  MixedCurrencies: "A package is priced in one currency.",
-  NoSuchVariant: "Choose an option the listing offers.",
-  Away: "The seller is not taking orders for this listing.",
-  BadQuantity: "A quantity is at least 1.",
-  OverLimit: "That is more than the seller sells in one order.",
-  NoSuchService: "Choose a shipping service the listing offers.",
-  NoPickup: "The listing has no local pickup.",
-  WrongDelivery: "Digital listings are delivered, physical ones shipped.",
-  NotShippable: "The shipping service does not reach that country.",
-  BadOffer: "The offer is not for this line or not from this seller.",
-  OfferExpired: "The offer has expired.",
-  BadCoupon: "The coupon is not from this seller.",
-  CouponDates: "The coupon is not valid today.",
-  CouponScope: "The coupon does not cover anything in this package.",
-  CouponMinimum: "The package does not reach the coupon's minimum.",
-  Overflow: "The amount is too large.",
+  get Empty() { return t("pricing.error.empty"); },
+  get NotFiat() { return t("pricing.error.notFiat"); },
+  get MixedStores() { return t("pricing.error.mixedStores"); },
+  get MixedCurrencies() { return t("pricing.error.mixedCurrencies"); },
+  get NoSuchVariant() { return t("pricing.error.noSuchVariant"); },
+  get Away() { return t("pricing.error.away"); },
+  get BadQuantity() { return t("pricing.error.badQuantity"); },
+  get OverLimit() { return t("pricing.error.overLimit"); },
+  get NoSuchService() { return t("pricing.error.noSuchService"); },
+  get NoPickup() { return t("pricing.error.noPickup"); },
+  get WrongDelivery() { return t("pricing.error.wrongDelivery"); },
+  get NotShippable() { return t("pricing.error.notShippable"); },
+  get BadOffer() { return t("pricing.error.badOffer"); },
+  get OfferExpired() { return t("pricing.error.offerExpired"); },
+  get BadCoupon() { return t("pricing.error.badCoupon"); },
+  get CouponDates() { return t("pricing.error.couponDates"); },
+  get CouponScope() { return t("pricing.error.couponScope"); },
+  get CouponMinimum() { return t("pricing.error.couponMinimum"); },
+  get Overflow() { return t("pricing.error.overflow"); },
 };
 
 export const NO_VARIANT = "0000000000000000";

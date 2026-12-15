@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 
 import { openJson, sealJson } from "./seal.ts";
+
+setLocale("en");
 
 test("sealed files open only under their key and refuse tampering", () => {
   const key = new Uint8Array(32).fill(1);

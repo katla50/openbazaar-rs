@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { bannerView, canCheckNow, dismissKey, downloadProgress, pillText, retryAction, settingsSummary } from './updateView.ts'
 import type { UpdateStatus } from './updater.ts'
+
+setLocale("en");
 
 const MB = 1024 * 1024
 

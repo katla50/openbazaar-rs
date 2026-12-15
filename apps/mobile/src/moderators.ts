@@ -1,4 +1,5 @@
 import { paired } from "./catalog.ts";
+import { t } from "./i18n/index.ts";
 import { parseFeeKind, type FeeKind } from "./disputeFee.ts";
 
 // Moderators as the node knows them. A moderator is its key: the node checks
@@ -66,7 +67,7 @@ const tags = (value: unknown) => (Array.isArray(value) ? value.filter((tag): tag
 
 function parseModerator(value: unknown): KnownModerator {
   const r = record(value);
-  if (typeof r.id !== "string" || !/^[0-9a-f]{64}$/.test(r.id)) throw new Error("The node returned an unreadable moderator.");
+  if (typeof r.id !== "string" || !/^[0-9a-f]{64}$/.test(r.id)) throw new Error(t("moderators.unreadable"));
   const track = r.trackRecord && typeof r.trackRecord === "object" ? record(r.trackRecord) : null;
   return {
     id: r.id,
@@ -85,13 +86,13 @@ function parseModerator(value: unknown): KnownModerator {
 
 export function parseModerators(value: unknown): KnownModerator[] {
   const list = record(value).moderators;
-  if (!Array.isArray(list)) throw new Error("The node returned an unreadable list of moderators.");
+  if (!Array.isArray(list)) throw new Error(t("moderators.listUnreadable"));
   return list.map(parseModerator);
 }
 
 export function parseOwnModerator(value: unknown): OwnModerator {
   const r = record(value);
-  if (typeof r.published !== "boolean") throw new Error("The node returned an unreadable moderator profile.");
+  if (typeof r.published !== "boolean") throw new Error(t("moderators.profileUnreadable"));
   const track = record(r.trackRecord);
   const builtIn = record(r.builtIn);
   return {
@@ -117,10 +118,17 @@ export const shortKey = (id: string) => `${id.slice(0, 8)}…${id.slice(-6)}`;
 
 /** What the node could verify about a moderator's past rulings, in words. */
 export function trackRecordText(moderator: Pick<KnownModerator, "builtIn" | "trackRecord">): string {
-  if (moderator.builtIn) return "Test moderator with public keys. No track record.";
+  if (moderator.builtIn) return t("moderators.builtInTrack");
   const track = moderator.trackRecord;
-  if (!track) return "Track record not checked yet.";
-  const rulings = track.rulings ? `${track.rulings} signed public ${track.rulings === 1 ? "ruling" : "rulings"} across ${track.stores} ${track.stores === 1 ? "store" : "stores"}.` : "No public rulings yet.";
+  if (!track) return t("moderators.notChecked");
+  const rulings = track.rulings
+    ? t("moderators.rulingsAcross", {
+        rulings: track.rulings,
+        ruling: t(track.rulings === 1 ? "moderators.ruling.one" : "moderators.ruling.other"),
+        stores: track.stores,
+        store: t(track.stores === 1 ? "moderators.store.one" : "moderators.store.other"),
+      })
+    : t("moderators.noPublicRulings");
   const cases = caseCountsText(track.cases);
   return cases ? `${rulings} ${cases}` : rulings;
 }
@@ -128,17 +136,20 @@ export function trackRecordText(moderator: Pick<KnownModerator, "builtIn" | "tra
 /** The filing-fee cases in words, or "" when there are none. */
 export function caseCountsText(cases: CaseCounts): string {
   if (!cases.accepted && !cases.decided) return "";
-  const parts = [`${cases.accepted} paid ${cases.accepted === 1 ? "case" : "cases"}`, `${cases.decided} decided`];
-  if (cases.denied) parts.push(`${cases.denied} denied`);
-  if (cases.recused) parts.push(`${cases.recused} recused and refunded`);
-  if (cases.overdue) parts.push(`${cases.overdue} overdue`);
+  const parts = [
+    t(cases.accepted === 1 ? "moderators.cases.paid.one" : "moderators.cases.paid.other", { count: cases.accepted }),
+    t("moderators.cases.decided", { count: cases.decided }),
+  ];
+  if (cases.denied) parts.push(t("moderators.cases.denied", { count: cases.denied }));
+  if (cases.recused) parts.push(t("moderators.cases.recused", { count: cases.recused }));
+  if (cases.overdue) parts.push(t("moderators.cases.overdue", { count: cases.overdue }));
   return `${parts.join(", ")}.`;
 }
 
 /** What one dispute with `moderator` costs, as a buyer or seller compares them. */
 export function feeText(moderator: Pick<KnownModerator, "feeKind" | "feeSats">): string {
-  if (moderator.feeKind === "ruling") return `Fee ${moderator.feeSats.toLocaleString()} sats if a dispute is ruled`;
-  return moderator.feeSats ? `Opening a dispute costs ${moderator.feeSats.toLocaleString()} sats` : "No filing fee";
+  if (moderator.feeKind === "ruling") return t("moderators.feeRuling", { sats: moderator.feeSats.toLocaleString() });
+  return moderator.feeSats ? t("moderators.feeFiling", { sats: moderator.feeSats.toLocaleString() }) : t("moderators.feeNoFiling");
 }
 
 /** Language tags as the owner types them: "en, pt-br". */

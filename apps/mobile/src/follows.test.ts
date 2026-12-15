@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { admittedStoreIds, followNotice, storesOf } from "./follows.ts";
+
+setLocale("en");
 
 const cedar = "aa".repeat(32);
 

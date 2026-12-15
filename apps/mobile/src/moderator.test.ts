@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { canDecide, canRecuse, caseFeeText, disputeState, parseDisputes, parseDisputeTracking, parseRefundQuote, partyName } from "./moderator.ts";
+
+setLocale("en");
 
 const letter = (favors: string, ruled = false) => ({ id: "ab".repeat(16), favors, memo: "No parcel arrived.", outpoint: `${"cd".repeat(32)}:0`, receivedHeight: 160400, ruled });
 

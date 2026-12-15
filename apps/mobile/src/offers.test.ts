@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { answerSubmission, offerSubmission, parseWaitingBids, OFFER_ROUTE } from "./offers.ts";
+
+setLocale("en");
 
 const draft = {
   listingHash: "ab".repeat(32),

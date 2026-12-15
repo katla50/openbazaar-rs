@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import {
   CLASSIFIEDS_ROUTE,
@@ -9,6 +10,8 @@ import {
   parseContactThread,
   parseContactThreads,
 } from "./classifieds.ts";
+
+setLocale("en");
 
 test("a classified post is trimmed and refuses empty text or an overlong life", () => {
   const sent = classifiedSubmission({

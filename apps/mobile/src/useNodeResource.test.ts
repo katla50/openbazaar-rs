@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
+
+setLocale("en");
 
 // No DOM or renderer here: useNodeResource runs against a minimal hook
 // runtime (state, refs, callbacks, effects for one component), and a fake

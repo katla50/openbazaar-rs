@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 
 import type { ListingHeader } from "../catalog";
 import { DEFAULT_SAFETY, matchedKeyword, parseKeywords, parseSafety, safetyVerdict, toggleHidden, visibleListings, type LabelerLabel, type SafetySettings } from "./filter.ts";
+
+setLocale("en");
 
 function listing(overrides: Partial<ListingHeader> = {}): ListingHeader {
   return {

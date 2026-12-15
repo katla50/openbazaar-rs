@@ -1,4 +1,5 @@
 import { NodeApiError, paired, parseNetworkName, type NetworkName } from './catalog.ts'
+import { t } from './i18n/index.ts'
 import { passphraseError } from './walletLock.ts'
 
 /** A send from the node's bitcoin wallet, exactly as the node will enforce it. */
@@ -20,16 +21,16 @@ export type BitcoinSent = { txid: string; amountSats: number; feeSats: number }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable send response.')
+    throw new Error(t('sendApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid amount.')
+    throw new Error(t('walletApi.invalidAmount'))
   return value
 }
 function text(value: unknown): string {
-  if (typeof value !== 'string' || !value) throw new Error('The node returned an incomplete send quote.')
+  if (typeof value !== 'string' || !value) throw new Error(t('sendApi.incompleteQuote'))
   return value
 }
 
@@ -54,13 +55,13 @@ export function bitcoinAddressOf(input: string): string {
  */
 export function bitcoinAddressProblem(address: string, network: NetworkName): string | null {
   const value = bitcoinAddressOf(address)
-  if (!value) return 'Enter the address to send to.'
+  if (!value) return t('sendApi.addressRequired')
   const kind = bitcoinAddressKind(value)
-  if (!kind) return 'That is not a bitcoin address.'
+  if (!kind) return t('sendApi.notBitcoinAddress')
   if (kind !== network)
     return network === 'testnet4'
-      ? `That is a ${kind} address. This wallet holds testnet4 coins; send only to a testnet4 address.`
-      : `That is a ${kind} address. This wallet holds real bitcoin; send only to a mainnet address.`
+      ? t('walletSend.wrongNetworkTestnet', { kind })
+      : t('walletSend.wrongNetworkMainnet', { kind })
   return null
 }
 
@@ -77,8 +78,8 @@ export function bitcoinAddressKind(value: string): 'mainnet' | 'testnet4' | 'reg
 export function parseBitcoinQuote(value: unknown): BitcoinSendQuote {
   const r = record(value)
   const network = parseNetworkName(r.network)
-  if (!network) throw new Error('The node quoted an unknown bitcoin network.')
-  if (typeof r.feeRateSatVb !== 'number' || !(r.feeRateSatVb > 0)) throw new Error('The node quoted an invalid fee rate.')
+  if (!network) throw new Error(t('walletApi.unknownQuotedBitcoinNetwork'))
+  if (typeof r.feeRateSatVb !== 'number' || !(r.feeRateSatVb > 0)) throw new Error(t('walletApi.invalidFeeRate'))
   return {
     quote: text(r.quote),
     network,
@@ -126,6 +127,6 @@ export function heldBack(message: string): boolean {
 /** What to tell the user about a failed quote or send. */
 export function sendError(e: unknown, fallback: string): string {
   if (e instanceof NodeApiError && e.status === 502)
-    return `The node could not reach the network, so nothing was sent. Check its connection (and Tor) and try again. ${e.message}`
+    return t('walletSend.networkUnreachable', { message: e.message })
   return passphraseError(e, fallback)
 }

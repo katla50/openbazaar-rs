@@ -6,6 +6,7 @@
 
 import type { Commerce } from "./commerce.ts";
 import { TAXONOMY } from "./commerceDraft.ts";
+import { t } from "./i18n/index.ts";
 import { displayText } from "./safeText.ts";
 
 export type CategoryFields = { taxonomy: string; subcategory: string };
@@ -43,9 +44,9 @@ export function categoryFieldsOf(category: string, taxonomy: number): CategoryFi
 /// the category by name alone and has no room for a subcategory.
 export function signedCategory(fields: CategoryFields, fiat: boolean): { category: string; taxonomy: number } | string {
   const top = /^\d+$/.test(fields.taxonomy.trim()) ? byId(Number(fields.taxonomy)) : null;
-  if (!top) return "Choose a category.";
+  if (!top) return t("listingFields.chooseCategory");
   const subcategory = fields.subcategory.trim();
-  if (bytes(subcategory) > MAX_CATEGORY) return `A subcategory is at most ${MAX_CATEGORY} characters.`;
+  if (bytes(subcategory) > MAX_CATEGORY) return t("listingFields.subcategoryTooLong", { max: MAX_CATEGORY });
   return fiat ? { category: subcategory || top.name, taxonomy: top.id } : { category: top.name, taxonomy: 0 };
 }
 

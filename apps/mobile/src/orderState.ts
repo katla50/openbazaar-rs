@@ -5,6 +5,7 @@
 // The screen has to know the rail before it offers a wallet button or a QR,
 // because those controls move different money.
 
+import { t } from './i18n/index.ts'
 import { formatXmr, XMR_CONFIRMATIONS } from './xmr.ts'
 import { formatZec, ZEC_CONFIRMATIONS } from './zec.ts'
 
@@ -78,17 +79,13 @@ export function canOfferBitcoinPay(
   return false
 }
 
-/** What a buyer is told before paying a store on another node directly. It is the same for every store: the node cannot check a seller's history. */
-export const DIRECT_PAY_WARNING =
-  'This payment goes straight to the seller. There is no escrow and no moderator, and this app cannot vouch for the seller. A payment cannot be reversed.'
-
 /** The warning to show with the payment details of a direct order to a store on another node, until the buyer has paid. */
 export function directPayWarning(
   order: { status: string; remote?: unknown; payTxid?: string | null },
   kind: PayKind
 ): string | null {
   const unpaid = order.status === ORDER_STATUS.awaitingPayment && !order.payTxid
-  return order.remote && kind !== 'escrow' && unpaid ? DIRECT_PAY_WARNING : null
+  return order.remote && kind !== 'escrow' && unpaid ? t('orderState.directPayWarning') : null
 }
 
 /** Confirmations an order needs: what its Monero or Zcash payment names, or the node's bitcoin setting. */
@@ -184,7 +181,7 @@ export type ZcashDue = {
 export function sellerZcashNote(order: { remote?: unknown; totalSats: number; payment?: { rail?: string; zcash?: ZcashFields | null } | null }): string | null {
   const rate = order.payment?.rail === 'zec' ? order.payment.zcash?.satsPerZec : null
   if (!order.remote || !rate) return null
-  return `The seller's node set the amount: ${order.totalSats.toLocaleString('en-US')} sats at its rate of ${rate.toLocaleString('en-US')} sats for 1 ZEC. It watches this address and tells your node when the payment arrives.`
+  return t('orderState.sellerZcashNote', { sats: order.totalSats.toLocaleString('en-US'), rate: rate.toLocaleString('en-US') })
 }
 
 /** What a Zcash order still asks for. Received counts Ironwood notes only, as the node does. */

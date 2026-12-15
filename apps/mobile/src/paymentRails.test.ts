@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { LIGHTNING_OFF, MONERO_OFF, STORE_NOT_OPEN, ZCASH_OFF, lightningOffer, moneroOffer, zcashOffer, type LightningRail } from "./paymentRails.ts";
+
+setLocale("en");
 
 const ready = { enabled: true, accepts: false, problem: null };
 const lightning = (over: Partial<LightningRail> = {}): LightningRail => ({

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { parseBuyerOrder } from "./catalog.ts";
 import { feeText, languagesOf, parseModerators, parseOwnModerator, shortKey, trackRecordText } from "./moderators.ts";
+
+setLocale("en");
 
 const id = "8f".repeat(32);
 const known = (extra: Record<string, unknown> = {}) => ({ id, name: "Ines Varga", description: "Rules within two days.", terms: "", languages: ["en", "pt-br"], feeSats: 1500, address: "http://127.0.0.1:9000", builtIn: false, accepted: true, trackRecord: { rulings: 3, stores: 2, checkedAt: 1700000000 }, ...extra });

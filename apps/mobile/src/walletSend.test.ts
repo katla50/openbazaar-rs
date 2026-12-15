@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { NodeApiError } from "./catalog.ts";
 import { bitcoinAddressOf, bitcoinAddressProblem, heldBack, parseBitcoinQuote, parseSats, quoteExpired, sendError } from "./walletSend.ts";
+
+setLocale("en");
 
 const TESTNET = "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx";
 const MAINNET = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";

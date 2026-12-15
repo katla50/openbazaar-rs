@@ -1,4 +1,5 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 
 import { LAN_HOST, jsonBody, jsonOf, lanExchange, probeLan, type Channels, type NodeLink, type Via } from "./client.ts";
 import { decodeResponse, encodeRequest, type RawResponse } from "./http1.ts";
@@ -51,8 +52,8 @@ async function call(channels: Channels, route: PairRoute, method: string, path: 
 }
 
 const REFUSALS: Record<string, string> = {
-  code_taken: "Another device already used this code. Make a new one on your node.",
-  paused: "Too many wrong codes. Pairing is paused for a few minutes.",
+  code_taken: "homeNode.codeTaken",
+  paused: "homeNode.paused",
 };
 
 // A code's pairing onion is new: for its first minute or two some Tor
@@ -66,9 +67,9 @@ async function ask(channels: Channels, route: PairRoute, body: Uint8Array, patie
       return await call(channels, route, "POST", "/pair/request", body, REQUEST_TIMEOUT_MS);
     } catch (err) {
       if (route.via !== "tor") throw err;
-      const reason = err instanceof Error && err.message ? err.message : "no answer";
+      const reason = err instanceof Error && err.message ? err.message : t("homeNode.noAnswer");
       if (Date.now() >= until) {
-        throw new PairingError(`Your node did not answer over Tor (${reason}). Check that the code is still showing on your node and that this phone is online, then try again.`);
+        throw new PairingError(t("homeNode.torTimeout", { reason }));
       }
       patience.retrying?.(reason);
       await new Promise(resolve => setTimeout(resolve, patience.pauseMs));
@@ -96,20 +97,20 @@ export async function requestPairing(channels: Channels, code: PairingCode, requ
   const answer = await ask(channels, route, body, { ...PATIENCE, ...patience });
   const value = jsonOf(answer.body);
   if (answer.status !== 202) {
-    const known = typeof value.code === "string" ? REFUSALS[value.code] : undefined;
-    throw new PairingError(known ?? (typeof value.error === "string" ? value.error : `The node refused the request (${answer.status}).`), value.code as string | undefined);
+    const known = typeof value.code === "string" && REFUSALS[value.code] ? t(REFUSALS[value.code]) : undefined;
+    throw new PairingError(known ?? (typeof value.error === "string" ? value.error : t("homeNode.refusedRequest", { status: answer.status })), value.code as string | undefined);
   }
   if (typeof value.requestId !== "string" || typeof value.nodeKey !== "string" || !/^[0-9a-f]{64}$/.test(value.nodeKey)) {
-    throw new PairingError("The node sent an unreadable answer.");
+    throw new PairingError(t("homeNode.unreadableAnswer"));
   }
   const nodePublic = hexToBytes(value.nodeKey);
   if (code.nodePublic && bytesToHex(code.nodePublic) !== value.nodeKey) {
-    throw new PairingError("The node that answered is not the one in the QR code. Do not continue.");
+    throw new PairingError(t("homeNode.wrongNode"));
   }
   const pictures = sas(code.secret, nodePublic, text);
   const names = Array.isArray(value.sasNames) ? value.sasNames : [];
   if (names.length && names.join(" ") !== pictures.map(p => p.name).join(" ")) {
-    throw new PairingError("The node's pictures do not match this phone's. Do not continue.");
+    throw new PairingError(t("homeNode.picturesMismatch"));
   }
   return {
     requestId: value.requestId,
@@ -125,14 +126,14 @@ export async function pollPairing(channels: Channels, pending: PendingPairing, k
   const answer = await call(channels, pending.route, "GET", `/pair/status/${pending.requestId}`, new Uint8Array(), POLL_TIMEOUT_MS);
   const value = jsonOf(answer.body);
   if (answer.status === 404) return { state: "expired" };
-  if (answer.status !== 200) throw new PairingError(typeof value.error === "string" ? value.error : `The node answered ${answer.status}.`);
+  if (answer.status !== 200) throw new PairingError(typeof value.error === "string" ? value.error : t("homeNode.answered", { status: answer.status }));
   if (value.state === "pending" || value.state === "rejected" || value.state === "expired") return { state: value.state };
-  if (value.state !== "approved") throw new PairingError("The node sent an unreadable answer.");
+  if (value.state !== "approved") throw new PairingError(t("homeNode.unreadableAnswer"));
   const onion = typeof value.onion === "string" ? value.onion.toLowerCase().replace(/\.onion$/, "") : "";
   const nodeId = nodeIdOf(pending.nodePublic);
   const deviceId = deviceIdOf(keyText);
   if (value.nodeId !== nodeId || value.deviceId !== deviceId || !/^[a-z2-7]{56}$/.test(onion)) {
-    throw new PairingError("The node approved a different device or sent a mismatched id. Pair again.");
+    throw new PairingError(t("homeNode.mismatchedApproval"));
   }
   const lan = Array.isArray(value.lan) ? value.lan.filter((item): item is string => typeof item === "string") : [];
   return {

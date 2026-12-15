@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "../i18n/index.ts";
 
 import { parseTorHealth, torWarning } from "./torHealth.ts";
+
+setLocale("en");
 
 const when = (secs: number) => `t${secs}`;
 /// What a node sends: more than the page reads.

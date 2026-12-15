@@ -15,6 +15,7 @@ import { expand, extract } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 
+import { t } from "../i18n/index.ts";
 import { taggedHash } from "./keys.ts";
 
 const HPKE_VERSION = utf8ToBytes("HPKE-v1");
@@ -81,7 +82,7 @@ function keyScheduleBase(sharedSecret: Uint8Array, info: Uint8Array): { key: Uin
 
 /** RFC 9180 HPKE Base Seal (X25519 + HKDF-SHA256 + ChaCha20Poly1305). */
 export function hpkeSealBase(recipientPub: Uint8Array, info: Uint8Array, plaintext: Uint8Array): { enc: Uint8Array; ciphertext: Uint8Array } {
-  if (recipientPub.length !== 32) throw new Error("Recipient key must be 32 bytes.");
+  if (recipientPub.length !== 32) throw new Error(t("buyerLightMail.recipientKeyLength"));
   const skE = randomBytes(32);
   const enc = x25519.getPublicKey(skE);
   const dh = x25519.getSharedSecret(skE, recipientPub);
@@ -95,7 +96,7 @@ export function hpkeSealBase(recipientPub: Uint8Array, info: Uint8Array, plainte
 
 /** RFC 9180 HPKE Base Open (X25519 + HKDF-SHA256 + ChaCha20Poly1305). */
 export function hpkeOpenBase(recipientSecret: Uint8Array, enc: Uint8Array, info: Uint8Array, ciphertext: Uint8Array): Uint8Array {
-  if (recipientSecret.length !== 32 || enc.length !== 32) throw new Error("Bad HPKE key length.");
+  if (recipientSecret.length !== 32 || enc.length !== 32) throw new Error(t("buyerLightMail.hpkeKeyLength"));
   const pkR = x25519.getPublicKey(recipientSecret);
   const dh = x25519.getSharedSecret(recipientSecret, enc);
   const kemContext = concatBytes(enc, pkR);
@@ -119,7 +120,7 @@ function letterDigest(kind: number, recipient: Uint8Array, sender: Uint8Array, m
 
 function encodeSignedEnvelope(kind: number, recipient: Uint8Array, senderSecret: Uint8Array, body: Uint8Array, paddedLen: number): Uint8Array {
   if (OBLT_OVERHEAD + body.length > paddedLen) {
-    throw new Error("Letter body does not fit its size bucket.");
+    throw new Error(t("buyerLightMail.bodyBucket"));
   }
   const senderPub = schnorr.getPublicKey(senderSecret);
   const messageId = randomBytes(16);
@@ -139,23 +140,23 @@ function encodeSignedEnvelope(kind: number, recipient: Uint8Array, senderSecret:
 }
 
 function decodeSignedEnvelope(kind: number, recipient: Uint8Array, plaintext: Uint8Array): { senderHex: string; messageIdHex: string; body: Uint8Array } {
-  if (plaintext.length < OBLT_OVERHEAD) throw new Error("Envelope too short.");
-  for (let i = 0; i < 4; i++) if (plaintext[i] !== OBLT_MAGIC[i]) throw new Error("Bad envelope magic.");
-  if (plaintext[4] !== 1 || plaintext[5] !== kind) throw new Error("Bad envelope version or kind.");
+  if (plaintext.length < OBLT_OVERHEAD) throw new Error(t("buyerLightMail.envelopeShort"));
+  for (let i = 0; i < 4; i++) if (plaintext[i] !== OBLT_MAGIC[i]) throw new Error(t("buyerLightMail.badMagic"));
+  if (plaintext[4] !== 1 || plaintext[5] !== kind) throw new Error(t("buyerLightMail.badVersionKind"));
   const sender = plaintext.subarray(6, 38);
   const messageId = plaintext.subarray(38, 54);
   const bodyLen = readU32le(plaintext, 54);
   const bodyEnd = 58 + bodyLen;
   const sigEnd = bodyEnd + 64;
-  if (sigEnd > plaintext.length) throw new Error("Envelope truncated.");
+  if (sigEnd > plaintext.length) throw new Error(t("buyerLightMail.envelopeTruncated"));
   for (let i = sigEnd; i < plaintext.length; i++) {
-    if (plaintext[i] !== 0) throw new Error("Non-zero padding.");
+    if (plaintext[i] !== 0) throw new Error(t("buyerLightMail.nonZeroPadding"));
   }
   const body = plaintext.subarray(58, bodyEnd);
   const signature = plaintext.subarray(bodyEnd, sigEnd);
   const digest = letterDigest(kind, recipient, sender, messageId, body);
   if (!schnorr.verify(signature, digest, sender)) {
-    throw new Error("Envelope signature failed.");
+    throw new Error(t("buyerLightMail.signatureFailed"));
   }
   return {
     senderHex: bytesToHex(sender),
@@ -170,15 +171,15 @@ function encodeBlob(magic: Uint8Array, enc: Uint8Array, ciphertext: Uint8Array):
 
 function decodeBlob(magic: Uint8Array, buckets: readonly number[], bytes: Uint8Array): { enc: Uint8Array; ciphertext: Uint8Array } {
   if (bytes.length < HEADER_LEN || !buckets.includes(bytes.length)) {
-    throw new Error("Malformed sealed blob size.");
+    throw new Error(t("buyerLightMail.malformedBlobSize"));
   }
-  for (let i = 0; i < 4; i++) if (bytes[i] !== magic[i]) throw new Error("Bad sealed blob magic.");
-  if (bytes[4] !== SEAL_VERSION) throw new Error("Unsupported sealed blob version.");
+  for (let i = 0; i < 4; i++) if (bytes[i] !== magic[i]) throw new Error(t("buyerLightMail.badBlobMagic"));
+  if (bytes[4] !== SEAL_VERSION) throw new Error(t("buyerLightMail.unsupportedBlobVersion"));
   const enc = bytes.subarray(5, 37);
   const len = readU32le(bytes, 37);
   const ciphertext = bytes.subarray(41);
   if (ciphertext.length !== len || ciphertext.length < TAG_LEN) {
-    throw new Error("Truncated sealed blob.");
+    throw new Error(t("buyerLightMail.truncatedBlob"));
   }
   return { enc, ciphertext };
 }
@@ -186,7 +187,7 @@ function decodeBlob(magic: Uint8Array, buckets: readonly number[], bytes: Uint8A
 function sealPadded(magic: Uint8Array, buckets: readonly number[], info: Uint8Array, kind: number, recipient: Uint8Array, senderSecret: Uint8Array, body: Uint8Array): Uint8Array {
   const needed = HEADER_LEN + TAG_LEN + OBLT_OVERHEAD + body.length;
   const bucket = buckets.find((size) => size >= needed);
-  if (!bucket) throw new Error("Letter exceeds maximum size bucket.");
+  if (!bucket) throw new Error(t("buyerLightMail.letterTooLarge"));
   const plain = encodeSignedEnvelope(kind, recipient, senderSecret, body, bucket - HEADER_LEN - TAG_LEN);
   const { enc, ciphertext } = hpkeSealBase(recipient, info, plain);
   return encodeBlob(magic, enc, ciphertext);
@@ -194,7 +195,7 @@ function sealPadded(magic: Uint8Array, buckets: readonly number[], info: Uint8Ar
 
 function pushStr(parts: Uint8Array[], value: string): void {
   const bytes = utf8ToBytes(value);
-  if (bytes.length > 0xffff) throw new Error("Text field too long.");
+  if (bytes.length > 0xffff) throw new Error(t("buyerLightMail.textTooLong"));
   parts.push(u16le(bytes.length), bytes);
 }
 
@@ -210,13 +211,13 @@ export type LightOrderPayload = {
 
 /** Encode a v2 `tormail::Order` (`OBOD`) matching `crates/tormail/src/order.rs`. */
 export function encodeOrder(order: LightOrderPayload): Uint8Array {
-  if (!/^[0-9a-f]{64}$/i.test(order.listingHashHex)) throw new Error("Invalid listing hash.");
+  if (!/^[0-9a-f]{64}$/i.test(order.listingHashHex)) throw new Error(t("buyerLightMail.invalidListingHash"));
   if (!Number.isInteger(order.quantity) || order.quantity < 1 || order.quantity > 99) {
-    throw new Error("Quantity must be between 1 and 99.");
+    throw new Error(t("buyerLightMail.quantityRange"));
   }
-  if (!order.shipTo.trim()) throw new Error("Ship-to or delivery note is required.");
+  if (!order.shipTo.trim()) throw new Error(t("buyerLightMail.shipToRequired"));
   if (order.replyPublic.length !== 32 || order.dropId.length !== 16) {
-    throw new Error("Invalid reply path.");
+    throw new Error(t("buyerLightMail.invalidReplyPath"));
   }
   const entries = Object.entries(order.options).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const parts: Uint8Array[] = [
@@ -240,7 +241,7 @@ export function encodeOrder(order: LightOrderPayload): Uint8Array {
 
 /** Seal an `OBOD` order to the seller store's X25519 mailbox key. */
 export function sealOrderLetter(order: LightOrderPayload, storeMailboxHex: string, buyerSenderSecret: Uint8Array): Uint8Array {
-  if (!/^[0-9a-f]{64}$/i.test(storeMailboxHex)) throw new Error("Invalid store mailbox key.");
+  if (!/^[0-9a-f]{64}$/i.test(storeMailboxHex)) throw new Error(t("buyerLightMail.invalidMailboxKey"));
   return sealPadded(
     OBSL_MAGIC,
     LETTER_BUCKETS,
@@ -254,7 +255,7 @@ export function sealOrderLetter(order: LightOrderPayload, storeMailboxHex: strin
 
 /** Seal an opaque JSON message (pull request, chat, complete) to the seller store's mailbox key. */
 export function sealMessageLetter(body: Uint8Array, storeMailboxHex: string, buyerSenderSecret: Uint8Array): Uint8Array {
-  if (!/^[0-9a-f]{64}$/i.test(storeMailboxHex)) throw new Error("Invalid store mailbox key.");
+  if (!/^[0-9a-f]{64}$/i.test(storeMailboxHex)) throw new Error(t("buyerLightMail.invalidMailboxKey"));
   return sealPadded(
     OBSL_MAGIC,
     LETTER_BUCKETS,

@@ -1,6 +1,7 @@
 import type { CurrencyCode, ListingHeader, RateTable, ShopCatalog } from "./catalog";
 import type { ListingTerms, Service } from "./commerce.ts";
 import { NO_VARIANT, quote, scaleOf, unitToday, type Quote } from "./pricing.ts";
+import { t } from "./i18n/index.ts";
 import { listingSellable, sellable } from "./variants.ts";
 
 /** `variant` is set for a version 7 listing with options; two variants are two lines. */
@@ -15,7 +16,7 @@ export function missingLines(catalog: ShopCatalog, lines: CartLine[]): MissingLi
   return lines.filter(line => line.quantity >= 1 && !catalog.listings.some(l => l.hash === line.hash)).map(line => ({
     key: lineKey(line),
     quantity: line.quantity,
-    title: line.title ?? "An item in your bag",
+    title: line.title ?? t("cart.unknownItem"),
     removed: !!line.storeId && catalog.stores.some(s => s.key === line.storeId),
   }));
 }

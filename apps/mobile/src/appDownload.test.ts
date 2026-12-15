@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "./i18n/index.ts";
 
 import { APP_VERSION, appDownload, RELEASE_PAGE } from "./appDownload.ts";
+
+setLocale("en");
 
 test("each platform gets a file from the current release", () => {
   const mac = appDownload("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");

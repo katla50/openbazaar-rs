@@ -1,4 +1,5 @@
 import { bytesToHex, hexToBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { t } from "../i18n/index.ts";
 
 import { decodeResponse, encodeRequest, type RawResponse } from "./http1.ts";
 import { lanSeal } from "./lan.ts";
@@ -39,7 +40,7 @@ export const MAX_ANSWER = 16 * 1024 * 1024;
 
 export class UnknownDeviceError extends Error {
   constructor() {
-    super("Your home node no longer knows this phone. Pair it again.");
+    super(t("homeNode.unknownDevice"));
     this.name = "UnknownDeviceError";
   }
 }
@@ -47,7 +48,7 @@ export class UnknownDeviceError extends Error {
 /** A mutation sent on the LAN channel whose answer was lost; it may have run. */
 export class AnswerLostError extends Error {
   constructor() {
-    super("The connection to your node dropped before it answered. Check whether the change was made before trying again.");
+    super(t("homeNode.answerLost"));
     this.name = "AnswerLostError";
   }
 }
@@ -166,7 +167,7 @@ export class HomeNodeClient {
 export async function lanExchange(channels: Channels, address: string, nodePublic: Uint8Array, inner: Uint8Array, timeoutMs: number): Promise<RawResponse> {
   const sealed = lanSeal(nodePublic, inner);
   const answer = await channels.lan(address, sealed.body, timeoutMs);
-  if (answer.status !== 200) throw new Error(`The LAN channel answered ${answer.status}.`);
+  if (answer.status !== 200) throw new Error(t("homeNode.lanAnswered", { status: answer.status }));
   return decodeResponse(sealed.open(answer.body));
 }
 

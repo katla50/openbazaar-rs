@@ -8,6 +8,7 @@ import type { ListingHeader, ShopCatalog } from "./catalog.ts";
 import { DIRECTORY_KEY, verifyAdmissionIndex } from "./catalogIndex.ts";
 import { appDownload } from "./appDownload.ts";
 import { catalogFromPublic, DIRECT_GET, storeBase, type PageAddress } from "./directStore.ts";
+import { t } from "./i18n/index.ts";
 
 /// The moderator sale onion (`TEST_NETWORK_MODERATOR_ONION`). Used when this
 /// page cannot ask the node which onion serves the market.
@@ -22,16 +23,14 @@ const INTRODUCTIONS = [
 const ONION = /^[a-z2-7]{56}\.onion$/;
 const EMPTY_ID = "00".repeat(32);
 
-export const NODE_REQUIRED = "Buying and selling run on your own node. This page does not take a card and does not pay the seller.";
-
 export type NodeGate = { title: string; text: string; href: string; label: string };
 
 /** The buy or sell control: the explanation, and the app download for this browser. */
 export function nodeRequired(kind: "buy" | "sell", userAgent: string): NodeGate {
   const download = appDownload(userAgent);
   return {
-    title: kind === "buy" ? "Buying runs on your node" : "Selling runs on your node",
-    text: NODE_REQUIRED,
+    title: t(kind === "buy" ? "publicMarket.buyTitle" : "publicMarket.sellTitle"),
+    text: t("publicMarket.nodeRequiredText"),
     href: download.href,
     label: download.label,
   };
@@ -48,10 +47,10 @@ export function marketNotice(protocol: string, hostname: string, onionHost: stri
   if (!ONION.test(host)) return null;
   const href = `http://${host}/`;
   if (protocol === "https:") {
-    return { sentence: `This page is https, so it cannot load onion stores; open the market in Tor Browser at ${href}.`, href };
+    return { sentence: t("publicMarket.httpsNotice", { href }), href };
   }
   if (protocol === "http:" && hostname.toLowerCase().endsWith(".onion")) return null;
-  return { sentence: `Onion stores load in Tor Browser at ${href}.`, href };
+  return { sentence: t("publicMarket.onionNotice", { href }), href };
 }
 
 function emptyCatalog(): ShopCatalog {

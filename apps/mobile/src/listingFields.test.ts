@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 import { CATEGORY_NAMES, categoryFieldsOf, categoryLabel, filledTiers, sameChoice, signedCategory, topCategory } from "./listingFields.ts";
+
+setLocale("en");
 
 test("a fiat listing signs the category number and keeps the subcategory as its text", () => {
   assert.deepEqual(signedCategory({ taxonomy: "5", subcategory: " Wool blankets " }, true), { category: "Wool blankets", taxonomy: 5 });

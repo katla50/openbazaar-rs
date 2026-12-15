@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import {
   formatXmr,
@@ -14,6 +15,8 @@ import {
   xmrCatalogNetwork,
   xmrCheckoutNote,
 } from "./xmr.ts";
+
+setLocale("en");
 
 test("piconero stays exact past the float range", () => {
   assert.equal(parsePiconero("18446744073709551615"), 18446744073709551615n);

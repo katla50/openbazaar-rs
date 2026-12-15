@@ -3,6 +3,7 @@
 // Ironwood payment an order uses, and only on testnet.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 import { parseZatoshi, ZATOSHI_PER_ZEC, type ZecNetwork } from './zec.ts'
 
 export type ZecSendQuote = {
@@ -19,11 +20,11 @@ export type ZecSent = { txid: string; amount: bigint; fee: bigint }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable send response.')
+    throw new Error(t('sendApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 function text(value: unknown): string {
-  if (typeof value !== 'string' || !value) throw new Error('The node returned an incomplete send quote.')
+  if (typeof value !== 'string' || !value) throw new Error(t('sendApi.incompleteQuote'))
   return value
 }
 
@@ -41,10 +42,10 @@ export function parseZecAmount(input: string): bigint | null {
  * The node decodes the unified address and checks the receiver.
  */
 export function zecAddressProblem(address: string, network: ZecNetwork): string | null {
-  if (network !== 'testnet') return 'Sending Zcash from this wallet is testnet only.'
+  if (network !== 'testnet') return t('zecSend.testnetOnly')
   const value = address.trim().replace(/^zcash:/i, '').split('?')[0]
-  if (!value) return 'Enter the address to send to.'
-  if (!value.startsWith('utest1') || value.length < 20 || /\s/.test(value)) return 'That is not a Zcash testnet address.'
+  if (!value) return t('sendApi.addressRequired')
+  if (!value.startsWith('utest1') || value.length < 20 || /\s/.test(value)) return t('zecSend.notTestnetAddress')
   return null
 }
 
@@ -54,7 +55,7 @@ function post(path: string, body: object) {
 
 export function parseZecSendQuote(value: unknown): ZecSendQuote {
   const r = record(value)
-  if (r.network !== 'testnet') throw new Error('The node quoted a Zcash network this wallet does not send on.')
+  if (r.network !== 'testnet') throw new Error(t('zecSend.unknownNetwork'))
   return {
     quote: text(r.quote),
     network: 'testnet',

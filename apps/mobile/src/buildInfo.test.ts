@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { buildMismatch, buildReport, parseNodeBuild, shellBuild, versionLine, type BuildInfo } from "./buildInfo.ts";
+
+setLocale("en");
 
 const shell: BuildInfo = {
   version: "0.1.0-alpha.1",

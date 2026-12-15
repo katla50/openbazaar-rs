@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { DIRECT_GET, NOT_A_STORE, UNSIGNED, UNREACHABLE, catalogFromPublic, directBrowseBase, directImageUrl, fetchHostStore, fetchPublicCatalog, isPlainText, onionOrigin, setDirectBrowse, shownListing, shownStore, storeBase, storeChoice, storeFromLocation } from "./directStore.ts";
 import { t } from "./i18n/index.ts";
 import { verifyListingRecord, verifyStoreRecord } from "./records.ts";
+
+setLocale("en");
 
 const onion = `${"a".repeat(56)}.onion`;
 type Raw = { stores: { key: string; name: string; record: string }[]; listings: { storeId: string; record: string; title: string }[] };

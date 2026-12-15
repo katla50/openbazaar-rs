@@ -2,6 +2,7 @@
 // Amounts are piconero as bigint, as in xmr.ts.
 
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 import { PICONERO_PER_XMR, parsePiconero, type XmrNetwork } from './xmr.ts'
 
 export type XmrSendQuote = {
@@ -18,11 +19,11 @@ export type XmrSent = { txid: string; amount: bigint; fee: bigint }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable send response.')
+    throw new Error(t('sendApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 function text(value: unknown): string {
-  if (typeof value !== 'string' || !value) throw new Error('The node returned an incomplete send quote.')
+  if (typeof value !== 'string' || !value) throw new Error(t('sendApi.incompleteQuote'))
   return value
 }
 
@@ -44,15 +45,15 @@ const PREFIXES: Record<XmrNetwork, string> = { mainnet: '48', stagenet: '57' }
  */
 export function xmrAddressProblem(address: string, network: XmrNetwork): string | null {
   const value = address.trim().replace(/^monero:/i, '').split('?')[0]
-  if (!value) return 'Enter the address to send to.'
-  if (!BASE58.test(value) || (value.length !== 95 && value.length !== 106)) return 'That is not a Monero address.'
-  if (value.length === 106) return 'Integrated addresses (with a payment ID) are not supported. Ask for a standard address or subaddress.'
+  if (!value) return t('sendApi.addressRequired')
+  if (!BASE58.test(value) || (value.length !== 95 && value.length !== 106)) return t('xmrSend.notMoneroAddress')
+  if (value.length === 106) return t('xmrSend.integratedUnsupported')
   const on = (Object.keys(PREFIXES) as XmrNetwork[]).find(net => PREFIXES[net].includes(value[0]))
-  if (!on) return 'That is not a Monero address.'
+  if (!on) return t('xmrSend.notMoneroAddress')
   if (on !== network)
     return network === 'stagenet'
-      ? `That is a ${on} address. This wallet holds stagenet coins; send only to a stagenet address.`
-      : `That is a ${on} address. This wallet holds real Monero; send only to a mainnet address.`
+      ? t('xmrSend.wrongNetworkStagenet', { addressNetwork: on })
+      : t('xmrSend.wrongNetworkMainnet', { addressNetwork: on })
   return null
 }
 
@@ -62,7 +63,7 @@ function post(path: string, body: object) {
 
 export function parseXmrSendQuote(value: unknown): XmrSendQuote {
   const r = record(value)
-  if (r.network !== 'stagenet' && r.network !== 'mainnet') throw new Error('The node quoted an unknown Monero network.')
+  if (r.network !== 'stagenet' && r.network !== 'mainnet') throw new Error(t('xmrSend.unknownNetwork'))
   return {
     quote: text(r.quote),
     network: r.network,

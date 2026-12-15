@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { FEE_RESERVE_SATS, paymentStatusView, type PaymentStatusInput } from './paymentStatus.ts'
+
+setLocale("en");
 
 function view(overrides: Partial<PaymentStatusInput> = {}) {
   return paymentStatusView({

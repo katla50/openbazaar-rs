@@ -1,6 +1,7 @@
 // The seller side of the paired node: the storefront, its listings, its
 // sales, and the stores this node follows. Own listings come back as the
 // signed records the node serves and are checked here like any other.
+import { t } from "./i18n/index.ts";
 import { NodeApiError, paired, pairedResponse, type BuyerOrder, type ContentRating, type ListingHeader, type ListingKind, parseBuyerOrder } from "./catalog.ts";
 import { verifiedListings } from "./records.ts";
 import { formatZec } from "./zec.ts";
@@ -55,7 +56,7 @@ export type StoreImageField = "avatar" | "banner";
 
 /** A PUT /store/profile body that sets or clears one storefront image. */
 export function storeImageChange(field: StoreImageField, hash: string | null): ProfileChanges {
-  if (hash !== null && !/^[0-9a-f]{64}$/.test(hash)) throw new Error("The node did not keep the image.");
+  if (hash !== null && !/^[0-9a-f]{64}$/.test(hash)) throw new Error(t("seller.imageNotKept"));
   return { [field]: hash };
 }
 
@@ -68,8 +69,8 @@ export const MAX_STORE_NAME = 64;
 /** Why `name` cannot be signed, or null when it can. Empty names are refused. */
 export function displayNameError(name: string): string | null {
   const text = name.trim();
-  if (!text) return "Give the store a name.";
-  if (new TextEncoder().encode(text).length > MAX_STORE_NAME) return `The name is at most ${MAX_STORE_NAME} characters.`;
+  if (!text) return t("seller.nameRequired");
+  if (new TextEncoder().encode(text).length > MAX_STORE_NAME) return t("seller.nameTooLong", { max: MAX_STORE_NAME });
   return null;
 }
 
@@ -128,7 +129,7 @@ export type Fulfill = { carrier?: string; tracking?: string; note?: string; cont
 
 export type Follow = { url: string; storeId: string | null; name: string | null; listings: number; fetched: number | null; error: string | null };
 
-const UNREADABLE = "The node sent a store record the page could not read.";
+const UNREADABLE = t("seller.recordUnreadable");
 
 function record(value: unknown, message = UNREADABLE): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(message);
@@ -175,8 +176,8 @@ export function parseOwnListings(value: unknown, storeKey: string): ListingHeade
 }
 
 export function parseSale(value: unknown): Sale {
-  const s = record(value, "The node sent a sale the page could not read.");
-  if (typeof s.id !== "string" || !/^[0-9a-f]+$/.test(s.id)) throw new Error("The node sent a sale the page could not read.");
+  const s = record(value, t("seller.saleUnreadable"));
+  if (typeof s.id !== "string" || !/^[0-9a-f]+$/.test(s.id)) throw new Error(t("seller.saleUnreadable"));
   const f = s.fulfillment && typeof s.fulfillment === "object" ? (s.fulfillment as Record<string, unknown>) : null;
   const pay = s.payment && typeof s.payment === "object" ? (s.payment as Record<string, unknown>) : {};
   const zec = (value: unknown) => formatZec(BigInt(typeof value === "string" && /^\d{1,20}$/.test(value) ? value : "0"));
@@ -185,11 +186,11 @@ export function parseSale(value: unknown): Sale {
     created: count(s.created),
     status: text(s.status) || "Awaiting payment",
     lines: (Array.isArray(s.lines) ? s.lines : []).map((item) => {
-      const line = record(item, "The node sent a sale the page could not read.");
+      const line = record(item, t("seller.saleUnreadable"));
       return {
         listingHash: text(line.listingHash),
         listingId: typeof line.listingId === "string" ? line.listingId : null,
-        title: text(line.title) || "Item",
+        title: text(line.title) || t("seller.itemFallback"),
         kind: line.kind === "digital" ? "digital" : "physical",
         quantity: count(line.quantity),
         priceSats: count(line.priceSats),
@@ -320,8 +321,8 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const TOR_TARGET_IMAGE_BYTES = 300 * 1024;
 const TOR_MAX_IMAGE_SIDE = 1200;
 const TOR_JPEG_QUALITY = 0.82;
-const IMAGE_TOO_LARGE = `That image is larger than ${MAX_IMAGE_BYTES / (1024 * 1024)} MB. Choose a smaller one.`;
-const IMAGE_NOT_SHRUNK = `That image is larger than ${MAX_IMAGE_BYTES / (1024 * 1024)} MB and could not be shrunk to fit. Choose a smaller one.`;
+const IMAGE_TOO_LARGE = () => t("seller.imageTooLarge", { mb: MAX_IMAGE_BYTES / (1024 * 1024) });
+const IMAGE_NOT_SHRUNK = () => t("seller.imageNotShrunk", { mb: MAX_IMAGE_BYTES / (1024 * 1024) });
 
 /// The image to send: resized/compressed to a Tor-friendly size (max 1200px,
 /// target <= 300 KB) when the browser supports canvas shrinking, falling back
@@ -338,9 +339,9 @@ export async function imageThatFits(file: Blob): Promise<Blob> {
     }
   }
   if (file.size <= MAX_IMAGE_BYTES) return file;
-  if (!canShrink()) throw new Error(IMAGE_TOO_LARGE);
+  if (!canShrink()) throw new Error(IMAGE_TOO_LARGE());
   const shrunk = await shrinkImage(file, MAX_IMAGE_BYTES);
-  if (!shrunk) throw new Error(IMAGE_NOT_SHRUNK);
+  if (!shrunk) throw new Error(IMAGE_NOT_SHRUNK());
   return shrunk;
 }
 
@@ -350,10 +351,10 @@ export async function uploadImage(picked: Blob): Promise<string> {
   const file = await imageThatFits(picked);
   const response = await pairedResponse("/media", { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file }).catch((error: unknown) => {
     // The node answers an oversized upload 413 with a plain-text body.
-    throw error instanceof NodeApiError && error.status === 413 ? new Error(IMAGE_TOO_LARGE) : error;
+    throw error instanceof NodeApiError && error.status === 413 ? new Error(IMAGE_TOO_LARGE()) : error;
   });
   const id = hash(record(await response.json()).hash);
-  if (!id) throw new Error("The node did not keep the image.");
+  if (!id) throw new Error(t("seller.imageNotKept"));
   return id;
 }
 
@@ -374,7 +375,7 @@ function parseDraft(value: unknown): SavedDraft {
   const row = record(value);
   const draftId = typeof row.draftId === "string" ? row.draftId : "";
   const listing = row.listing;
-  if (!draftId || !listing || typeof listing !== "object") throw new Error("The draft could not be read.");
+  if (!draftId || !listing || typeof listing !== "object") throw new Error(t("seller.draftUnreadable"));
   return { draftId, listing: listing as ListingDraft };
 }
 

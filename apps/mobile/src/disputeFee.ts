@@ -1,4 +1,5 @@
 import { paired } from './catalog.ts'
+import { t } from './i18n/index.ts'
 import { verifyDisputeDecision, verifyFeeReceipt, type FeeReceiptRecord } from './records.ts'
 
 // The filing fee on a v5 escrow: whoever opens a dispute pays the moderator
@@ -84,7 +85,7 @@ export function parseDisputeFee(value: unknown): DisputeFee | null {
 export function parseDisputeFeeQuote(value: unknown): DisputeFeeQuote {
   const r = record(value)
   const quote = text(r.quote), kind = rail(r.rail), amountSats = count(r.amountSats), feeCapSats = count(r.feeCapSats)
-  if (!quote || !kind || amountSats === null || feeCapSats === null) throw new Error('The node returned an unreadable fee quote.')
+  if (!quote || !kind || amountSats === null || feeCapSats === null) throw new Error(t('disputeFee.quoteUnreadable'))
   return {
     quote,
     rail: kind,
@@ -115,35 +116,35 @@ export function verifiedRecusal(fee: DisputeFee, moderator: string): boolean {
 
 /** What the filer reads about its fee. `tip` is the chain height, when known. */
 export function disputeFeeText(fee: DisputeFee, tip?: number): string {
-  const sats = fee.amountSats === null ? 'the fee' : `${fee.amountSats.toLocaleString()} sats`
-  const due = fee.dueHeight === null ? '' : ` A decision is due by block ${fee.dueHeight.toLocaleString()}.`
+  const sats = fee.amountSats === null ? t('disputeFee.theFee') : `${fee.amountSats.toLocaleString()} sats`
+  const due = fee.dueHeight === null ? '' : t('disputeFee.dueBy', { height: fee.dueHeight.toLocaleString() })
   switch (fee.state) {
     case 'awaiting-request':
-      return 'Waiting for the moderator to review the letter and send its fee request.'
+      return t('disputeFee.awaitingRequest')
     case 'requested': {
-      const cleared = fee.clearedTxids.length ? 'The earlier payment could not confirm, so it was cleared and its coins are back in the wallet. ' : ''
-      return cleared + (fee.expired ? 'The fee request lapsed. The moderator sends a new one while there is time to decide.' : `The moderator reviewed the letter and asks ${sats} to take the case.`)
+      const cleared = fee.clearedTxids.length ? t('disputeFee.cleared') : ''
+      return cleared + (fee.expired ? t('disputeFee.requestLapsed') : t('disputeFee.requested', { sats }))
     }
     case 'paying':
-      return `${sats} sent. Waiting for the moderator's receipt.`
+      return t('disputeFee.paying', { sats })
     case 'paid':
       return tip !== undefined && fee.dueHeight !== null && tip > fee.dueHeight
-        ? `Paid ${sats}. The decision is overdue: block ${fee.dueHeight.toLocaleString()} has passed. The fee is not refunded automatically.`
-        : `Paid ${sats}; the moderator signed a receipt.${due}`
+        ? t('disputeFee.paidOverdue', { sats, height: fee.dueHeight.toLocaleString() })
+        : t('disputeFee.paid', { sats }) + due
     case 'denied':
-      return 'The moderator denied this letter. A denial is final, and the fee is not returned.'
+      return t('disputeFee.denied')
     case 'recused':
       return fee.refundTxid
-        ? `The moderator recused itself from this case and paid ${sats} back in transaction ${fee.refundTxid}. The escrow follows its timelocks.`
-        : 'The moderator recused itself from this case. The escrow follows its timelocks.'
+        ? t('disputeFee.recusedRefund', { sats, txid: fee.refundTxid })
+        : t('disputeFee.recused')
   }
 }
 
 /** What opening a dispute costs, before it is filed. */
 export function filingFeeNote(kind: FeeKind | undefined, sats: number | undefined): string {
-  if (kind !== 'filing') return sats ? `The moderator's fee of ${sats.toLocaleString()} sats comes out of the escrow only if it rules.` : ''
-  if (!sats) return 'This moderator charges no filing fee.'
-  return `Opening a dispute costs ${sats.toLocaleString()} sats, paid to the moderator once it has reviewed your letter. A denial is final and the fee is not returned.`
+  if (kind !== 'filing') return sats ? t('disputeFee.rulingFee', { sats: sats.toLocaleString() }) : ''
+  if (!sats) return t('disputeFee.noFilingFee')
+  return t('disputeFee.filingFee', { sats: sats.toLocaleString() })
 }
 
 const post = (path: string, body: object) =>
@@ -161,6 +162,6 @@ export async function quoteDisputeFee(orderId: string): Promise<DisputeFeeQuote>
 export async function payDisputeFee(orderId: string, quote: string, passphrase: string): Promise<DisputeFeePaid> {
   const r = record(await post(`/orders/${encodeURIComponent(orderId)}/dispute-fee`, { quote, passphrase, confirm: true }))
   const kind = rail(r.rail), amountSats = count(r.amountSats)
-  if (!kind || amountSats === null) throw new Error('The node returned an unreadable fee payment.')
+  if (!kind || amountSats === null) throw new Error(t('disputeFee.paymentUnreadable'))
   return { rail: kind, amountSats, txid: text(r.txid) }
 }

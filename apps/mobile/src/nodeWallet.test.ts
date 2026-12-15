@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { networkInfo, networkStatus } from './networkInfo.ts'
 import type { TorStatus } from './torStatus.ts'
 import { connectionRows, privacyStatus, type ConnectionInfo } from './walletConnection.ts'
+
+setLocale("en");
 
 const txid = 'a'.repeat(64)
 

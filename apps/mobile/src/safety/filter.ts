@@ -1,6 +1,7 @@
 // Client-side content filtering. It runs on this device only: nothing here is
 // sent to the node or the network, and nothing is removed from either.
 import type { ContentRating, ListingHeader } from "../catalog";
+import { t } from "../i18n/index.ts";
 import { SENSITIVE_KEYWORDS } from "./sensitiveKeywords.ts";
 
 export const CONTENT_TAGS = ["nudity", "violence", "drugs", "weapons", "gambling"] as const;
@@ -96,10 +97,10 @@ export type LabelerLabel = {
 
 function ratingVerdicts(rating: ContentRating, tags: readonly string[], who: string, settings: SafetySettings): Verdict[] {
   const verdicts: Verdict[] = [];
-  if (rating === "adult" && settings.adult === "hide") verdicts.push({ action: "hide", reason: `${who} rated it adult.` });
-  if (rating === "sensitive") verdicts.push(forSensitive(settings.sensitive, `${who} rated it sensitive.`));
+  if (rating === "adult" && settings.adult === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.adultRated", { who }) });
+  if (rating === "sensitive") verdicts.push(forSensitive(settings.sensitive, t("safety.filter.sensitiveRated", { who })));
   for (const tag of tags) {
-    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: `${who} tagged it ${tag}, which you hide.` });
+    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.tagged", { who, tag }) });
   }
   return verdicts;
 }
@@ -123,24 +124,24 @@ export function safetyVerdict(
   labels: readonly LabelerLabel[] = [],
   builtIn: readonly string[] = SENSITIVE_KEYWORDS,
 ): Verdict {
-  if (settings.hiddenListings.some((item) => item.id === listing.hash)) return { action: "hide", reason: "You hid this listing." };
-  if (settings.hiddenStores.some((item) => item.id === listing.storeId)) return { action: "hide", reason: "You hid this seller." };
+  if (settings.hiddenListings.some((item) => item.id === listing.hash)) return { action: "hide", reason: t("safety.filter.hiddenListing") };
+  if (settings.hiddenStores.some((item) => item.id === listing.storeId)) return { action: "hide", reason: t("safety.filter.hiddenSeller") };
   const blocked = matchedKeyword(listing, settings.blockedKeywords);
-  if (blocked) return { action: "hide", reason: `It matches your blocked word “${blocked}”.` };
+  if (blocked) return { action: "hide", reason: t("safety.filter.blockedWord", { word: blocked }) };
   if (!settings.safeMode) return SHOWN;
   const rating = RANK[storeRating] > RANK[listing.contentRating] ? storeRating : listing.contentRating;
-  const who = rating === storeRating && rating !== listing.contentRating ? "The store" : "The seller";
+  const who = t(rating === storeRating && rating !== listing.contentRating ? "safety.filter.storeWho" : "safety.filter.sellerWho");
   const verdicts = ratingVerdicts(rating, [], who, settings);
   for (const tag of listing.contentTags) {
-    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: `It is tagged ${tag}, which you hide.` });
+    if (settings.tags[tag as ContentTag] === "hide") verdicts.push({ action: "hide", reason: t("safety.filter.taggedSimple", { tag }) });
   }
   for (const label of labelsFor(listing, labels)) {
     const code = label.reason ? ` (${label.reason})` : "";
-    const by = `Labeler “${label.labelerName}”${code}`;
+    const by = t("safety.filter.labelerWho", { name: label.labelerName, reason: code });
     verdicts.push(...ratingVerdicts(label.rating, label.tags, by, settings));
   }
   const flagged = matchedKeyword(listing, builtIn);
-  if (flagged) verdicts.push(forSensitive(settings.sensitive, `It mentions “${flagged}”, which safe mode treats as sensitive.`));
+  if (flagged) verdicts.push(forSensitive(settings.sensitive, t("safety.filter.mentions", { word: flagged })));
   return strictest(verdicts);
 }
 

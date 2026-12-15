@@ -2,6 +2,7 @@
 // the page only draws what these return.
 import type { StoreSummary } from "./records.ts";
 import { compareLiveFirst, isDemoStore } from "./demoStores.ts";
+import { t } from "./i18n/index.ts";
 
 export type DirectoryStoreFields = Pick<
   StoreSummary,
@@ -88,7 +89,9 @@ export function formatRating(average: number): string {
 
 /** `12 items`, `1 item`, or `No listings yet`. */
 export function listingCountLabel(count: number): string {
-  return count <= 0 ? "No listings yet" : `${count.toLocaleString("en-US")} ${count === 1 ? "item" : "items"}`;
+  if (count <= 0) return t("storeDirectory.noListings");
+  const formatted = count.toLocaleString("en-US");
+  return t(count === 1 ? "directory.itemCount.one" : "directory.itemCount.other", { count: formatted });
 }
 
 /** The first letter of a store's name, for a store with no avatar. */

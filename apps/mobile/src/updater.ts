@@ -1,3 +1,5 @@
+import { t } from './i18n/index.ts'
+
 // In-app updates, as the desktop shell offers them (apps/desktop/src-tauri/src/updates.rs).
 // The shell checks, downloads, and installs; this page only asks it to and
 // shows its status. Outside the desktop app there is no shell, so every call
@@ -75,7 +77,7 @@ export function parseUpdateStatus(value: unknown): UpdateStatus | null {
 /** What the shell refused with, as an Error (the shell rejects with a bare string). */
 function refusal(err: unknown): Error {
   if (err instanceof Error) return err
-  return new Error(typeof err === 'string' && err ? err : 'The update could not be started.')
+  return new Error(typeof err === 'string' && err ? err : t('updater.startFailed'))
 }
 
 async function ask(command: string, args?: Record<string, unknown>): Promise<UpdateStatus | null> {

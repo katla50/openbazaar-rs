@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setLocale } from "./i18n/index.ts";
 
 import { followOutcome, followProblem, ownAddress, refusal, storeAddress } from "./storeAddress.ts";
+
+setLocale("en");
 
 const onion = `${"a2".repeat(28)}.onion`;
 const row = { url: `http://${onion}`, storeId: "aa".repeat(32), name: "Cedar Workshop", listings: 2, fetched: 1, error: null };

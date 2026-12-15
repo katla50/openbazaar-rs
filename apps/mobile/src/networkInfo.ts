@@ -1,4 +1,5 @@
 import type { NetworkName } from './catalog'
+import { t } from './i18n/index.ts'
 
 export type ChainPrivacy = {
   backend: string
@@ -28,19 +29,19 @@ export type NetworkInfo = {
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable wallet response.')
+    throw new Error(t('walletApi.unreadableResponse'))
   return value as Record<string, unknown>
 }
 
 function number(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid amount.')
+    throw new Error(t('walletApi.invalidAmount'))
   return value
 }
 
 function network(value: unknown): NetworkName {
   if (value === 'testnet4' || value === 'mainnet') return value
-  throw new Error('The node returned an unknown bitcoin network. Payments are disabled.')
+  throw new Error(t('walletApi.unknownBitcoinNetwork'))
 }
 
 function chainPrivacy(value: unknown): ChainPrivacy | null {
@@ -74,17 +75,17 @@ function onionAddress(value: unknown): string | null {
 /** Chain-height phrase for the status banner. */
 export function chainHeightLabel(info: NetworkInfo): string {
   if (info.syncing) {
-    return info.scannedHeight == null ? 'Chain syncing' : `Chain syncing · height ${info.scannedHeight}`
+    return info.scannedHeight == null ? t('networkInfo.chainSyncing') : t('networkInfo.chainSyncingHeight', { height: info.scannedHeight })
   }
-  if (info.chainFailed) return 'Chain sync failed'
-  if (info.scannedHeight == null) return 'Chain height unavailable'
-  return `Chain height ${info.scannedHeight}`
+  if (info.chainFailed) return t('networkInfo.chainFailed')
+  if (info.scannedHeight == null) return t('networkInfo.chainHeightUnavailable')
+  return t('networkInfo.chainHeight', { height: info.scannedHeight })
 }
 
 /** Network and chain height for the status banner. The onion stays off this line. */
 export function networkStatus(info: NetworkInfo): string {
-  const network = info.network === 'testnet4' ? 'Testnet4 · test coins, no value' : 'Mainnet'
-  return `${network} · ${chainHeightLabel(info)}`
+  const network = info.network === 'testnet4' ? t('nodePayments.testnet4NoValue') : t('nodePayments.mainnet')
+  return t('networkInfo.networkStatus', { network, height: chainHeightLabel(info) })
 }
 
 /** The node's own account of its transport and chain backend. */

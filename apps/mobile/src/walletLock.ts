@@ -1,4 +1,5 @@
 import { NodeApiError, paired, parseNetworkName, type NetworkName } from './catalog.ts'
+import { t } from './i18n/index.ts'
 
 export type LockState = 'setup' | 'locked' | 'unlocked'
 export type LockStatus = {
@@ -28,23 +29,23 @@ export type Ticket = SpendTerms & { ticket: string }
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('The node returned an unreadable wallet lock response.')
+    throw new Error(t('walletLock.unreadableLockResponse'))
   return value as Record<string, unknown>
 }
 function count(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new Error('The node returned an invalid wallet lock value.')
+    throw new Error(t('walletLock.invalidLockValue'))
   return value
 }
 function text(value: unknown): string {
   if (typeof value !== 'string' || !value)
-    throw new Error('The node returned an incomplete payment quote.')
+    throw new Error(t('walletLock.incompleteQuote'))
   return value
 }
 export function parseLockStatus(value: unknown): LockStatus {
   const r = record(value)
   if (r.state !== 'setup' && r.state !== 'locked' && r.state !== 'unlocked')
-    throw new Error('The node returned an unknown wallet lock state.')
+    throw new Error(t('walletLock.unknownLockState'))
   const range = Array.isArray(r.autoLockRange) ? r.autoLockRange : [1, 60]
   return {
     state: r.state,
@@ -62,9 +63,9 @@ export function parseLockStatus(value: unknown): LockStatus {
 export function parseTerms(value: unknown): SpendTerms {
   const r = record(value)
   const network = parseNetworkName(r.network)
-  if (!network) throw new Error('The node quoted an unknown bitcoin network.')
+  if (!network) throw new Error(t('walletApi.unknownQuotedBitcoinNetwork'))
   if (typeof r.feeRateSatVb !== 'number' || !(r.feeRateSatVb > 0))
-    throw new Error('The node quoted an invalid fee rate.')
+    throw new Error(t('walletApi.invalidFeeRate'))
   return {
     orderId: text(r.orderId),
     network,
@@ -137,7 +138,7 @@ export function passphraseError(e: unknown, fallback: string): string {
     e.code === 'wrong_passphrase' &&
     e.retryAfterSecs
   )
-    return `${e.message} Wait ${e.retryAfterSecs} seconds before the next try.`
+    return t('walletLock.waitBeforeRetry', { message: e.message, seconds: e.retryAfterSecs })
   return e.message
 }
 export async function updateLockSettings(settings: {

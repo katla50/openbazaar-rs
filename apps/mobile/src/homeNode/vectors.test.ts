@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "node:test"
+import { setLocale } from "../i18n/index.ts";
 import { x25519 } from "@noble/curves/ed25519.js";
 import { p256 } from "@noble/curves/nist.js";
 import { schnorr } from "@noble/curves/secp256k1.js";
@@ -12,6 +13,8 @@ import { lanSeal } from "./lan.ts";
 import { base32, deviceIdOf, discoveryKeyText, nodeIdOf, pairingOnion, pairProof, parsePairingLink, requestPreimage, sas, transcript } from "./protocol.ts";
 import vectors from "../../../../crates/node/src/remote/vectors.json" with { type: "json" };
 import { secretToWords, wordsToSecret } from "./words.ts";
+
+setLocale("en");
 
 // The node's outputs for fixed inputs (crates/node/src/remote/vectors.json).
 

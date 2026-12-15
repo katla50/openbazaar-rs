@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setLocale } from './i18n/index.ts'
 
 import { parseTorStatus, torFeatures, torIndicator, torSummary, waitingForTor } from './torStatus.ts'
+
+setLocale("en");
 
 const sent = (patch: Record<string, unknown>) =>
   parseTorStatus({ mode: 'builtin', state: 'connected', progress: 100, error: null, onionServices: [], ...patch })!
