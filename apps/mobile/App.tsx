@@ -49,6 +49,7 @@ import { filterListings } from "./src/search";
 import { CATEGORY_NAMES, categoryLabel, topCategory } from "./src/listingFields";
 import { DEFAULT_DISPLAY_CURRENCY, DISPLAY_CURRENCIES, formatCurrency, formatNumber as formatLocaleNumber, isCurrencyCode } from "./src/format";
 import { t } from "./src/i18n";
+import { placeDisplayName } from "./src/countries";
 import { CONTENT_TAGS, parseKeywords, safetyVerdict, toggleHidden, visibleListings, type SafetySettings } from "./src/safety/filter";
 import { readSafety, writeSafety } from "./src/safety/storage";
 
@@ -93,8 +94,7 @@ const ERROR = "#9f2f2f";
 const SANS = "Instrument Sans";
 const CURRENCIES = DISPLAY_CURRENCIES;
 const EMPTY_FILTERS: Filters = { category: null, seller: null, kind: null, shipFrom: null, min: "", max: "" };
-const ADDRESS_NOTE =
-  "This address is shared only with the seller you buy from, and a pickup point can be the label if you would rather not use a home address.";
+const ADDRESS_NOTE = t("address.note");
 
 function formatNumber(value: number): string {
   return formatLocaleNumber(value);
@@ -524,7 +524,7 @@ function ShopApp({ withoutNode = false }: { withoutNode?: boolean }) {
               {menu ? (
                 <View style={styles.menu}>
                   <TextButton label="Wallet" onPress={() => { setMenu(false); setRoute({ name: "wallet" }); }} />
-                  <TextButton label="Addresses" onPress={() => { setMenu(false); setRoute({ name: "addresses" }); }} />
+                  <TextButton label={t("address.title")} onPress={() => { setMenu(false); setRoute({ name: "addresses" }); }} />
                   <TextButton label="Orders" onPress={() => { setMenu(false); setRoute({ name: "orders" }); }} />
                   <TextButton label="Content filters" onPress={() => { setMenu(false); setRoute({ name: "safety" }); }} />
                   <View style={styles.menuCurrency}>
@@ -721,7 +721,7 @@ function FilterRail({
       <FilterGroup label="Category" value={filters.category} options={categories} onChange={(category) => onFilters({ ...filters, category })} />
       <FilterGroup label="Seller" value={filters.seller} options={sellers} onChange={(seller) => onFilters({ ...filters, seller })} />
       <FilterGroup label="Kind" value={filters.kind} options={["physical", "digital"]} onChange={(kind) => onFilters({ ...filters, kind: kind as Filters["kind"] })} />
-      <FilterGroup label="Ship from" value={filters.shipFrom} options={regions} onChange={(shipFrom) => onFilters({ ...filters, shipFrom })} />
+      <FilterGroup label={t("products.filterShipsFrom")} value={filters.shipFrom} options={regions} optionLabel={placeDisplayName} onChange={(shipFrom) => onFilters({ ...filters, shipFrom })} />
       <Text style={styles.filterLabel}>Price ({hasRate ? currency : "sats"})</Text>
       <View style={styles.priceRow}>
         <TextInput value={filters.min} onChangeText={(min) => onFilters({ ...filters, min })} placeholder="Min" placeholderTextColor={MUTED} keyboardType="decimal-pad" style={styles.priceInput} accessibilityLabel="Minimum price" />
@@ -735,11 +735,13 @@ function FilterGroup({
   label,
   value,
   options,
+  optionLabel,
   onChange,
 }: {
   label: string;
   value: string | null;
   options: string[];
+  optionLabel?: (option: string) => string;
   onChange: (value: string | null) => void;
 }) {
   return (
@@ -747,7 +749,7 @@ function FilterGroup({
       <Text style={styles.filterLabel}>{label}</Text>
       <FilterRow label="All" selected={value === null} onPress={() => onChange(null)} />
       {options.map((option) => (
-        <FilterRow key={option} label={option === "physical" ? "Physical" : option === "digital" ? "Digital" : option} selected={value === option} onPress={() => onChange(option)} />
+        <FilterRow key={option} label={optionLabel ? optionLabel(option) : option === "physical" ? "Physical" : option === "digital" ? "Digital" : option} selected={value === option} onPress={() => onChange(option)} />
       ))}
     </View>
   );
@@ -846,7 +848,7 @@ function Detail({
         <Text style={styles.pageTitle}>{listing.title}</Text>
         <Text style={styles.seller}>{listing.seller}</Text>
         <Text style={styles.body}>{listing.description}</Text>
-        <Text style={styles.meta}>Ships from {listing.shipFrom}</Text>
+        <Text style={styles.meta}>{t("product.shipsFrom", { place: placeDisplayName(listing.shipFrom) })}</Text>
       </View>
       <View style={styles.buyBox}>
         <Text style={styles.heroPrice}>{priceLabel(listing.priceSats, rates, currency)}</Text>
@@ -863,11 +865,11 @@ function Detail({
 }
 
 function shippingLine(pkg: { physical: boolean; shippingSats: number; freeOverSats: number }, rates: RateTable, currency: CurrencyCode): string {
-  if (!pkg.physical) return "No shipping";
-  if (pkg.shippingSats === 0) return "Free shipping";
+  if (!pkg.physical) return t("native.shop.noShipping");
+  if (pkg.shippingSats === 0) return t("native.shop.freeShipping");
   const price = priceLabel(pkg.shippingSats, rates, currency);
-  if (pkg.freeOverSats > 0) return `Shipping ${price}. Free shipping from ${priceLabel(pkg.freeOverSats, rates, currency)}.`;
-  return `Shipping ${price}`;
+  if (pkg.freeOverSats > 0) return t("native.shop.shippingFreeOver", { price, threshold: priceLabel(pkg.freeOverSats, rates, currency) });
+  return t("native.shop.shipping", { price });
 }
 
 function Cart({
@@ -905,7 +907,7 @@ function Cart({
             <View style={styles.packageHead}>
               <View style={styles.cardBody}>
                 <Text style={styles.section}>{pkg.seller}</Text>
-                <Text style={styles.meta}>Ships from {pkg.shipFrom}</Text>
+                <Text style={styles.meta}>{t("bag.shippingFrom", { place: placeDisplayName(pkg.shipFrom) })}</Text>
               </View>
               <TextButton label="Remove package" name={`Remove ${pkg.seller} package`} onPress={() => onRemovePackage(pkg.seller)} />
             </View>
@@ -938,10 +940,10 @@ function Cart({
         ))}
       </View>
       <View style={styles.buyBox}>
-        <Text style={styles.section}>Summary</Text>
+        <Text style={styles.section}>{t("bag.summaryTitle")}</Text>
         <Text style={styles.meta}>{formatNumber(itemCount)} items · {formatNumber(packages.length)} {packages.length === 1 ? "seller" : "sellers"}</Text>
-        <Text style={styles.meta}>Items {priceLabel(itemsSats, rates, currency)}</Text>
-        <Text style={styles.meta}>Shipping {priceLabel(shippingSats, rates, currency)}</Text>
+        <Text style={styles.meta}>{t("bag.goods")} {priceLabel(itemsSats, rates, currency)}</Text>
+        <Text style={styles.meta}>{t("native.shop.shipping", { price: priceLabel(shippingSats, rates, currency) })}</Text>
         <Text style={styles.heroPrice}>{priceLabel(itemsSats + shippingSats, rates, currency)}</Text>
         <Button label="Checkout" onPress={onCheckout} />
       </View>
@@ -1013,14 +1015,14 @@ function Checkout({
       if (addressId && addressId !== "new") {
         const chosen = addresses.find((address) => address.id === addressId);
         if (!chosen) {
-          setError("Choose a saved address or enter a new one.");
+          setError(t("checkout.chooseAddress"));
           return;
         }
         order.addressId = chosen.id;
         order.addressLabel = chosen.label;
       } else {
         if (!addressReady(draft)) {
-          setError("Enter the label, recipient, street, city, region, postal code, and country.");
+          setError(t("address.incomplete"));
           return;
         }
         if (saveAddress) {
@@ -1033,7 +1035,7 @@ function Checkout({
               onOffline();
               return;
             }
-            setError(err instanceof Error ? err.message : "The address could not be saved.");
+            setError(err instanceof Error ? err.message : t("address.saveFailed"));
             return;
           }
         } else {
@@ -1052,7 +1054,7 @@ function Checkout({
     }
     if (digital) {
       if (!note.trim()) {
-        setError("Enter a delivery note or reply contact.");
+        setError(t("checkout.deliveryNoteRequired"));
         return;
       }
       order.deliveryNote = note.trim();
@@ -1067,7 +1069,7 @@ function Checkout({
         onOffline();
         return;
       }
-      setError(err instanceof Error ? err.message : "The order could not be sealed.");
+      setError(err instanceof Error ? err.message : t("checkout.placeFailed"));
       setSubmitting(false);
     }
   }
@@ -1083,7 +1085,7 @@ function Checkout({
         {packages.map((pkg) => (
           <View key={pkg.seller} style={styles.group}>
             <Text style={styles.section}>{pkg.seller}</Text>
-            <Text style={styles.meta}>Ships from {pkg.shipFrom}</Text>
+            <Text style={styles.meta}>{t("bag.shippingFrom", { place: placeDisplayName(pkg.shipFrom) })}</Text>
             {pkg.items.map((item) => (
               <Text key={item.listing.hash} style={styles.cardTitle}>{item.quantity} × {item.listing.title}</Text>
             ))}
@@ -1106,36 +1108,36 @@ function Checkout({
         ))}
         {physical ? (
           <View>
-            <Text style={styles.section}>Ship to</Text>
-            <Text style={styles.meta}>This address goes to every physical package.</Text>
+            <Text style={styles.section}>{t("checkout.shipTo")}</Text>
+            <Text style={styles.meta}>{t("checkout.shipToNote")}</Text>
             {addresses.map((address) => (
               <Pressable key={address.id} accessibilityRole="button" onPress={() => setAddressId(address.id)} style={[styles.choice, addressId === address.id && styles.choiceOn]}>
-                <Text style={styles.choiceTitle}>{address.label}{address.default ? " · Default" : ""}</Text>
+                <Text style={styles.choiceTitle}>{address.label}{address.default ? ` · ${t("address.defaultBadge")}` : ""}</Text>
                 <Text style={styles.meta}>{address.name}, {address.city}</Text>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" onPress={() => setAddressId("new")} style={[styles.choice, addressId === "new" && styles.choiceOn]}>
-              <Text style={styles.choiceTitle}>New address</Text>
+              <Text style={styles.choiceTitle}>{t("address.new")}</Text>
             </Pressable>
             {addressId === "new" ? (
               <View>
                 <AddressFields value={draft} onChange={setDraft} />
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: saveAddress }} onPress={() => setSaveAddress((value) => !value)} style={styles.checkRow}>
                   <View style={[styles.check, saveAddress && styles.checkOn]} />
-                  <Text style={styles.body}>Save this address on this node</Text>
+                  <Text style={styles.body}>{t("checkout.saveAddress")}</Text>
                 </Pressable>
               </View>
             ) : null}
           </View>
         ) : null}
-        {digital ? <Field label="Delivery note or reply contact" value={note} onChangeText={setNote} multiline /> : null}
+        {digital ? <Field label={t("checkout.deliveryNote")} value={note} onChangeText={setNote} multiline /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Button label={submitting ? "Sealing" : "Place order"} onPress={() => void submit()} />
       </View>
       <View style={styles.buyBox}>
-        <Text style={styles.section}>Summary</Text>
-        <Text style={styles.meta}>Items {priceLabel(itemsSats, rates, currency)}</Text>
-        <Text style={styles.meta}>Shipping {priceLabel(shippingSats, rates, currency)}</Text>
+        <Text style={styles.section}>{t("bag.summaryTitle")}</Text>
+        <Text style={styles.meta}>{t("bag.goods")} {priceLabel(itemsSats, rates, currency)}</Text>
+        <Text style={styles.meta}>{t("native.shop.shipping", { price: priceLabel(shippingSats, rates, currency) })}</Text>
         <Text style={styles.heroPrice}>{priceLabel(itemsSats + shippingSats, rates, currency)}</Text>
       </View>
     </ScrollView>
@@ -1160,16 +1162,16 @@ function Confirmation({
       <Text style={styles.pageTitle}>Sealed and accepted</Text>
       <Text style={styles.body}>Each seller is paid separately. One payment would tie those sellers to the same buyer on the chain.</Text>
       <Text style={styles.heroPrice}>{priceLabel(receipt.totalSats, rates, currency)}</Text>
-      <Text style={styles.meta}>Items {priceLabel(receipt.itemsSats, rates, currency)} · Shipping {priceLabel(receipt.shippingSats, rates, currency)}</Text>
+      <Text style={styles.meta}>{t("bag.goods")} {priceLabel(receipt.itemsSats, rates, currency)} · {t("native.shop.shipping", { price: priceLabel(receipt.shippingSats, rates, currency) })}</Text>
       {receipt.orders.map((order) => (
         <View key={order.orderId} style={styles.group}>
           <Text style={styles.section}>{order.seller}</Text>
           <Text style={styles.body}>Awaiting payment</Text>
-          {order.addressLabel ? <Text style={styles.meta}>Ship to {order.addressLabel}</Text> : null}
+          {order.addressLabel ? <Text style={styles.meta}>{t("checkout.shipToLabel", { label: order.addressLabel })}</Text> : null}
           {order.lines.map((line) => (
             <Text key={line.listingHash} style={styles.cardTitle}>{line.quantity} × {line.title} · {priceLabel(line.priceSats, rates, currency)}</Text>
           ))}
-          <Text style={styles.meta}>Shipping {priceLabel(order.shippingSats, rates, currency)}</Text>
+          <Text style={styles.meta}>{t("native.shop.shipping", { price: priceLabel(order.shippingSats, rates, currency) })}</Text>
           <Text style={styles.price}>{priceLabel(order.totalSats, rates, currency)}</Text>
           <Text style={styles.meta}>{order.settlement === "escrow" ? "Moderated escrow" : "Direct pay"}</Text>
           <NativeOrderPayment key={order.orderId} initial={order} />
@@ -1195,7 +1197,7 @@ function Addresses({ onOffline }: { onOffline: () => void }) {
       setAddresses(await fetchAddresses());
     } catch (err) {
       if (err instanceof NodeOfflineError) offlineRef.current();
-      else setError(err instanceof Error ? err.message : "The address book could not be read.");
+      else setError(err instanceof Error ? err.message : t("address.loadFailed"));
     }
   }, []);
 
@@ -1205,7 +1207,7 @@ function Addresses({ onOffline }: { onOffline: () => void }) {
 
   async function save() {
     if (!addressReady(draft)) {
-      setError("Enter the label, recipient, street, city, region, postal code, and country.");
+      setError(t("address.incomplete"));
       return;
     }
     setError(null);
@@ -1217,24 +1219,24 @@ function Addresses({ onOffline }: { onOffline: () => void }) {
       await refresh();
     } catch (err) {
       if (err instanceof NodeOfflineError) onOffline();
-      else setError(err instanceof Error ? err.message : "The address could not be saved.");
+      else setError(err instanceof Error ? err.message : t("address.saveFailed"));
     }
   }
 
   return (
     <ScrollView contentContainerStyle={styles.sheetPad}>
-      <Text style={styles.pageTitle}>Addresses</Text>
+      <Text style={styles.pageTitle}>{t("address.title")}</Text>
       <Text style={styles.body}>{ADDRESS_NOTE}</Text>
       {addresses.map((address) => (
         <View key={address.id} style={styles.group}>
-          <Text style={styles.cardTitle}>{address.label}{address.default ? " · Default" : ""}</Text>
+          <Text style={styles.cardTitle}>{address.label}{address.default ? ` · ${t("address.defaultBadge")}` : ""}</Text>
           <Text style={styles.meta}>{address.name}</Text>
           <Text style={styles.meta}>{address.city}, {address.region} {address.postalCode}</Text>
-          <Text style={styles.meta}>{address.country}</Text>
+          <Text style={styles.meta}>{placeDisplayName(address.country)}</Text>
           <View style={styles.row}>
-            <TextButton label="Edit" onPress={() => { setEditing(address.id); setDraft(address); }} />
+            <TextButton label={t("address.editAction")} onPress={() => { setEditing(address.id); setDraft(address); }} />
             <TextButton
-              label="Set default"
+              label={t("address.setDefault")}
               onPress={() => {
                 void updateAddress(address.id, { ...address, default: true }).then(refresh).catch((err) => {
                   if (err instanceof NodeOfflineError) onOffline();
@@ -1242,7 +1244,7 @@ function Addresses({ onOffline }: { onOffline: () => void }) {
               }}
             />
             <TextButton
-              label="Delete"
+              label={t("common.delete")}
               onPress={() => {
                 void deleteAddress(address.id).then(refresh).catch((err) => {
                   if (err instanceof NodeOfflineError) onOffline();
@@ -1252,10 +1254,10 @@ function Addresses({ onOffline }: { onOffline: () => void }) {
           </View>
         </View>
       ))}
-      <Text style={styles.section}>{editing ? "Edit address" : "Add address"}</Text>
+      <Text style={styles.section}>{editing ? t("address.edit") : t("address.new")}</Text>
       <AddressFields value={draft} onChange={setDraft} />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button label={editing ? "Save address" : "Add address"} onPress={() => void save()} />
+      <Button label={editing ? t("address.save") : t("address.add")} onPress={() => void save()} />
     </ScrollView>
   );
 }
@@ -1460,12 +1462,12 @@ function OrderDetail({
       <Text style={styles.kicker}>{new Date(order.created * 1000).toLocaleString()}</Text>
       <Text style={styles.pageTitle}>{order.seller}</Text>
       <Text style={styles.body}>{order.status}</Text>
-      {order.addressLabel ? <Text style={styles.meta}>Ship to {order.addressLabel}</Text> : null}
+      {order.addressLabel ? <Text style={styles.meta}>{t("checkout.shipToLabel", { label: order.addressLabel })}</Text> : null}
       {order.lines.map((line) => (
         <Text key={line.listingHash} style={styles.cardTitle}>{line.quantity} × {line.title} · {priceLabel(line.priceSats, rates, currency)}</Text>
       ))}
-      {order.itemsSats > 0 ? <Text style={styles.meta}>Items {priceLabel(order.itemsSats, rates, currency)}</Text> : null}
-      <Text style={styles.meta}>Shipping {priceLabel(order.shippingSats, rates, currency)}</Text>
+      {order.itemsSats > 0 ? <Text style={styles.meta}>{t("bag.goods")} {priceLabel(order.itemsSats, rates, currency)}</Text> : null}
+      <Text style={styles.meta}>{t("native.shop.shipping", { price: priceLabel(order.shippingSats, rates, currency) })}</Text>
       <Text style={styles.heroPrice}>{priceLabel(order.totalSats, rates, currency)}</Text>
       <Text style={styles.meta}>{order.settlement === "escrow" ? "Moderated escrow" : "Direct pay"}</Text>
       <NativeOrderPayment key={order.id} initial={order} />
@@ -1513,14 +1515,14 @@ function AddressFields({ value, onChange }: { value: AddressInput; onChange: (va
   const set = (key: keyof AddressInput) => (next: string) => onChange({ ...value, [key]: next });
   return (
     <View>
-      <Field label="Label" value={value.label} onChangeText={set("label")} />
-      <Field label="Recipient" value={value.name} onChangeText={set("name")} />
-      <Field label="Street" value={value.street} onChangeText={set("street")} />
-      <Field label="Street line 2" value={value.street2 ?? ""} onChangeText={set("street2")} />
-      <Field label="City" value={value.city} onChangeText={set("city")} />
-      <Field label="Region" value={value.region} onChangeText={set("region")} />
-      <Field label="Postal code" value={value.postalCode} onChangeText={set("postalCode")} />
-      <Field label="Country" value={value.country} onChangeText={set("country")} />
+      <Field label={t("address.fieldLabel")} value={value.label} onChangeText={set("label")} />
+      <Field label={t("address.fieldName")} value={value.name} onChangeText={set("name")} />
+      <Field label={t("address.fieldStreet")} value={value.street} onChangeText={set("street")} />
+      <Field label={t("address.fieldStreet2")} value={value.street2 ?? ""} onChangeText={set("street2")} />
+      <Field label={t("address.fieldCity")} value={value.city} onChangeText={set("city")} />
+      <Field label={t("address.fieldRegion")} value={value.region} onChangeText={set("region")} />
+      <Field label={t("address.fieldPostalCode")} value={value.postalCode} onChangeText={set("postalCode")} />
+      <Field label={t("address.fieldCountry")} value={value.country} onChangeText={set("country")} />
     </View>
   );
 }

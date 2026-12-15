@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatNumber } from "../format";
 import { t } from "../i18n";
+import { countryListName, placeDisplayName } from "../countries";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import { listPage } from "../listPage";
 import type { StoreSummary } from "../records";
@@ -33,11 +34,11 @@ export function CatalogStore({ storeId, followable, onFollowChanged, store, list
   const details = store?.record.details ?? null;
   const images = storefrontImages({ avatar: store?.avatar, details });
   const name = store?.name || listings[0]?.seller || t("store.fallbackName");
-  const region = store?.region ?? "";
+  const region = placeDisplayName(store?.region ?? "");
   const tagline = store?.tagline ?? "";
   const about = details?.about ?? "";
   const policies = [[t("store.policyProcessing"), details?.processingTime ?? ""], [t("store.policyShipping"), details?.shippingPolicy ?? ""], [t("store.policyReturns"), details?.returnsPolicy ?? ""]].filter(([, text]) => text);
-  const meta = [region, details?.shipsTo.length ? t("store.shipsTo", { places: details.shipsTo.join(", ") }) : "", t("store.listingCount", { count: listings.length })].filter(Boolean).join(" · ");
+  const meta = [region, details?.shipsTo.length ? t("store.shipsTo", { places: countryListName(details.shipsTo) }) : "", t("store.listingCount", { count: listings.length })].filter(Boolean).join(" · ");
   const ordered = useMemo(
     () => [...listings].sort((a, b) => b.listedOn - a.listedOn || a.title.localeCompare(b.title)),
     [listings],

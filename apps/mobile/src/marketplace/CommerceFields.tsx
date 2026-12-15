@@ -2,7 +2,7 @@ import { useState } from "react";
 import { t } from "../i18n";
 import { CONDITION_LABELS, type Commerce, type Condition, type Service } from "../commerce";
 import { defaultService, rowsOf, withRows, type PackageInput, type ReturnsDraft, type SpecificRow, type VariantRow } from "../commerceDraft";
-import { SERVICE_NAMES, SPECIFIC_KEYS } from "../listingFields";
+import { SERVICE_NAMES, SPECIFIC_KEYS, choiceDisplayName } from "../listingFields";
 import { fromMinor, toMinor } from "../pricing";
 import { ChoiceOrOther, CountryPicker, Field, WholeNumber, useRowIds } from "./EditorFields";
 import { VariantEditor } from "./VariantEditor";
@@ -68,7 +68,7 @@ export function ShippingServices({ commerce, onChange, currency, packageFields, 
           <div><WholeNumber label={t("editor.fastest")} value={String(s.daysMin)} max={60} onChange={v => setService(i, { daysMin: days(v) })}/><span aria-hidden="true">{t("editor.to")}</span><WholeNumber label={t("editor.slowest")} value={String(s.daysMax)} max={60} onChange={v => setService(i, { daysMax: days(v) })}/></div>
         </div>
         <CountryPicker label={t("editor.shipsTo")} codes={s.regions} max={MAX_SERVICE_REGIONS} onChange={regions => setService(i, { regions })}/>
-        <button type="button" className="ob-text-link" aria-label={t("editor.removeService", { name: s.name || t("editor.thisService") })} onClick={() => { ids.remove(i); setShipping({ services: shipping.services.filter((_, n) => n !== i) }); }}>{t("editor.removeServiceAction")}</button>
+        <button type="button" className="ob-text-link" aria-label={t("editor.removeService", { name: choiceDisplayName(s.name) || t("editor.thisService") })} onClick={() => { ids.remove(i); setShipping({ services: shipping.services.filter((_, n) => n !== i) }); }}>{t("editor.removeServiceAction")}</button>
       </div>)}
       {shipping.services.length < MAX_SERVICES && <button type="button" className="ob-secondary" onClick={() => { ids.add(); setShipping({ services: [...shipping.services, { ...defaultService(), name: unused }] }); }}>{t("editor.addService")}</button>}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "../i18n";
+import { placeDisplayName } from "../countries";
 import { lookUpDisputeShipment, type DisputeTracking, type LocationVerdict } from "../moderator";
 import { CARRIER_OPTIONS } from "../shipment";
 
@@ -13,7 +14,7 @@ function when(at: string): string {
   return Number.isNaN(date.getTime()) ? at : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-const place = (city: string, state: string, country: string) => [city, state, country].filter(Boolean).join(", ");
+const place = (city: string, state: string, country: string) => [city, state, placeDisplayName(country)].filter(Boolean).join(", ");
 
 function verdictLabel(verdict: LocationVerdict): string {
   switch (verdict) {

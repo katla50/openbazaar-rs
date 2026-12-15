@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "../i18n";
 import { formatCurrency, formatNumber } from "../format";
+import { placeDisplayName } from "../countries";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import { purchaseTerms, type AvailabilityDraft } from "../commerceDraft";
 import { inventoryCount } from "../inventoryCount";
@@ -130,7 +131,7 @@ export function StoreListings({ profile, rates, currency, startNew = false, onCh
         <strong>{listing.title}</strong>
         <span className="ob-own-listing-meta">
           <span>{categoryDisplayName(categoryLabel(listing))}</span>
-          {listing.kind === "digital" ? <span>{t("listings.digital")}</span> : listing.shipFrom ? <span className="ob-own-listing-from">{t("listings.shipsFrom", { place: listing.shipFrom })}</span> : null}
+          {listing.kind === "digital" ? <span>{t("listings.digital")}</span> : listing.shipFrom ? <span className="ob-own-listing-from">{t("listings.shipsFrom", { place: placeDisplayName(listing.shipFrom) })}</span> : null}
           <span className="ob-own-listing-stock">{stock}</span>
           {listing.contentRating !== "general" ? <span>{listing.contentRating}</span> : null}
         </span>

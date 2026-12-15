@@ -3,6 +3,8 @@ import { t } from "../i18n";
 import { CONDITION_LABELS, type Commerce, type FiatPrice } from "../commerce";
 import { formatMinor, off } from "../pricing";
 import { nextQuantity } from "../quantity";
+import { countryListName, placeDisplayName } from "../countries";
+import { choiceDisplayName } from "../listingFields";
 import { choose, listingSellable, maxQuantity, optionStates, selectedVariant, sellable, stockNote, type Selection } from "../variants";
 
 export function useListingStyles() {
@@ -117,14 +119,14 @@ export function ListingFacts({ commerce, currency }: { commerce: Commerce; curre
           <h3>{t("listing.shipping")}{shipping.handlingDays > 0 && <small> · {t("product.shipsWithin", { count: shipping.handlingDays })}</small>}</h3>
           {shipping.services.map(s => (
             <div className="ob-service" key={s.name}>
-              <span><strong>{s.name}</strong><small>{t("listing.daysRange", { min: s.daysMin, max: s.daysMax })}{s.regions.length ? ` · ${s.regions.join(", ")}` : ` · ${t("product.worldwide")}`}</small></span>
+              <span><strong>{choiceDisplayName(s.name)}</strong><small>{t("listing.daysRange", { min: s.daysMin, max: s.daysMax })}{s.regions.length ? ` · ${countryListName(s.regions)}` : ` · ${t("product.worldwide")}`}</small></span>
               <span>{s.price ? formatMinor(s.price, currency) : t("listing.free")}{s.extraItem > 0 && <small>{t("product.eachExtra", { amount: formatMinor(s.extraItem, currency) })}</small>}</span>
             </div>
           ))}
           {shipping.freeOver > 0 && <p className="ob-shipping-note">{t("product.freeShippingOver", { amount: formatMinor(shipping.freeOver, currency) })}</p>}
         </div>
       )}
-      {shipping.pickup && <p className="ob-pickup-note">{t("product.pickupAvailable", { place: shipping.pickup })}</p>}
+      {shipping.pickup && <p className="ob-pickup-note">{t("product.pickupAvailable", { place: placeDisplayName(shipping.pickup) })}</p>}
       <p className="ob-returns-note">{returns.kind === "none" ? t("product.noReturns") : returns.kind === "days" ? t("product.returnsWithin", { count: returns.days, payer: returns.sellerPays ? t("product.sellerPays") : t("product.buyerPays") }) : t("product.returnsStorePolicy")}</p>
     </div>
   );

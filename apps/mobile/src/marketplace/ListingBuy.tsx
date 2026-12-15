@@ -6,6 +6,8 @@ import { satsPerMinor, termsOf } from "../cart";
 import type { ListingHeader, RateTable } from "../catalog";
 import { basePrice, formatMinor, NO_VARIANT, unitToday } from "../pricing";
 import { initialSelection, listingSellable, maxQuantity, selectedVariant, sellable, type Selection } from "../variants";
+import { choiceDisplayName } from "../listingFields";
+import { placeDisplayName } from "../countries";
 import { ListingFacts, PriceTag, QuantityStepper, useListingStyles, VariantPicker } from "./VariantPicker";
 
 export { QuantityStepper };
@@ -70,8 +72,8 @@ export function PackageTerms({ pkg, coupon, onService, onCoupon }: { pkg: CartPa
   return <div className="ob-package-terms">
     {pkg.physical && (pkg.services.length > 0 || pickup) && <label className="ob-field">{t("listing.shipping")}
       <select value={pkg.service} onChange={e => onService(Number(e.target.value))}>
-        {pkg.services.map((s, i) => <option key={s.name} value={i}>{s.name} · {t("listing.daysRange", { min: s.daysMin, max: s.daysMax })} · {s.price ? formatMinor(s.price, currency) : t("listing.free")}</option>)}
-        {pickup && <option value={-1}>{t("listing.localPickupIn", { place: pickup })}</option>}
+        {pkg.services.map((s, i) => <option key={s.name} value={i}>{choiceDisplayName(s.name)} · {t("listing.daysRange", { min: s.daysMin, max: s.daysMax })} · {s.price ? formatMinor(s.price, currency) : t("listing.free")}</option>)}
+        {pickup && <option value={-1}>{t("listing.localPickupIn", { place: placeDisplayName(pickup) })}</option>}
       </select>
     </label>}
     {pkg.service === -1 && <p className="ob-pickup-note">{t("listing.pickupNote")}</p>}

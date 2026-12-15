@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatNumber } from "../format";
 import { t } from "../i18n";
+import { placeDisplayName } from "../countries";
 import {
   contactClassified,
   createClassified,
@@ -193,7 +194,7 @@ export function Classifieds({ guest = false }: { guest?: boolean } = {}) {
                       <div className="ob-classifieds-card-meta">
                         <span className={`ob-classifieds-kind is-${post.kind}`}>{kindLabel(post.kind)}</span>
                         <span>{categoryLabel(post.category)}</span>
-                        {post.region ? <span>{post.region}</span> : null}
+                        {post.region ? <span>{placeDisplayName(post.region)}</span> : null}
                         <span>{t("classifieds.daysLeft", { count: post.lifeDays })}</span>
                       </div>
                       <strong>{post.title}</strong>
@@ -396,7 +397,7 @@ function PostDetail({
           <div className="ob-classifieds-card-meta">
             <span className={`ob-classifieds-kind is-${post.kind}`}>{kindLabel(post.kind)}</span>
             <span>{categoryLabel(post.category)}</span>
-            {post.region ? <span>{post.region}</span> : null}
+            {post.region ? <span>{placeDisplayName(post.region)}</span> : null}
             <span>{t("classifieds.daysLeft", { count: post.lifeDays })}</span>
           </div>
           <h2>{post.title}</h2>
