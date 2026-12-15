@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { t } from "../i18n";
+import { formatNumber } from "../format";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import type { Commerce } from "../commerce";
 import { CONTENT_TAGS, MAX_LISTING_IMAGES, PRICE_CURRENCIES, deleteDraft, draftOf, formatPrice, fromMinorUnits, saveDraft, saveListing, toMinorUnits, type ListingDraft, type PriceCurrency, type SavedDraft } from "../seller";
@@ -96,7 +97,7 @@ function satsHint(amount: number | null, currency: PriceCurrency, rates: RateTab
   const rate = rates[currency as CurrencyCode];
   if (!rate) return null;
   const major = currency === "JPY" ? amount : amount / 100;
-  return t("listingEditor.satsHint", { sats: Math.round((major / rate) * 1e8).toLocaleString("en-US") });
+  return t("listingEditor.satsHint", { sats: formatNumber(Math.round((major / rate) * 1e8)) });
 }
 
 export function ListingEditor({ listing, savedDraft, rates, onSaved, onCancel }: { listing: ListingHeader | null; savedDraft?: SavedDraft | null; rates: RateTable; onSaved: (message: string) => void; onCancel: () => void }) {
@@ -277,7 +278,7 @@ export function ListingEditor({ listing, savedDraft, rates, onSaved, onCancel }:
     </fieldset>
 
     <div className="ob-editor-actions">
-      {listing?.price && <p className="ob-page-intro">{t("listingEditor.signedAt", { price: formatPrice(listing.price.amount, listing.price.currency), sats: listing.priceSats.toLocaleString("en-US") })}</p>}
+      {listing?.price && <p className="ob-page-intro">{t("listingEditor.signedAt", { price: formatPrice(listing.price.amount, listing.price.currency), sats: formatNumber(listing.priceSats) })}</p>}
       {error && <p className="ob-form-error" role="alert">{error.message}</p>}
       <div className="ob-form-actions">
         <button type="button" className="ob-secondary" onClick={onCancel}>{t("common.cancel")}</button>

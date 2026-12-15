@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { orderStatusText } from '../orderStatus'
 import { fetchOrder, type BuyerOrder, type CurrencyCode, type RateTable, type SellerOrder } from '../catalog'
@@ -71,8 +72,8 @@ export function LightningOrderPayment({ id, initial, invoice, hideStatus = false
     <section className='ob-order-payment' aria-label={t('lightningPayment.sectionAria', { seller: order.seller })}>
       <div className='ob-payment-progress' aria-live='polite'>
         {(!hideStatus || order.status !== initial.status) && <strong>{orderStatusText(order.status)}</strong>}
-        <span className='ob-rail'><RailMark rail='lightning' size={16} /> {t('lightningPayment.amountOverLightning', { sats: ln.amountSats.toLocaleString() })}</span>
-        {paid && ln.lspFeeSats != null && ln.local && <span>{t('lightningPayment.lspFee', { sats: ln.lspFeeSats.toLocaleString() })}</span>}
+        <span className='ob-rail'><RailMark rail='lightning' size={16} /> {t('lightningPayment.amountOverLightning', { sats: formatNumber(ln.amountSats) })}</span>
+        {paid && ln.lspFeeSats != null && ln.local && <span>{t('lightningPayment.lspFee', { sats: formatNumber(ln.lspFeeSats) })}</span>}
       </div>
       {(error || order.payError || resource.error) && <p role='alert' className='ob-form-error'>{error || order.payError || resource.error}</p>}
       {order.paying && <p role='status'>{t('lightningPayment.paying')}</p>}
@@ -119,9 +120,9 @@ function LnConfirmDialog({ quote, seller, onCancel, onTicket }: { quote: LnQuote
         <h2>{title}</h2>
         <dl className='ob-spend-terms'>
           <dt>{t('walletLock.pay')}</dt>
-          <dd><strong>{quote.amountSats.toLocaleString()} sats</strong> {t('lightningPayment.toSeller', { seller })}</dd>
+          <dd><strong>{formatNumber(quote.amountSats)} sats</strong> {t('lightningPayment.toSeller', { seller })}</dd>
           <dt>{t('lightningPayment.routingFee')}</dt>
-          <dd>{t('lightningPayment.atMostSats', { sats: quote.feeCapSats.toLocaleString() })}</dd>
+          <dd>{t('lightningPayment.atMostSats', { sats: formatNumber(quote.feeCapSats) })}</dd>
           <dt>{t('walletLock.network')}</dt>
           <dd>{lnNetworkLabel(quote.network)}</dd>
           <dt>{t('walletLock.order')}</dt>

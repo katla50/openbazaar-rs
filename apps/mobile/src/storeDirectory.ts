@@ -1,6 +1,7 @@
 // The Store Directory page: which stores to show and in what order. Pure, so
 // the page only draws what these return.
 import type { StoreSummary } from "./records.ts";
+import { formatNumber } from "./format.ts";
 import { compareLiveFirst, isDemoStore } from "./demoStores.ts";
 import { t } from "./i18n/index.ts";
 
@@ -90,7 +91,7 @@ export function formatRating(average: number): string {
 /** `12 items`, `1 item`, or `No listings yet`. */
 export function listingCountLabel(count: number): string {
   if (count <= 0) return t("storeDirectory.noListings");
-  const formatted = count.toLocaleString("en-US");
+  const formatted = formatNumber(count);
   return t(count === 1 ? "directory.itemCount.one" : "directory.itemCount.other", { count: formatted });
 }
 

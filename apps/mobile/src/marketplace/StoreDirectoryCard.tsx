@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { formatNumber } from "../format";
 import type { StoreSummary } from "../records";
 import { isDemoStore } from "../demoStores";
 import { categoryDisplayName } from "../listingFields";
@@ -27,7 +28,7 @@ export function StoreDirectoryCard({ store, onOpen, onFollowChanged, directory }
       {store.tagline && <p className="ob-directory-tagline">{store.tagline}</p>}
       <p className="ob-directory-meta">
         {meta.map(part => <span key={part}>{part}</span>)}
-        {hasRating && <span className="ob-directory-rating" role="img" aria-label={t("storeDirectoryCard.rated", { rating: formatRating(store.reviewAverage ?? 0), count: store.reviewCount })}>★ {formatRating(store.reviewAverage ?? 0)} <span>({store.reviewCount.toLocaleString("en-US")})</span></span>}
+        {hasRating && <span className="ob-directory-rating" role="img" aria-label={t("storeDirectoryCard.rated", { rating: formatRating(store.reviewAverage ?? 0), count: store.reviewCount })}>★ {formatRating(store.reviewAverage ?? 0)} <span>({formatNumber(store.reviewCount)})</span></span>}
       </p>
       <ul className="ob-directory-pills" aria-label={t("storeDirectoryCard.pillsAria")}>
         {railLabels(store).map(rail => <li key={rail} className="ob-directory-pill is-rail">{rail}</li>)}

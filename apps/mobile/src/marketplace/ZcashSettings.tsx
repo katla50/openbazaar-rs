@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { enableZcash, fetchZecBackend, fetchZecStores, setStoreAcceptsZec, type ZecBackend, type ZecStores } from '../zec'
 import { useNodeResource } from '../useNodeResource'
@@ -145,8 +146,8 @@ function IndexerCard({ zec }: { zec: ZecBackend }) {
           {zec.scannedHeight == null
             ? t('zcashSettings.notYet')
             : zec.tip != null
-              ? t('zcashSettings.scannedBlockOf', { height: zec.scannedHeight.toLocaleString(), tip: zec.tip.toLocaleString() })
-              : t('zcashSettings.scannedBlock', { height: zec.scannedHeight.toLocaleString() })}
+              ? t('zcashSettings.scannedBlockOf', { height: formatNumber(zec.scannedHeight), tip: formatNumber(zec.tip) })
+              : t('zcashSettings.scannedBlock', { height: formatNumber(zec.scannedHeight) })}
         </dd>
       </dl>
       {zec.error && <p className='ob-form-error' role='alert'>{zec.error}</p>}

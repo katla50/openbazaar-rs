@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import { canRecuse, quoteOwedRefund, quoteRecusal, recuseDispute, refundOwed, type Dispute, type OwedPayment, type Party, type RefundQuote } from "../moderator";
 import { Dialog, FormError, Passphrase, useSubmit } from "./WalletLock";
@@ -33,7 +34,7 @@ export function CaseRefunds({ letters, all, unlocked, onDone }: { letters: Dispu
       <button className="ob-text-link" disabled={!unlocked || busy} onClick={() => recuse(paid)}>{busy && !pending ? t("caseRefunds.checking") : t("caseRefunds.recuseAction")}</button>
     </>}
     {withFee && owed.map(item => <p className="ob-page-intro" key={item.payment}>
-      {t("caseRefunds.owedNote", { amount: item.amountSats.toLocaleString(), party: partyName(item.filer) })}{" "}
+      {t("caseRefunds.owedNote", { amount: formatNumber(item.amountSats), party: partyName(item.filer) })}{" "}
       <button className="ob-text-link" disabled={!unlocked || busy} onClick={() => sendBack(withFee, item)}>{t("caseRefunds.sendBack")}</button>
     </p>)}
     <FormError message={pending ? "" : error}/>
@@ -49,10 +50,10 @@ function RefundDialog({ pending, onCancel, onDone }: { pending: Pending; onCance
     <form className="ob-spend-confirm" onSubmit={(e: FormEvent) => { e.preventDefault(); void run(async () => { await pending.confirm(quote.quote, passphrase); onDone(); }, t("caseRefunds.paybackFailed")); }}>
       <h2>{pending.title}</h2>
       <dl className="ob-spend-terms">
-        <dt>{t("caseRefunds.payBack")}</dt><dd><strong>{quote.amountSats.toLocaleString()} sats</strong> {t("caseRefunds.toParty", { party: partyName(quote.filer) })}</dd>
+        <dt>{t("caseRefunds.payBack")}</dt><dd><strong>{formatNumber(quote.amountSats)} sats</strong> {t("caseRefunds.toParty", { party: partyName(quote.filer) })}</dd>
         {quote.address && <><dt>{t("walletLock.address")}</dt><dd>{quote.address}</dd></>}
-        <dt>{t("walletLock.networkFee")}</dt><dd>{t("caseRefunds.feeLine", { fee: quote.feeSats.toLocaleString(), cap: quote.feeCapSats.toLocaleString() })}</dd>
-        <dt>{t("caseRefunds.total")}</dt><dd>{t("caseRefunds.totalLine", { total: quote.totalSats.toLocaleString() })}</dd>
+        <dt>{t("walletLock.networkFee")}</dt><dd>{t("caseRefunds.feeLine", { fee: formatNumber(quote.feeSats), cap: formatNumber(quote.feeCapSats) })}</dd>
+        <dt>{t("caseRefunds.total")}</dt><dd>{t("caseRefunds.totalLine", { total: formatNumber(quote.totalSats) })}</dd>
       </dl>
       <p className="ob-page-intro">{pending.note} {t("caseRefunds.expiryNote", { seconds: quote.expiresInSecs })}</p>
       <Passphrase label={t("walletLock.passphraseLabel")} value={passphrase} onChange={setPassphrase} autoFocus/>

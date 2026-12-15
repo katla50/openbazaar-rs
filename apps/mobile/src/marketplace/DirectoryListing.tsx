@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { formatNumber } from "../format";
 import { directoryFeeChanges, directoryFeeStatus, directoryHeadRefusal, epochWords, fetchDirectoryFee } from "../directoryFee";
 import { useNodeResource } from "../useNodeResource";
 import { CopyAddress } from "./CopyAddress";
@@ -13,7 +14,7 @@ export function DirectoryListing() {
     {!fee ? resource.error ? <p className="ob-form-error" role="alert">{resource.error}</p> : <p role="status">{t("directoryListing.loading")}</p>
       : !fee.available ? <p className="ob-field-hint">{fee.reason}</p>
       : <>
-        <p className="ob-field-hint">{t("directoryListing.feeNote", { sats: fee.sats.toLocaleString("en-US"), period: epochWords(fee.epochBlocks) })}</p>
+        <p className="ob-field-hint">{t("directoryListing.feeNote", { sats: formatNumber(fee.sats), period: epochWords(fee.epochBlocks) })}</p>
         <CopyAddress value={fee.address} label={t("directoryListing.copyFeeAddress")}/>
         <p role="status">{directoryFeeStatus(fee)}</p>
         {directoryFeeChanges(fee).map(change => <p className="ob-field-hint" key={change}>{change}</p>)}

@@ -9,6 +9,7 @@
 // the native BuyerLightApp, stored in localStorage via webStore.ts.
 
 import { useEffect, useMemo, useState } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import type { ListingHeader } from "../catalog.ts";
 import type { LightOrderRecord } from "../buyerLight/contracts.ts";
@@ -407,7 +408,7 @@ function CheckoutForm({
       <button className="ob-back" type="button" onClick={onBack}>
         {backLabel}
       </button>
-      <PageHeading title={listing.title} description={`${unitPrice.toLocaleString()} sats · ${listing.seller}`} />
+      <PageHeading title={listing.title} description={`${formatNumber(unitPrice)} sats · ${listing.seller}`} />
 
       <div className="ob-tor-card">
         <div className="ob-tor-card-header">
@@ -435,8 +436,8 @@ function CheckoutForm({
         </label>
         <div className="ob-tor-order-summary">
           <span>{listing.title}</span>
-          <span>{quantity} × {unitPrice.toLocaleString()} sats</span>
-          <strong>{t("torCheckout.total", { amount: total.toLocaleString() })}</strong>
+          <span>{quantity} × {formatNumber(unitPrice)} sats</span>
+          <strong>{t("torCheckout.total", { amount: formatNumber(total) })}</strong>
         </div>
         <label className="ob-tor-compact-field">
           <span>{listing.kind === "physical" ? t("torCheckout.shippingAddress") : t("torCheckout.deliveryNote")}</span>

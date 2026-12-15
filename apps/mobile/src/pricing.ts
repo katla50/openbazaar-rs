@@ -5,6 +5,7 @@
 // and how they check the seller's quote.
 
 import type { Coupon, ListingTerms, Offer } from "./commerce.ts";
+import { formatCurrency, formatMinorInput, parseMinorAmount } from "./format.ts";
 import { t } from "./i18n/index.ts";
 
 export type Delivery = { service: number } | "pickup" | "digital";
@@ -178,20 +179,14 @@ export function scaleOf(currency: string): number {
 }
 
 export function formatMinor(amount: number, currency: string): string {
-  const digits = scaleOf(currency) === 1 ? 0 : 2;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount / scaleOf(currency));
+  return formatCurrency(amount / scaleOf(currency), currency);
 }
 
-/// "12.50" to 1250 cents; null when it is not a plain amount.
+/// "12.50" or "12,50" to 1250 cents; null when it is not a plain amount.
 export function toMinor(text: string, currency: string): number | null {
-  const trimmed = text.trim();
-  const digits = scaleOf(currency) === 1 ? 0 : 2;
-  if (!new RegExp(digits ? "^\\d+(\\.\\d{1,2})?$" : "^\\d+$").test(trimmed)) return null;
-  const [whole, fraction = ""] = trimmed.split(".");
-  return Number(whole) * scaleOf(currency) + Number(fraction.padEnd(digits, "0") || 0);
+  return parseMinorAmount(text, scaleOf(currency) === 1 ? 0 : 2);
 }
 
 export function fromMinor(amount: number, currency: string): string {
-  const scale = scaleOf(currency);
-  return scale === 1 ? String(amount) : `${Math.floor(amount / scale)}.${String(amount % scale).padStart(2, "0")}`;
+  return formatMinorInput(amount, scaleOf(currency) === 1 ? 0 : 2);
 }

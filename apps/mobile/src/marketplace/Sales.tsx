@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import type { CurrencyCode, RateTable } from "../catalog";
 import { EXTERNAL_TX_NOTE } from "../nodeWallet";
@@ -112,7 +113,7 @@ function FulfillForm({ sale, onDone, drafts }: { sale: Sale; onDone: (sale: Sale
 function SaleDetail({ sale, rates, currency, onChange, drafts }: { sale: Sale; rates: RateTable; currency: CurrencyCode; onChange: (sale: Sale) => void; drafts: Drafts }) {
   const physical = sale.lines.some(line => line.kind === "physical");
   const paid = sale.status === "Paid";
-  const received = sale.zcash ? `${sale.zcash.receivedZec} / ${sale.zcash.amountZec} ZEC` : t("sales.receivedSats", { received: sale.receivedSats.toLocaleString("en-US"), total: sale.totalSats.toLocaleString("en-US") });
+  const received = sale.zcash ? `${sale.zcash.receivedZec} / ${sale.zcash.amountZec} ZEC` : t("sales.receivedSats", { received: formatNumber(sale.receivedSats), total: formatNumber(sale.totalSats) });
   const pending = ["Awaiting payment", "Payment seen"].includes(sale.status);
   const title = paid ? physical ? t("sales.readyToShip") : t("sales.readyForDelivery") : sale.status === "Shipped" ? t("sales.awaitingBuyer") : sale.status === "Completed" ? t("sales.complete") : pending ? t("sales.awaitingConfirmedPayment") : orderStatusText(sale.status);
   const description = paid ? t("sales.paidDescription") : sale.status === "Shipped" ? t("sales.shippedDescription") : sale.status === "Completed" ? t("sales.completedDescription") : pending ? t("sales.pendingDescription") : t("sales.defaultDescription");

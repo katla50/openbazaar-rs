@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import { fetchDirectory } from "../follows";
 import { fetchStores } from "../stores";
@@ -72,7 +73,7 @@ export function StoreDirectory({ onOpen, onFollowChanged }: { onOpen: (storeId: 
     </div>
     {stores.error && <p className="ob-form-error" role="alert">{stores.error}</p>}
     {stores.loading && !stores.data ? <p role="status">{t("directory.loading")}</p> : !stores.data ? null : visible.length ? <>
-      <p className="ob-directory-status" role="status" aria-live="polite">{visible.length === all.length ? t("directory.storeCount", { count: all.length }) : t("directory.statusFiltered", { visible: visible.length.toLocaleString("en-US"), total: t("directory.storeCount", { count: all.length }) })}</p>
+      <p className="ob-directory-status" role="status" aria-live="polite">{visible.length === all.length ? t("directory.storeCount", { count: all.length }) : t("directory.statusFiltered", { visible: formatNumber(visible.length), total: t("directory.storeCount", { count: all.length }) })}</p>
       <div className="ob-directory-grid">{visible.map(store => <StoreDirectoryCard key={store.key} store={store} onOpen={onOpen} onFollowChanged={refreshed} directory={shared}/>)}</div>
     </> : <DirectoryEmpty empty={all.length === 0} following={filters.scope === "following" && filtersActive({ ...filters, scope: "all" }) === false} onClear={() => setFilters(current => ({ ...DEFAULT_OPTIONS, sort: current.sort }))} onAll={() => set({ scope: "all" })} onFollow={() => setAdding(true)}/>}
     {adding && <FollowStoreDialog onClose={() => setAdding(false)} onFollowed={refreshed}/>}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import type { NetworkName } from '../catalog'
 import { bitcoinAmount } from '../nodeWallet'
@@ -7,7 +8,7 @@ import { CopyAddress } from './CopyAddress'
 import { usePairedNode } from './NodePayments'
 import { SendDialog, type SendRail } from './SendDialog'
 
-const sats = (value: number) => `${value.toLocaleString('en-US')} sats`
+const sats = (value: number) => `${formatNumber(value)} sats`
 
 export function bitcoinRail(network: NetworkName): SendRail<BitcoinSendQuote> {
   const mainnet = network === 'mainnet'

@@ -1,4 +1,5 @@
 import { canCheckNow, settingsSummary } from '../updateView'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import { UpdateProgress } from './UpdateBanner'
 import type { DesktopUpdater } from './useDesktopUpdater'

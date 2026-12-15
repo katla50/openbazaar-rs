@@ -1,4 +1,5 @@
 import { openJson, paired } from "./catalog.ts";
+import { formatNumber } from "./format.ts";
 import { t } from "./i18n/index.ts";
 import { parseShipmentTracking, type ShipmentTracking } from "./shipment.ts";
 
@@ -216,12 +217,12 @@ export function caseFeeText(fee: CaseFee | null): string {
   if (!fee) return "";
   const text = feeStanding(fee);
   const owed = fee.owed.reduce((sum, item) => sum + item.amountSats, 0);
-  return owed ? t("moderator.owedBack", { text, sats: owed.toLocaleString() }) : text;
+  return owed ? t("moderator.owedBack", { text, sats: formatNumber(owed) }) : text;
 }
 
 function feeStanding(fee: CaseFee): string {
-  const sats = `${fee.amountSats.toLocaleString()} sats`;
-  const due = t("moderator.due", { height: fee.dueHeight.toLocaleString() });
+  const sats = `${formatNumber(fee.amountSats)} sats`;
+  const due = t("moderator.due", { height: formatNumber(fee.dueHeight) });
   if (fee.recused) {
     const back = fee.refunds.find(refund => refund.txid);
     return t("moderator.recused", { sats, tx: back ? t("moderator.inTx", { tx: `${back.txid.slice(0, 12)}…` }) : "" });
@@ -232,7 +233,7 @@ function feeStanding(fee: CaseFee): string {
     case "requested": return t("moderator.requested", { sats });
     case "expired": return t("moderator.expired", { sats });
     case "paid": return fee.overdue
-      ? t("moderator.paidOverdue", { sats, height: fee.dueHeight.toLocaleString() })
+      ? t("moderator.paidOverdue", { sats, height: formatNumber(fee.dueHeight) })
       : t("moderator.paid", { sats, rail: fee.rail ? t(fee.rail === "ln" ? "moderator.railLightning" : "moderator.railOnchain") : "", due });
   }
 }

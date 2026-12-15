@@ -47,6 +47,8 @@ import { NativeIcon } from "./src/native/icons";
 import { ListingPhoto } from "./src/native/ListingPhoto";
 import { filterListings } from "./src/search";
 import { CATEGORY_NAMES, categoryLabel, topCategory } from "./src/listingFields";
+import { DEFAULT_DISPLAY_CURRENCY, DISPLAY_CURRENCIES, formatCurrency, formatNumber as formatLocaleNumber, isCurrencyCode } from "./src/format";
+import { t } from "./src/i18n";
 import { CONTENT_TAGS, parseKeywords, safetyVerdict, toggleHidden, visibleListings, type SafetySettings } from "./src/safety/filter";
 import { readSafety, writeSafety } from "./src/safety/storage";
 
@@ -89,13 +91,13 @@ const CARD = "#ffffff";
 const SOFT = "#e7eef2";
 const ERROR = "#9f2f2f";
 const SANS = "Instrument Sans";
-const CURRENCIES: readonly CurrencyCode[] = ["USD", "EUR", "GBP", "JPY"];
+const CURRENCIES = DISPLAY_CURRENCIES;
 const EMPTY_FILTERS: Filters = { category: null, seller: null, kind: null, shipFrom: null, min: "", max: "" };
 const ADDRESS_NOTE =
   "This address is shared only with the seller you buy from, and a pickup point can be the label if you would rather not use a home address.";
 
 function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
+  return formatLocaleNumber(value);
 }
 
 function formatBtc(sats: number): string {
@@ -110,9 +112,7 @@ function formatFiat(sats: number, rates: RateTable, currency: CurrencyCode): str
   if (typeof rate !== "number") return null;
   const amount = (sats / 100_000_000) * rate;
   if (!Number.isFinite(amount)) return null;
-  if (currency === "JPY") return `¥${Math.round(amount).toLocaleString("en-US")}`;
-  const symbol = currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$";
-  return `${symbol}${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return formatCurrency(amount, currency);
 }
 
 function priceLabel(sats: number, rates: RateTable, currency: CurrencyCode): string {
@@ -138,9 +138,9 @@ function writeJson(key: string, value: unknown) {
 }
 
 function readCurrency(): CurrencyCode {
-  if (typeof localStorage === "undefined") return "USD";
+  if (typeof localStorage === "undefined") return DEFAULT_DISPLAY_CURRENCY;
   const saved = localStorage.getItem("ob-shop-currency");
-  return CURRENCIES.includes(saved as CurrencyCode) ? (saved as CurrencyCode) : "USD";
+  return isCurrencyCode(saved) ? saved : DEFAULT_DISPLAY_CURRENCY;
 }
 
 function blankAddress(): AddressInput {
@@ -528,10 +528,10 @@ function ShopApp({ withoutNode = false }: { withoutNode?: boolean }) {
                   <TextButton label="Orders" onPress={() => { setMenu(false); setRoute({ name: "orders" }); }} />
                   <TextButton label="Content filters" onPress={() => { setMenu(false); setRoute({ name: "safety" }); }} />
                   <View style={styles.menuCurrency}>
-                    <Text style={styles.menuCurrencyLabel}>Display currency</Text>
+                    <Text style={styles.menuCurrencyLabel}>{t("sidebar.displayCurrency")}</Text>
                     <View style={styles.currencies}>
                       {CURRENCIES.map((code) => (
-                        <Pressable key={code} accessibilityRole="button" accessibilityLabel={`Show prices in ${code}`} onPress={() => onCurrency(code)} style={[styles.currency, currency === code && styles.currencyOn]}>
+                        <Pressable key={code} accessibilityRole="button" accessibilityLabel={t("currency.showPrices", { currency: code })} onPress={() => onCurrency(code)} style={[styles.currency, currency === code && styles.currencyOn]}>
                           <Text style={[styles.currencyText, currency === code && styles.currencyTextOn]}>{code}</Text>
                         </Pressable>
                       ))}

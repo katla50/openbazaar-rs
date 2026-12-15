@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "../i18n";
+import { formatCurrency, formatNumber } from "../format";
 import type { CurrencyCode, ListingHeader, RateTable } from "../catalog";
 import { purchaseTerms, type AvailabilityDraft } from "../commerceDraft";
 import { inventoryCount } from "../inventoryCount";
@@ -17,7 +18,7 @@ function displayEstimate(sats: number, rates: RateTable, currency: CurrencyCode,
   if (priceCurrency && priceCurrency !== "SAT" && priceCurrency === currency) return null;
   const rate = rates[currency];
   if (!rate) return null;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format((sats / 1e8) * rate);
+  return formatCurrency((sats / 1e8) * rate, currency);
 }
 
 /** The seller's own listings: add, edit, and remove. Each change is signed by the node. */
@@ -135,7 +136,7 @@ export function StoreListings({ profile, rates, currency, startNew = false, onCh
         </span>
       </span>
       <span className="ob-own-listing-price">
-        <span className="ob-own-listing-sats">{listing.priceSats.toLocaleString("en-US")} <small>{t("listings.satsUnit")}</small></span>
+        <span className="ob-own-listing-sats">{formatNumber(listing.priceSats)} <small>{t("listings.satsUnit")}</small></span>
         {listing.price && listing.price.currency !== "SAT" ? <span className="ob-own-listing-ask">{formatPrice(listing.price.amount, listing.price.currency)}</span> : null}
         {estimate ? <span className="ob-own-listing-estimate">≈ {estimate}</span> : null}
       </span>

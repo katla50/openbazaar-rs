@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import {
   closeLnChannel,
@@ -130,7 +131,7 @@ export function LightningSettings() {
       )}
       {passphraseFor && (
         <ChannelPassphrase
-          title={passphraseFor.kind === 'open' ? t('lightningSettings.openChannelTitle', { sats: passphraseFor.sats.toLocaleString() }) : t('lightningSettings.closeChannelTitle')}
+          title={passphraseFor.kind === 'open' ? t('lightningSettings.openChannelTitle', { sats: formatNumber(passphraseFor.sats) }) : t('lightningSettings.closeChannelTitle')}
           onCancel={() => setPassphraseFor(null)}
           onConfirm={async passphrase => {
             if (passphraseFor.kind === 'open') await openLnChannel(passphraseFor.peer, passphraseFor.sats, passphrase)
@@ -162,7 +163,7 @@ function NodeCard({ ln }: { ln: LnStatus }) {
         {ln.balances && (
           <>
             <dt>{t('wallet.canReceive')}</dt>
-            <dd>{t('lightningSettings.satsInOpenChannels', { sats: ln.balances.inboundSats.toLocaleString() })}{ln.lsp ? `; ${t('lightningSettings.lspOpensLarger')}` : ''}</dd>
+            <dd>{t('lightningSettings.satsInOpenChannels', { sats: formatNumber(ln.balances.inboundSats) })}{ln.lsp ? `; ${t('lightningSettings.lspOpensLarger')}` : ''}</dd>
           </>
         )}
         {ln.nodeId && (
@@ -192,9 +193,9 @@ function ChannelsCard({ ln, onOpen, onClose }: { ln: LnStatus; onOpen: (peer: st
         ln.channels.map(channel => (
           <div className='ob-setting-row' key={channel.id}>
             <label>
-              <strong>{t('lightningSettings.satsInOpenChannels', { sats: channel.capacitySats.toLocaleString() })}{channel.peer === ln.lsp?.nodeId ? t('lightningSettings.withLsp') : ''}</strong>
+              <strong>{t('lightningSettings.satsInOpenChannels', { sats: formatNumber(channel.capacitySats) })}{channel.peer === ln.lsp?.nodeId ? t('lightningSettings.withLsp') : ''}</strong>
               <span>
-                {t('lightningSettings.canSendReceive', { send: channel.outboundSats.toLocaleString(), receive: channel.inboundSats.toLocaleString(), state: channel.usable ? t('lightningSettings.channelReady') : channel.ready ? t('lightningSettings.peerOffline') : t('lightningSettings.channelOpening') })}
+                {t('lightningSettings.canSendReceive', { send: formatNumber(channel.outboundSats), receive: formatNumber(channel.inboundSats), state: channel.usable ? t('lightningSettings.channelReady') : channel.ready ? t('lightningSettings.peerOffline') : t('lightningSettings.channelOpening') })}
               </span>
             </label>
             <button className='ob-text-link' onClick={() => onClose(channel)}>{t('lightningSettings.close')}</button>

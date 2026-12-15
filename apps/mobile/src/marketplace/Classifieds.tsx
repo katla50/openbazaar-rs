@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { formatNumber } from "../format";
 import { t } from "../i18n";
 import {
   contactClassified,
@@ -84,7 +85,7 @@ export function Classifieds({ guest = false }: { guest?: boolean } = {}) {
       <nav className="ob-order-pagination" aria-label={t(bottom ? "classifieds.paginationBottom" : "classifieds.pagination")}>
         <button type="button" aria-label={t("common.firstPage")} disabled={page === 0} onClick={() => changePage(0)}>«</button>
         <button type="button" disabled={page === 0} onClick={() => changePage(page - 1)}>{t("common.previous")}</button>
-        <span>{t("common.pageOf", { page: page + 1, pages: pages.toLocaleString() })}</span>
+        <span>{t("common.pageOf", { page: page + 1, pages: formatNumber(pages) })}</span>
         <button type="button" disabled={page + 1 >= pages} onClick={() => changePage(page + 1)}>{t("common.next")}</button>
         <button type="button" aria-label={t("common.lastPage")} disabled={page + 1 >= pages} onClick={() => changePage(pages - 1)}>»</button>
       </nav>
@@ -181,7 +182,7 @@ export function Classifieds({ guest = false }: { guest?: boolean } = {}) {
             <>
               <div className="ob-order-list-meta">
                 <p role="status" aria-live="polite">
-                  {t("classifieds.range", { start: (start + 1).toLocaleString(), end: Math.min(start + pageSize, total).toLocaleString(), count: total })}
+                  {t("classifieds.range", { start: formatNumber(start + 1), end: formatNumber(Math.min(start + pageSize, total)), count: total })}
                 </p>
                 {total > pageSize ? pagination() : null}
               </div>

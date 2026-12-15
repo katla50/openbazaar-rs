@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatNumber } from "../format";
 import { t } from '../i18n'
 import type { EscrowReceipt } from '../catalog'
 import {
@@ -49,7 +50,7 @@ export function DisputePanel({ id, status, escrow, onChange }: { id: string; sta
         <>
           <FormError message={quote ? '' : error}/>
           <button className='ob-primary' disabled={busy} onClick={() => void run(async () => setQuote(await quoteDisputeFee(id)), t('disputePanel.quoteFailed'))}>
-            {busy && !quote ? t('disputePanel.checking') : fee.amountSats != null ? t('disputePanel.payFee', { amount: fee.amountSats.toLocaleString() }) : t('disputePanel.payFeeUnknown')}
+            {busy && !quote ? t('disputePanel.checking') : fee.amountSats != null ? t('disputePanel.payFee', { amount: formatNumber(fee.amountSats) }) : t('disputePanel.payFeeUnknown')}
           </button>
         </>
       )}
@@ -63,7 +64,7 @@ function FeeProof({ fee, moderator }: { fee: DisputeFee; moderator?: string }) {
   if (fee.receipt) {
     const receipt = verifiedReceipt(fee, moderator)
     return receipt
-      ? <p className='ob-page-intro'>{t('disputePanel.receipt', { received: receipt.receivedSats.toLocaleString(), paid: receipt.paidHeight.toLocaleString(), due: receipt.dueHeight.toLocaleString() })}</p>
+      ? <p className='ob-page-intro'>{t('disputePanel.receipt', { received: formatNumber(receipt.receivedSats), paid: formatNumber(receipt.paidHeight), due: formatNumber(receipt.dueHeight) })}</p>
       : <p className='ob-form-error' role='alert'>{t('disputePanel.badReceipt')}</p>
   }
   if (fee.denial && !verifiedDenial(fee, moderator, 'buyer')) return <p className='ob-form-error' role='alert'>{t('disputePanel.badDenial')}</p>
@@ -81,12 +82,12 @@ function FeeConfirmDialog({ id, quote, moderator, onCancel, onPaid }: { id: stri
         <h2>{title}</h2>
         <dl className='ob-spend-terms'>
           <dt>{t('walletLock.pay')}</dt>
-          <dd><strong>{quote.amountSats.toLocaleString()} sats</strong> {t('disputePanel.toModerator', { moderator })}</dd>
+          <dd><strong>{formatNumber(quote.amountSats)} sats</strong> {t('disputePanel.toModerator', { moderator })}</dd>
           <dt>{t('disputePanel.rail')}</dt>
           <dd>{quote.rail === 'ln' ? 'Lightning' : t('disputePanel.railOnchain')}</dd>
           <dt>{quote.rail === 'ln' ? t('disputePanel.routingFee') : t('walletLock.networkFee')}</dt>
-          <dd>{quote.feeSats !== null ? `${quote.feeSats.toLocaleString()} sats` : t('disputePanel.atMost', { cap: quote.feeCapSats.toLocaleString() })}</dd>
-          {quote.totalSats !== null && <><dt>{t('disputePanel.total')}</dt><dd>{quote.totalSats.toLocaleString()} sats</dd></>}
+          <dd>{quote.feeSats !== null ? `${formatNumber(quote.feeSats)} sats` : t('disputePanel.atMost', { cap: formatNumber(quote.feeCapSats) })}</dd>
+          {quote.totalSats !== null && <><dt>{t('disputePanel.total')}</dt><dd>{formatNumber(quote.totalSats)} sats</dd></>}
         </dl>
         <p className='ob-page-intro'>{t('disputePanel.feeNote', { seconds: quote.expiresInSecs })}</p>
         <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus/>

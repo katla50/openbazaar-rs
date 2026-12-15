@@ -1,4 +1,5 @@
 import type { NetworkName } from './catalog'
+import { formatNumber } from "./format.ts";
 import { t } from './i18n/index.ts'
 import { ORDER_STATUS } from './orderState.ts'
 
@@ -33,7 +34,7 @@ export type PaymentStatusView = {
   balance: BalanceNote | null
 }
 
-const sats = (value: number) => value.toLocaleString('en-US')
+const sats = (value: number) => formatNumber(value)
 
 export function paymentStatusView(input: PaymentStatusInput): PaymentStatusView {
   return {

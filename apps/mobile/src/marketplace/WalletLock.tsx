@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { formatNumber } from "../format";
 import { createPortal } from 'react-dom'
 import { t } from '../i18n'
 import { portalHost } from './portalHost'
@@ -529,11 +530,11 @@ export function SpendConfirmDialog({
         <dl className='ob-spend-terms'>
           <dt>{t('walletLock.pay')}</dt>
           <dd>
-            {t('walletLock.satsTo', { sats: quote.amountSats.toLocaleString(), btc: bitcoinAmount(quote.amountSats), seller })}
+            {t('walletLock.satsTo', { sats: formatNumber(quote.amountSats), btc: bitcoinAmount(quote.amountSats), seller })}
           </dd>
           <dt>{t('walletLock.networkFee')}</dt>
           <dd>
-            {t('walletLock.atMostFee', { sats: quote.feeCapSats.toLocaleString(), rate: quote.feeRateSatVb })}
+            {t('walletLock.atMostFee', { sats: formatNumber(quote.feeCapSats), rate: quote.feeRateSatVb })}
           </dd>
           <dt>{t('walletLock.address')}</dt>
           <dd>

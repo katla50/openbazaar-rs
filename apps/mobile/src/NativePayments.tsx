@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { t } from './i18n'
+import { formatCurrency, formatNumber } from './format'
 import { orderStatusText } from './orderStatus'
 import {
   Alert,
@@ -175,11 +176,11 @@ function Amount({
   const rate = rates[currency]
   return (
     <View>
-      <Text style={s.balance}>{sats.toLocaleString()} sats</Text>
+      <Text style={s.balance}>{formatNumber(sats)} sats</Text>
       <Text style={s.body}>
         {bitcoinAmount(sats)} BTC
         {rate
-          ? ` ≈ ${new Intl.NumberFormat('en-US', { style: 'currency', currency }).format((sats / 1e8) * rate)}`
+          ? ` ${t('money.approx')} ${formatCurrency((sats / 1e8) * rate, currency)}`
           : ` · ${t('nativePayments.fiatUnavailable')}`}
       </Text>
     </View>
@@ -740,7 +741,7 @@ export function NativeOrderPayment({
         </Text>
       ) : !['Shipped', ORDER_STATUS.completed].includes(order.status) || order.receivedSats > 0 ? (
         <Text style={s.body}>
-          {t('nodePayments.receivedSats', { received: order.receivedSats.toLocaleString(), total: order.totalSats.toLocaleString() })}
+          {t('nodePayments.receivedSats', { received: formatNumber(order.receivedSats), total: formatNumber(order.totalSats) })}
         </Text>
       ) : null}
       <Text style={s.body}>{view.confirmations}</Text>
@@ -830,7 +831,7 @@ export function NativeOrderPayment({
       ) : (
         <>
           {(order.status === ORDER_STATUS.awaitingPayment || order.status === ORDER_STATUS.paymentSeen) && <Text style={s.body}>
-            {t('nodePayments.stillOwed', { sats: due.toLocaleString(), btc: bitcoinAmount(due) })}
+            {t('nodePayments.stillOwed', { sats: formatNumber(due), btc: bitcoinAmount(due) })}
           </Text>}
           {mismatch && (
             <Text style={s.error}>
@@ -874,7 +875,7 @@ export function NativeOrderPayment({
                       : t('walletLock.confirmPayment')}
                   </Text>
                   <Text style={s.body}>
-                    {t('nativePayments.payQuote', { sats: step.amountSats.toLocaleString(), btc: bitcoinAmount(step.amountSats), seller: order.seller, fee: step.feeCapSats.toLocaleString() })}
+                    {t('nativePayments.payQuote', { sats: formatNumber(step.amountSats), btc: bitcoinAmount(step.amountSats), seller: order.seller, fee: formatNumber(step.feeCapSats) })}
                   </Text>
                   <Copy label={t('sales.paymentAddress')} value={step.address} />
                   <Text style={s.body}>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "../i18n";
+import { formatNumber } from "../format";
 import type { CartPackage } from "../cart";
 import { satsPerMinor, termsOf } from "../cart";
 import type { ListingHeader, RateTable } from "../catalog";
@@ -51,7 +52,7 @@ export function ListingBuyTerms({ listing, buy, rates }: { listing: ListingHeade
   const sats = Math.round(unitToday(termsOf(listing), variant, today()) * satsPerMinor(listing, rates));
   return <>
     <PriceTag commerce={commerce} price={listing.price} unit={unit} today={today()}/>
-    <p className="ob-btc-price">{[sats > 0 && t("listing.aboutSats", { sats: sats.toLocaleString("en-US") }), shippingNote(listing), t("listing.paidInSats")].filter(Boolean).join(" · ")}</p>
+    <p className="ob-btc-price">{[sats > 0 && t("listing.aboutSats", { sats: formatNumber(sats) }), shippingNote(listing), t("listing.paidInSats")].filter(Boolean).join(" · ")}</p>
     <VariantPicker commerce={commerce} stock={listing.stock} selection={buy.selection} onSelect={buy.select} quantity={buy.quantity} onQuantity={buy.setQuantity} asOf={0}/>
   </>;
 }
