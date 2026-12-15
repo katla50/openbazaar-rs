@@ -1,8 +1,20 @@
+import { t } from '../i18n'
 import { fetchNetwork, type NetworkInfo } from '../nodeWallet'
 import { onionLabel, torIndicator, torSummary } from '../torStatus'
 import { useNodeResource } from '../useNodeResource'
 
 const TONE_CLASS = { ok: '', busy: 'is-loading', down: 'is-offline' } as const
+
+function torStateText(state: string): string {
+  switch (state) {
+    case 'connected': return t('torStatus.stateConnected')
+    case 'degraded': return t('torStatus.stateDegraded')
+    case 'connecting': return t('torStatus.stateConnecting')
+    case 'failed': return t('torStatus.stateFailed')
+    case 'off': return t('torStatus.stateOff')
+    default: return state
+  }
+}
 /** Poll often while Tor is coming up, rarely once it works. */
 const pollEvery = (data: NetworkInfo | null) => (data?.tor?.state === 'connected' ? 15000 : 4000)
 
@@ -25,44 +37,44 @@ export function TorSettings() {
   return <div className='ob-settings-page'>
     <header className='ob-settings-heading'>
       <h1>Tor</h1>
-      <p>Payments, prices, peers, and your store’s onion addresses all go through Tor, so other computers do not see this one’s IP address.</p>
+      <p>{t('torStatus.description')}</p>
     </header>
     {network.error && <p className='ob-form-error' role='alert'>{network.error}</p>}
     {tor && <section className='ob-settings-card' aria-labelledby='ob-tor-connection'>
-      <header className='ob-settings-card-heading'><h2 id='ob-tor-connection'>Connection</h2><p>{torSummary(tor)}</p></header>
+      <header className='ob-settings-card-heading'><h2 id='ob-tor-connection'>{t('torStatus.connection')}</h2><p>{torSummary(tor)}</p></header>
       <dl className='ob-spend-terms'>
-        <dt>Connection</dt>
-        <dd>{indicator ? <><span className={`ob-status-dot ${TONE_CLASS[indicator.tone]}`} aria-hidden='true'/> {indicator.label}</> : 'Not used'}</dd>
-        {tor.mode !== 'none' && <><dt>Bootstrap</dt><dd>{tor.state === 'connected' || tor.state === 'degraded' ? 'Done' : tor.progress != null ? `${tor.progress}%` : 'Not reported'}</dd></>}
-        {tor.error && <><dt>Last problem</dt><dd>{tor.error}</dd></>}
+        <dt>{t('torStatus.connection')}</dt>
+        <dd>{indicator ? <><span className={`ob-status-dot ${TONE_CLASS[indicator.tone]}`} aria-hidden='true'/> {indicator.label}</> : t('torStatus.notUsed')}</dd>
+        {tor.mode !== 'none' && <><dt>{t('torStatus.bootstrap')}</dt><dd>{tor.state === 'connected' || tor.state === 'degraded' ? t('common.done') : tor.progress != null ? `${tor.progress}%` : t('torStatus.notReported')}</dd></>}
+        {tor.error && <><dt>{t('torStatus.lastProblem')}</dt><dd>{tor.error}</dd></>}
       </dl>
     </section>}
     {tor && tor.onionServices.length > 0 && <section className='ob-settings-card' aria-labelledby='ob-tor-onions'>
-      <header className='ob-settings-card-heading'><h2 id='ob-tor-onions'>Your onion addresses</h2></header>
+      <header className='ob-settings-card-heading'><h2 id='ob-tor-onions'>{t('torStatus.onionAddresses')}</h2></header>
       <dl className='ob-spend-terms'>
         {tor.onionServices.map(onion => <OnionRow key={onion.name} name={onion.name} published={onion.published}/>)}
       </dl>
-      <p className='ob-settings-footnote'>An address that is not published yet cannot be reached. Publishing usually takes a few minutes and is retried on its own.</p>
+      <p className='ob-settings-footnote'>{t('torStatus.onionFootnote')}</p>
     </section>}
     {network.data && network.data.torFeatures.length > 0 && <section className='ob-settings-card' aria-labelledby='ob-tor-features'>
-      <header className='ob-settings-card-heading'><h2 id='ob-tor-features'>What uses Tor</h2></header>
+      <header className='ob-settings-card-heading'><h2 id='ob-tor-features'>{t('torStatus.whatUsesTor')}</h2></header>
       <dl className='ob-spend-terms'>
         {network.data.torFeatures.map(feature => <FeatureRow key={feature.name} name={feature.name} state={feature.state}/>)}
       </dl>
     </section>}
     {tor && tor.mode !== 'none' && <details className='ob-wallet-connection'>
-      <summary>Details</summary>
+      <summary>{t('torStatus.details')}</summary>
       <dl className='ob-spend-terms'>
-        <dt>Tor</dt><dd>{tor.mode === 'builtin' ? 'Built into OpenBazaar' : 'A Tor proxy on this computer'}</dd>
-        {network.data?.proxy && <><dt>Proxy</dt><dd><code>{network.data.proxy.replace(/^socks5h:\/\//, '')}</code></dd></>}
-        <dt>State</dt><dd>{tor.state}</dd>
+        <dt>Tor</dt><dd>{tor.mode === 'builtin' ? t('torStatus.torBuiltin') : t('torStatus.torSystem')}</dd>
+        {network.data?.proxy && <><dt>{t('torStatus.proxy')}</dt><dd><code>{network.data.proxy.replace(/^socks5h:\/\//, '')}</code></dd></>}
+        <dt>{t('torStatus.state')}</dt><dd>{torStateText(tor.state)}</dd>
       </dl>
     </details>}
   </div>
 }
 
 function OnionRow({ name, published }: { name: string; published: boolean }) {
-  return <><dt>{onionLabel(name)}</dt><dd><span className={`ob-status-dot ${published ? '' : 'is-loading'}`} aria-hidden='true'/> {published ? 'Published' : 'Not published yet'}</dd></>
+  return <><dt>{onionLabel(name)}</dt><dd><span className={`ob-status-dot ${published ? '' : 'is-loading'}`} aria-hidden='true'/> {published ? t('torStatus.published') : t('torStatus.notPublished')}</dd></>
 }
 
 function FeatureRow({ name, state }: { name: string; state: string }) {

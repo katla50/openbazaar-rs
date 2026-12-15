@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from "react";
+import { t } from "../i18n";
 import type { OrderMessage } from "../messages";
 
 function when(at: number): string {
@@ -44,7 +45,7 @@ export function MessageThread({
       await onSend(text);
       setDraft("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The message could not be sent.");
+      setError(err instanceof Error ? err.message : t("messageThread.sendFailed"));
     } finally {
       setBusy(false);
     }
@@ -58,8 +59,8 @@ export function MessageThread({
   }
 
   return (
-    <section className="ob-messages" aria-label="Messages about this order">
-      <h3>Messages</h3>
+    <section className="ob-messages" aria-label={t("messageThread.ariaLabel")}>
+      <h3>{t("messageThread.title")}</h3>
       {messages.length > 0 ? (
         <ol className="ob-message-list" ref={listRef}>
           {messages.map((message, index) => {
@@ -74,7 +75,7 @@ export function MessageThread({
             return (
               <li key={message.id || `${message.at}-${message.text}`} className={classes}>
                 {isMine ? (
-                  isFirstInRun && <strong className="ob-sr-only">You</strong>
+                  isFirstInRun && <strong className="ob-sr-only">{t("messageThread.you")}</strong>
                 ) : (
                   isFirstInRun && <strong className="ob-message-sender">{otherLabel}</strong>
                 )}
@@ -86,26 +87,26 @@ export function MessageThread({
         </ol>
       ) : (
         <p className="ob-messages-empty">
-          No messages yet. Messages travel with this order, sealed between your two nodes.
+          {t("messageThread.empty")}
         </p>
       )}
       <form className="ob-message-form" onSubmit={e => void submit(e)}>
         <label className="ob-field">
-          <span>Write to {otherLabel}</span>
+          <span>{t("messageThread.writeTo", { other: otherLabel })}</span>
           <textarea
             value={draft}
             maxLength={2000}
             rows={2}
             onChange={e => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Message…"
+            placeholder={t("messageThread.placeholder")}
           />
         </label>
         {error && <p className="ob-form-error" role="alert">{error}</p>}
         <div className="ob-form-actions">
-          <span className="ob-message-hint">Enter to send, Shift+Enter for newline</span>
+          <span className="ob-message-hint">{t("messageThread.enterHint")}</span>
           <button className="ob-primary" type="submit" disabled={busy || !draft.trim()}>
-            {busy ? "Sending…" : "Send"}
+            {busy ? t("messageThread.sending") : t("common.send")}
           </button>
         </div>
       </form>

@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { t } from '../i18n'
+import { orderStatusText } from '../orderStatus'
 import { fetchOrder, type BuyerOrder, type CurrencyCode, type RateTable, type SellerOrder } from '../catalog'
 import {
   issueLnTicket,
@@ -41,7 +43,7 @@ export function LightningOrderPayment({ id, initial, invoice, hideStatus = false
       if (isLocked(e)) {
         await lock.refresh()
         setStep({ kind: 'unlock' })
-      } else setError(e instanceof Error ? e.message : 'The payment could not be quoted.')
+      } else setError(e instanceof Error ? e.message : t('lightningPayment.quoteFailed'))
     } finally {
       submitting.current = false
     }
@@ -59,38 +61,38 @@ export function LightningOrderPayment({ id, initial, invoice, hideStatus = false
       await payLnOrder(id, ticket.ticket, ticket.network === 'bitcoin')
     } catch (e) {
       if (isLocked(e)) void lock.refresh()
-      setError(e instanceof Error ? e.message : 'The payment could not be started.')
+      setError(e instanceof Error ? e.message : t('lightningPayment.startFailed'))
     } finally {
       submitting.current = false
       await resource.refresh()
     }
   }
   return (
-    <section className='ob-order-payment' aria-label={`Lightning payment for ${order.seller}`}>
+    <section className='ob-order-payment' aria-label={t('lightningPayment.sectionAria', { seller: order.seller })}>
       <div className='ob-payment-progress' aria-live='polite'>
-        {(!hideStatus || order.status !== initial.status) && <strong>{order.status}</strong>}
-        <span className='ob-rail'><RailMark rail='lightning' size={16} /> {ln.amountSats.toLocaleString()} sats over Lightning</span>
-        {paid && ln.lspFeeSats != null && ln.local && <span>The LSP kept {ln.lspFeeSats.toLocaleString()} sats to open the channel</span>}
+        {(!hideStatus || order.status !== initial.status) && <strong>{orderStatusText(order.status)}</strong>}
+        <span className='ob-rail'><RailMark rail='lightning' size={16} /> {t('lightningPayment.amountOverLightning', { sats: ln.amountSats.toLocaleString() })}</span>
+        {paid && ln.lspFeeSats != null && ln.local && <span>{t('lightningPayment.lspFee', { sats: ln.lspFeeSats.toLocaleString() })}</span>}
       </div>
       {(error || order.payError || resource.error) && <p role='alert' className='ob-form-error'>{error || order.payError || resource.error}</p>}
-      {order.paying && <p role='status'>Paying over Lightning…</p>}
-      {!paid && expired && <p className='ob-form-error' role='alert'>This invoice has expired. Place the order again for a new one.</p>}
+      {order.paying && <p role='status'>{t('lightningPayment.paying')}</p>}
+      {!paid && expired && <p className='ob-form-error' role='alert'>{t('lightningPayment.expired')}</p>}
       {!paid && !expired && (
         <div className='ob-payment-options'>
           {!ln.local && (
             <div className='ob-pay-wallet'>
-              <button className='ob-primary' disabled={blocked} onClick={() => void start()}>Pay from your node's Lightning balance</button>
-              <p className='ob-pay-note'>This pays only {order.seller}. Routing fees are additional and capped.</p>
+              <button className='ob-primary' disabled={blocked} onClick={() => void start()}>{t('lightningPayment.payFromNode')}</button>
+              <p className='ob-pay-note'>{t('lightningPayment.onlySeller', { seller: order.seller })}</p>
             </div>
           )}
           <div className='ob-wallet-receive'>
-            <PaymentQr value={ln.uri} label='Lightning invoice QR code' />
-            <CopyPaymentValue label='Lightning invoice' value={ln.invoice} />
+            <PaymentQr value={ln.uri} label={t('lightningPayment.qrLabel')} />
+            <CopyPaymentValue label={t('lightningPayment.invoiceLabel')} value={ln.invoice} />
           </div>
           <p className='ob-page-intro'>
-            {ln.local ? 'This node issued this invoice as the seller, so it cannot pay it. Pay it from another Lightning wallet. ' : 'Or pay this invoice from any Lightning wallet. '}
-            It expires {new Date(ln.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' })}.
-            {ln.jit && ' The first payment opens a channel to the seller through their LSP.'}
+            {ln.local ? t('lightningPayment.localInvoiceNote') : t('lightningPayment.otherWalletNote')}
+            {t('lightningPayment.expiresAt', { time: new Date(ln.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' }) })}
+            {ln.jit && ` ${t('lightningPayment.jitNote')}`}
           </p>
         </div>
       )}
@@ -104,33 +106,33 @@ function LnConfirmDialog({ quote, seller, onCancel, onTicket }: { quote: LnQuote
   const [passphrase, setPassphrase] = useState('')
   const { busy, error, run } = useSubmit()
   const mainnet = quote.network === 'bitcoin'
-  const title = mainnet ? 'Send real bitcoin over Lightning?' : 'Confirm Lightning payment'
+  const title = mainnet ? t('lightningPayment.confirmMainnetTitle') : t('lightningPayment.confirmTitle')
   return (
     <Dialog label={title} onCancel={onCancel}>
       <form
         className='ob-spend-confirm'
         onSubmit={(e: FormEvent) => {
           e.preventDefault()
-          void run(async () => onTicket(await issueLnTicket(quote.quote, passphrase)), 'The payment could not be confirmed.')
+          void run(async () => onTicket(await issueLnTicket(quote.quote, passphrase)), t('walletLock.paymentConfirmFailed'))
         }}
       >
         <h2>{title}</h2>
         <dl className='ob-spend-terms'>
-          <dt>Pay</dt>
-          <dd><strong>{quote.amountSats.toLocaleString()} sats</strong> to {seller}</dd>
-          <dt>Routing fee</dt>
-          <dd>At most {quote.feeCapSats.toLocaleString()} sats</dd>
-          <dt>Network</dt>
+          <dt>{t('walletLock.pay')}</dt>
+          <dd><strong>{quote.amountSats.toLocaleString()} sats</strong> {t('lightningPayment.toSeller', { seller })}</dd>
+          <dt>{t('lightningPayment.routingFee')}</dt>
+          <dd>{t('lightningPayment.atMostSats', { sats: quote.feeCapSats.toLocaleString() })}</dd>
+          <dt>{t('walletLock.network')}</dt>
           <dd>{lnNetworkLabel(quote.network)}</dd>
-          <dt>Order</dt>
+          <dt>{t('walletLock.order')}</dt>
           <dd><code>{quote.orderId}</code></dd>
         </dl>
-        <p className='ob-page-intro'>Your node pays only this invoice. Lightning payments cannot be reversed. This confirmation expires in {quote.expiresInSecs} seconds.</p>
-        <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus />
+        <p className='ob-page-intro'>{t('lightningPayment.confirmNote', { seconds: quote.expiresInSecs })}</p>
+        <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus />
         <FormError message={error} />
         <div className='ob-form-actions'>
-          <button className='ob-secondary' type='button' onClick={onCancel}>Cancel</button>
-          <button className='ob-primary' disabled={busy || !passphrase}>{busy ? 'Confirming…' : 'Confirm payment'}</button>
+          <button className='ob-secondary' type='button' onClick={onCancel}>{t('common.cancel')}</button>
+          <button className='ob-primary' disabled={busy || !passphrase}>{busy ? t('walletLock.confirming') : t('walletLock.confirmPayment')}</button>
         </div>
       </form>
     </Dialog>

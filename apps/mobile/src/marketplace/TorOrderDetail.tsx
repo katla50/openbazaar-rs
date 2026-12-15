@@ -4,6 +4,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
+import { t } from "../i18n";
+import { orderStatusText } from "../orderStatus";
 import type { LightOrderRecord } from "../buyerLight/contracts.ts";
 import {
   confirmLightOrderComplete,
@@ -13,7 +15,7 @@ import {
 import type { BuyerSeed } from "../buyerLight/keys.ts";
 import { CopyButton } from "./CopyAddress.tsx";
 import { PageHeading } from "./PageHeading.tsx";
-import { buildReceiptRestoreUrl, RECEIPT_LINK_HELPER_TEXT } from "./torReceiptLink.ts";
+import { buildReceiptRestoreUrl } from "./torReceiptLink.ts";
 
 /* ── Shared: status pill metadata ─────────────────────────────── */
 
@@ -29,16 +31,20 @@ export function torStatusMeta(order: LightOrderRecord): { badgeClass: string; la
   const label =
     order.status === "Payment seen"
       ? order.confirmations === 0
-        ? "Payment seen (unconfirmed)"
-        : "Payment seen (confirming)"
-      : order.status;
+        ? t("torOrderDetail.paymentSeenUnconfirmed")
+        : t("torOrderDetail.paymentSeenConfirming")
+      : order.status === "Funded"
+        ? t("torOrderDetail.statusFunded")
+        : order.status === "Disputed"
+          ? t("torOrderDetail.statusDisputed")
+          : orderStatusText(order.status);
 
   return { badgeClass, label };
 }
 
 /* ── Shared: QR code rendered locally (works over Tor) ────────── */
 
-export function TorPaymentQr({ value, label = "Bitcoin payment QR code" }: { value: string; label?: string }) {
+export function TorPaymentQr({ value, label = t("torOrderDetail.bitcoinQrLabel") }: { value: string; label?: string }) {
   const [src, setSrc] = useState("");
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -59,8 +65,8 @@ export function TorPaymentQr({ value, label = "Bitcoin payment QR code" }: { val
     return () => { active = false; };
   }, [value]);
 
-  if (error) return <p className="ob-tor-qr-error" role="alert">QR code unavailable. Copy the address instead.</p>;
-  if (!src) return <p className="ob-meta" role="status">Preparing QR code…</p>;
+  if (error) return <p className="ob-tor-qr-error" role="alert">{t("torOrderDetail.qrUnavailable")}</p>;
+  if (!src) return <p className="ob-meta" role="status">{t("torOrderDetail.qrPreparing")}</p>;
   return (
     <div className="ob-tor-qr-frame">
       <img className="ob-tor-qr-img" width={200} height={200} src={src} alt={label} data-payment-uri={value} />
@@ -83,7 +89,7 @@ export function WordGrid({ words, copyValue }: { words: string[]; copyValue?: st
       </div>
       {copyValue && (
         <div className="ob-tor-word-copy">
-          <CopyButton value={copyValue} label="Copy all 12 words" />
+          <CopyButton value={copyValue} label={t("torOrderDetail.copyAllWords")} />
         </div>
       )}
     </div>
@@ -138,7 +144,7 @@ export function TorOrderDetail({
       const updated = await pullLightOrderStatus(order, seed);
       onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not refresh status.");
+      setError(err instanceof Error ? err.message : t("torOrderDetail.refreshFailed"));
     } finally {
       setBusy(false);
     }
@@ -153,7 +159,7 @@ export function TorOrderDetail({
       setChatDraft("");
       onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send message.");
+      setError(err instanceof Error ? err.message : t("torOrderDetail.sendFailed"));
     } finally {
       setBusy(false);
     }
@@ -166,7 +172,7 @@ export function TorOrderDetail({
       const updated = await confirmLightOrderComplete(order, seed);
       onUpdated(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm arrival.");
+      setError(err instanceof Error ? err.message : t("torOrderDetail.confirmFailed"));
     } finally {
       setBusy(false);
     }
@@ -180,7 +186,7 @@ export function TorOrderDetail({
         {backLabel}
       </button>
       <PageHeading
-        title={`Order: ${order.title}`}
+        title={t("torOrderDetail.orderTitle", { title: order.title })}
         description={`${order.sellerName} · #${order.id.slice(0, 8)}`}
       />
       {error && <p className="ob-error" role="alert">{error}</p>}
@@ -195,22 +201,22 @@ export function TorOrderDetail({
         {order.status === "Payment seen" && (
           <p className="ob-meta">
             {order.confirmations === 0
-              ? "Detected in the mempool — waiting for 1 block confirmation."
-              : `Confirming on-chain (${order.confirmations} confirmation${order.confirmations === 1 ? "" : "s"}) — waiting for finality.`}
+              ? t("torOrderDetail.mempoolWaiting")
+              : t("torOrderDetail.confirmingOnChain", { count: order.confirmations })}
           </p>
         )}
         {order.receivedSats > 0 && (
           <p className="ob-meta">
-            Received {order.receivedSats.toLocaleString()} sats · {order.confirmations} confirmation{order.confirmations === 1 ? "" : "s"}
+            {t("torOrderDetail.received", { received: order.receivedSats.toLocaleString(), count: order.confirmations })}
           </p>
         )}
         <div className="ob-tor-status-actions">
           <button className="ob-secondary" type="button" disabled={busy} onClick={() => void pullStatus()}>
-            {busy ? "Refreshing…" : "Refresh status from seller"}
+            {busy ? t("torOrderDetail.refreshing") : t("torOrderDetail.refreshStatus")}
           </button>
           {order.status === "Shipped" && (
             <button className="ob-primary" type="button" disabled={busy} onClick={() => void confirmArrival()}>
-              Confirm it arrived
+              {t("torOrderDetail.confirmArrival")}
             </button>
           )}
         </div>
@@ -219,23 +225,25 @@ export function TorOrderDetail({
       {/* Payment card */}
       {order.paymentAddress && order.paymentUri && (
         <div className="ob-tor-card">
-          <h3>Pay from any Bitcoin wallet</h3>
+          <h3>{t("torOrderDetail.payTitle")}</h3>
           <p className="ob-meta">
-            Send exactly <strong>{order.totalSats.toLocaleString()} sats</strong> to the address below. Scan the QR code or copy the address.
+            {t("torOrderDetail.sendExactly")}{" "}
+            <strong>{order.totalSats.toLocaleString()} sats</strong>{" "}
+            {t("torOrderDetail.sendToAddress")}
           </p>
           <TorPaymentQr value={order.paymentUri} />
-          <CodeCopyRow value={order.paymentAddress} label="Copy address" />
-          <CodeCopyRow value={order.paymentUri} label="Copy BIP-21 URI" />
+          <CodeCopyRow value={order.paymentAddress} label={t("torOrderDetail.copyAddress")} />
+          <CodeCopyRow value={order.paymentUri} label={t("torOrderDetail.copyBip21")} />
         </div>
       )}
 
       {/* Fulfillment card */}
       {order.fulfillment && (
         <div className="ob-tor-card">
-          <h3>{order.fulfillment.content ? "Digital delivery" : "Shipment"}</h3>
-          {order.fulfillment.carrier && <p><strong>Carrier:</strong> {order.fulfillment.carrier}</p>}
-          {order.fulfillment.tracking && <p><strong>Tracking:</strong> {order.fulfillment.tracking}</p>}
-          {order.trackingStatus && <p><strong>Status:</strong> {order.trackingStatus}</p>}
+          <h3>{order.fulfillment.content ? t("checkout.digitalDelivery") : t("torOrderDetail.shipment")}</h3>
+          {order.fulfillment.carrier && <p><strong>{t("torOrderDetail.carrier")}</strong> {order.fulfillment.carrier}</p>}
+          {order.fulfillment.tracking && <p><strong>{t("torOrderDetail.tracking")}</strong> {order.fulfillment.tracking}</p>}
+          {order.trackingStatus && <p><strong>{t("torOrderDetail.statusLabel")}</strong> {order.trackingStatus}</p>}
           {order.fulfillment.note && <p>{order.fulfillment.note}</p>}
           {order.fulfillment.content && <pre className="ob-digital-content">{order.fulfillment.content}</pre>}
         </div>
@@ -244,11 +252,11 @@ export function TorOrderDetail({
       {/* Messages card */}
       {order.messages.length > 0 && (
         <div className="ob-tor-card">
-          <h3>Messages</h3>
+          <h3>{t("torOrderDetail.messages")}</h3>
           <div className="ob-tor-messages">
             {order.messages.map((msg) => (
               <div key={msg.id} className={`ob-tor-msg ${msg.from === "buyer" ? "is-mine" : "is-theirs"}`}>
-                <strong>{msg.from === "buyer" ? "You" : order.sellerName}</strong>
+                <strong>{msg.from === "buyer" ? t("torOrderDetail.you") : order.sellerName}</strong>
                 <p>{msg.text}</p>
               </div>
             ))}
@@ -258,17 +266,17 @@ export function TorOrderDetail({
 
       {/* Chat input card */}
       <div className="ob-tor-card">
-        <h3>Message seller</h3>
+        <h3>{t("torOrderDetail.messageSeller")}</h3>
         <div className="ob-tor-chat-input">
           <textarea
             className="ob-textarea"
             value={chatDraft}
             onChange={(e) => setChatDraft(e.target.value)}
-            placeholder="Message seller…"
+            placeholder={t("torOrderDetail.messageSellerPlaceholder")}
             rows={2}
           />
           <button className="ob-primary" type="button" disabled={busy || !chatDraft.trim()} onClick={() => void sendMessage()}>
-            Send message
+            {t("torOrderDetail.sendMessage")}
           </button>
         </div>
       </div>
@@ -276,16 +284,16 @@ export function TorOrderDetail({
       {/* 1-tap receipt link card */}
       {receiptLink && (
         <div className="ob-tor-card">
-          <h3>Save 1-tap receipt link</h3>
-          <p className="ob-meta">{RECEIPT_LINK_HELPER_TEXT}</p>
+          <h3>{t("torOrderDetail.saveReceiptLink")}</h3>
+          <p className="ob-meta">{t("torOrderDetail.receiptLinkHelper")}</p>
           <div className="ob-tor-receipt-link-row">
-            <CopyButton value={receiptLink} label="Copy 1-tap receipt link" className="ob-secondary" />
+            <CopyButton value={receiptLink} label={t("torOrderDetail.copyReceiptLink")} className="ob-secondary" />
           </div>
         </div>
       )}
 
       <p className="ob-meta">
-        Pay directly from any wallet. No app download required. Keep your 12-word receipt code to check order status later.
+        {t("torOrderDetail.footerNote")}
       </p>
     </section>
   );

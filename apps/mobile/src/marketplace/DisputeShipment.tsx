@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { lookUpDisputeShipment, type DisputeTracking } from "../moderator";
+import { t } from "../i18n";
+import { lookUpDisputeShipment, type DisputeTracking, type LocationVerdict } from "../moderator";
 import { CARRIER_OPTIONS } from "../shipment";
 
 // The carriers the node can look up live; "Other" is manual-entry only.
@@ -14,11 +15,13 @@ function when(at: string): string {
 
 const place = (city: string, state: string, country: string) => [city, state, country].filter(Boolean).join(", ");
 
-const VERDICTS = {
-  match: "Delivered where expected",
-  mismatch: "Delivered somewhere else",
-  unverifiable: "Locality not verifiable",
-} as const;
+function verdictLabel(verdict: LocationVerdict): string {
+  switch (verdict) {
+    case "match": return t("disputeShipment.verdictMatch");
+    case "mismatch": return t("disputeShipment.verdictMismatch");
+    case "unverifiable": return t("disputeShipment.verdictUnverifiable");
+  }
+}
 
 function carrierOption(slug: string): string {
   return LOOKUP_CARRIERS.find(option => option.value.toLowerCase() === slug)?.value ?? "USPS";
@@ -44,8 +47,8 @@ export function DisputeShipment({ id, tracking, onLooked }: { id: string; tracki
 
   async function lookUp() {
     if (looking) return;
-    if (!number.trim()) { setError("Enter the tracking number from the dispute statements."); return; }
-    if (!city.trim() && (state.trim() || country.trim())) { setError("A ship-to check needs at least the expected city."); return; }
+    if (!number.trim()) { setError(t("disputeShipment.trackingRequired")); return; }
+    if (!city.trim() && (state.trim() || country.trim())) { setError(t("disputeShipment.cityRequired")); return; }
     setLooking(true);
     setError("");
     try {
@@ -56,28 +59,28 @@ export function DisputeShipment({ id, tracking, onLooked }: { id: string; tracki
       });
       await onLooked();
     } catch (err) {
-      setError(failed(err, "The shipment could not be looked up."));
+      setError(failed(err, t("disputeShipment.lookupFailed")));
     } finally {
       setLooking(false);
     }
   }
 
-  return <section className="ob-case-shipment" aria-label="Shipment check">
-    <header><h3>Shipment check</h3><span>This node asks the carrier’s tracking service itself, not the parties.</span></header>
+  return <section className="ob-case-shipment" aria-label={t("disputeShipment.title")}>
+    <header><h3>{t("disputeShipment.title")}</h3><span>{t("disputeShipment.intro")}</span></header>
     <div className="ob-case-shipment-form">
-      <label>Carrier<select value={carrier} onChange={event => setCarrier(event.target.value)}>{LOOKUP_CARRIERS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-      <label>Tracking number<input value={number} onChange={event => setNumber(event.target.value)} placeholder="From the statements above" autoComplete="off"/></label>
-      <label>Expected city<input value={city} onChange={event => setCity(event.target.value)} placeholder="Optional, from the buyer’s letter" autoComplete="off"/></label>
-      <label>Expected state<input value={state} onChange={event => setState(event.target.value)} placeholder="Optional" autoComplete="off"/></label>
-      <label>Expected country<input value={country} onChange={event => setCountry(event.target.value)} placeholder="Optional" autoComplete="off"/></label>
-      <button className="ob-secondary" disabled={looking} onClick={() => void lookUp()}>{looking ? "Asking the carrier…" : tracking ? "Look up again" : "Look shipment up"}</button>
+      <label>{t("disputeShipment.carrier")}<select value={carrier} onChange={event => setCarrier(event.target.value)}>{LOOKUP_CARRIERS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+      <label>{t("disputeShipment.trackingNumber")}<input value={number} onChange={event => setNumber(event.target.value)} placeholder={t("disputeShipment.trackingPlaceholder")} autoComplete="off"/></label>
+      <label>{t("disputeShipment.city")}<input value={city} onChange={event => setCity(event.target.value)} placeholder={t("disputeShipment.cityPlaceholder")} autoComplete="off"/></label>
+      <label>{t("disputeShipment.state")}<input value={state} onChange={event => setState(event.target.value)} placeholder={t("disputeShipment.optional")} autoComplete="off"/></label>
+      <label>{t("disputeShipment.country")}<input value={country} onChange={event => setCountry(event.target.value)} placeholder={t("disputeShipment.optional")} autoComplete="off"/></label>
+      <button className="ob-secondary" disabled={looking} onClick={() => void lookUp()}>{looking ? t("disputeShipment.looking") : tracking ? t("disputeShipment.lookAgain") : t("disputeShipment.lookUp")}</button>
     </div>
     {error && <p className="ob-form-error" role="alert">{error}</p>}
     {tracking && <div className="ob-case-shipment-result">
       <p><strong>{tracking.label}</strong>{tracking.deliveredAt ? ` · ${when(tracking.deliveredAt)}` : ""} · {tracking.carrier.toUpperCase()} {tracking.trackingNumber}</p>
       {check && <p className={`ob-shipment-verdict is-${check.verdict}`}>
-        <strong>{VERDICTS[check.verdict]}.</strong> {check.reason}
-        {check.verdict !== "unverifiable" && tracking.shipTo && <> Expected {place(tracking.shipTo.city, tracking.shipTo.state, tracking.shipTo.country)}; the carrier names {place(check.deliveredCity, check.deliveredState, check.deliveredCountry) || "no place"}.</>}
+        <strong>{verdictLabel(check.verdict)}.</strong> {check.reason}
+        {check.verdict !== "unverifiable" && tracking.shipTo && <> {t("disputeShipment.expected", { expected: place(tracking.shipTo.city, tracking.shipTo.state, tracking.shipTo.country), delivered: place(check.deliveredCity, check.deliveredState, check.deliveredCountry) || t("disputeShipment.noPlace") })}</>}
       </p>}
       {events.length > 0 && <ol className="ob-tracking-events">
         {events.map((event, index) => <li key={`${event.at}-${event.status}-${index}`}>
@@ -86,6 +89,6 @@ export function DisputeShipment({ id, tracking, onLooked }: { id: string; tracki
         </li>)}
       </ol>}
     </div>}
-    <p className="ob-case-shipment-note">The lookup leaves this node through Tor and sends only the carrier and tracking number. A carrier scan is advisory evidence: it cannot show what the parcel held, and carriers misreport places, so it decides nothing by itself.</p>
+    <p className="ob-case-shipment-note">{t("disputeShipment.privacyNote")}</p>
   </section>;
 }

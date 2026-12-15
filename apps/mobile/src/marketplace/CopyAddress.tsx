@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../i18n'
 
 export function CopyButton({ value, label, className = 'ob-text-link' }: { value: string; label: string; className?: string }) {
   const [message, setMessage] = useState('')
@@ -15,10 +16,10 @@ export function CopyButton({ value, label, className = 'ob-text-link' }: { value
     try {
       await navigator.clipboard.writeText(value)
       if (current.current !== value) return
-      setMessage('Copied')
+      setMessage(t('copyAddress.copied'))
       timer.current = setTimeout(() => setMessage(''), 2000)
     } catch {
-      if (current.current === value) setMessage('Select the text to copy')
+      if (current.current === value) setMessage(t('copyAddress.selectText'))
     }
   }
   return <button type="button" className={`ob-copy-button ${className}`} disabled={!value} aria-live="polite" onClick={event => { event.stopPropagation(); void copy() }}>
@@ -28,7 +29,7 @@ export function CopyButton({ value, label, className = 'ob-text-link' }: { value
 }
 
 /** Compact address display for records and dialogs, with the full value copied. */
-export function CopyAddress({ value, label = 'Copy address' }: { value: string; label?: string }) {
-  if (!value) return <span className="ob-meta">Not available</span>
+export function CopyAddress({ value, label = t('copyAddress.copy') }: { value: string; label?: string }) {
+  if (!value) return <span className="ob-meta">{t('copyAddress.notAvailable')}</span>
   return <div className="ob-copy-address"><code>{value}</code><CopyButton value={value} label={label}/></div>
 }

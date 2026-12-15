@@ -1,4 +1,5 @@
 import { type FormEvent } from "react";
+import { t } from "../i18n";
 import type { ListingHeader } from "../catalog";
 import { nodeRequired } from "../publicMarket";
 import { PageHeading } from "./PageHeading";
@@ -11,18 +12,18 @@ export function OpenStoreForm({ value, busy, onChange, onOpen }: { value: string
     if (!busy && value.trim()) onOpen(value);
   }
   return <form className="ob-open-store" onSubmit={submit}>
-    <label className="ob-field"><span>Store address</span><input aria-label="Store address" value={value} spellCheck={false} autoCapitalize="off" placeholder="http://….onion or https://…" onChange={(event) => onChange(event.target.value)}/></label>
-    <button className="ob-primary" disabled={busy || !value.trim()}>{busy ? "Opening…" : "Open store"}</button>
-    <p className="ob-meta">Listings are read from that seller's node and checked in this browser. Your bag stays on this device.</p>
+    <label className="ob-field"><span>{t("directBrowse.storeAddress")}</span><input aria-label={t("directBrowse.storeAddress")} value={value} spellCheck={false} autoCapitalize="off" placeholder="http://….onion or https://…" onChange={(event) => onChange(event.target.value)}/></label>
+    <button className="ob-primary" disabled={busy || !value.trim()}>{busy ? t("directBrowse.opening") : t("directBrowse.openStore")}</button>
+    <p className="ob-meta">{t("directBrowse.listingsNote")}</p>
   </form>;
 }
 
 function EscrowGate({ onBack, backLabel }: { onBack?: () => void; backLabel?: string }) {
   return <section className="ob-checkout">
     {onBack && <button className="ob-back" type="button" onClick={onBack}>{backLabel}</button>}
-    <PageHeading title="2-of-3 escrow requires the OpenBazaar app" description="Escrow key management cannot run safely in a seller-served web page. Download the app for moderated escrow orders."/>
+    <PageHeading title="directBrowse.escrowTitle" description="directBrowse.escrowBody"/>
     <div className="ob-empty-actions">
-      <a className="ob-primary" href={nodeRequired("buy", typeof navigator === "undefined" ? "" : navigator.userAgent).href}>Download OpenBazaar</a>
+      <a className="ob-primary" href={nodeRequired("buy", typeof navigator === "undefined" ? "" : navigator.userAgent).href}>{t("directBrowse.download")}</a>
     </div>
   </section>;
 }
@@ -33,9 +34,9 @@ function DownloadGate({ onBack, backLabel }: { onBack?: () => void; backLabel?: 
     {onBack && <button className="ob-back" type="button" onClick={onBack}>{backLabel}</button>}
     <PageHeading title={gate.title} description={gate.text}/>
     <div className="ob-empty-actions">
-      <a className="ob-primary" href={gate.href}>Download OpenBazaar</a>
+      <a className="ob-primary" href={gate.href}>{t("directBrowse.download")}</a>
     </div>
-    <p className="ob-meta">{gate.label}. Your bag stays on this device.</p>
+    <p className="ob-meta">{t("directBrowse.gateNote", { label: gate.label })}</p>
   </section>;
 }
 
@@ -74,6 +75,6 @@ export function SellGate() {
 export function DirectBanner({ url }: { url: string }) {
   return <div className="ob-network-badge" role="status">
     <span className="ob-status-dot" aria-hidden="true"/>
-    Browsing {url}. Your bag stays on this device.
+    {t("directBrowse.browsing", { url })}
   </div>;
 }

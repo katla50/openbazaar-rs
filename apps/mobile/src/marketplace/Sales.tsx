@@ -99,7 +99,7 @@ function FulfillForm({ sale, onDone, drafts }: { sale: Sale; onDone: (sale: Sale
     <h3>{physical ? t("sales.shipOrder") : t("sales.deliverOrder")}</h3>
     <div className="ob-field-grid">
       {physical && <label className="ob-field"><span>{t("sales.carrier")}</span><select value={carrierChoice} onChange={e => setCarrierChoice(e.target.value)}>{CARRIER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
-      {physical && carrierChoice === "Other" && <label className="ob-field"><span>Carrier name</span><input value={customCarrier} maxLength={60} onChange={e => setCustomCarrier(e.target.value)}/></label>}
+      {physical && carrierChoice === "Other" && <label className="ob-field"><span>{t("returnCase.carrierName")}</span><input value={customCarrier} maxLength={60} onChange={e => setCustomCarrier(e.target.value)}/></label>}
       {physical && <label className="ob-field"><span>{t("sales.trackingNumber")}</span><input value={tracking} maxLength={100} onChange={e => setTracking(e.target.value)}/></label>}
       {digital && <label className="ob-field ob-field-wide"><span>{t("sales.deliveryForBuyer")}</span><textarea value={content} maxLength={4000} placeholder={t("sales.deliveryPlaceholder")} onChange={e => setContent(e.target.value)}/></label>}
       <label className="ob-field ob-field-wide"><span>{t("sales.noteOptional")}</span><input value={note} maxLength={1000} onChange={e => setNote(e.target.value)}/></label>

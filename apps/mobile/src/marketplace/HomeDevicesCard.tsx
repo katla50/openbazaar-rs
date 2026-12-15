@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { t } from "../i18n";
 import {
   createBrowserCredential,
   createPairingCode,
@@ -22,9 +23,16 @@ import { CopyPaymentValue } from "./NodePayments";
 import { Dialog } from "./WalletLock";
 
 const failed = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
-const when = (secs: number) => (secs ? new Date(secs * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
-const PLATFORMS: Record<string, string> = { ios: "iPhone", android: "Android", desktop: "Desktop", browser: "Browser" };
-const VIA: Record<string, string> = { tor: "over Tor", lan: "on your network", local: "on the node", web: "on the web" };
+const when = (secs: number) => (secs ? new Date(secs * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : t("homeDevices.never"));
+const platformLabel = (platform: string) => {
+  if (platform === "ios") return "iPhone";
+  if (platform === "android") return "Android";
+  if (platform === "desktop") return t("homeDevices.platform.desktop");
+  if (platform === "browser") return t("homeDevices.platform.browser");
+  return platform;
+};
+const VIA_KEYS: Record<string, string> = { tor: "homeDevices.via.tor", lan: "homeDevices.via.lan", local: "homeDevices.via.local", web: "homeDevices.via.web" };
+const viaLabel = (via: string) => (VIA_KEYS[via] ? t(VIA_KEYS[via]) : via);
 
 /** The devices of the node in use: waiting approvals, the list, pairing, removal. */
 export function HomeDevicesCard({ presentation = "default" }: { presentation?: "default" | "desk" }) {
@@ -47,7 +55,7 @@ export function HomeDevicesCard({ presentation = "default" }: { presentation?: "
       setPending(nextPending);
       setError("");
     } catch (err) {
-      setError(failed(err, "The node's devices could not be read."));
+      setError(failed(err, t("homeDevices.readFailed")));
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -81,44 +89,44 @@ export function HomeDevicesCard({ presentation = "default" }: { presentation?: "
     const code = await createPairingCode();
     setCredential(null);
     setOffer({ code, expires: Date.now() + code.expiresInSecs * 1000, onion: code.onion, since: Date.now() });
-  }, "A pairing code could not be made.");
+  }, t("homeDevices.pairFailed"));
 
   const browser = (name: string) => act(async () => {
     setOffer(null);
     setCredential(await createBrowserCredential(name));
     setNaming(null);
     await refresh();
-  }, "A browser credential could not be made.");
+  }, t("homeDevices.credentialFailed"));
 
   const decide = (request: PendingDevice, approve: boolean) => act(async () => {
     await decidePending(request.requestId, approve);
     if (approve) setOffer(null);
     await refresh();
-  }, "The answer could not be sent.");
+  }, t("homeDevices.answerFailed"));
 
   const remove = (device: RemoteDevice) => act(async () => {
     const others = devices?.filter(d => d.pairedBy === device.id).length ?? 0;
-    const lead = device.thisDevice ? "Remove this device? It signs out now." : `Remove “${device.name}”? It can no longer reach this node.`;
-    if (!window.confirm(others ? `${lead} Devices it paired are removed too.` : lead)) return;
-    const rotate = !device.thisDevice && window.confirm("Also change the node's onion address? Do this if the device was lost or stolen. Your other devices move to the new address by themselves.");
+    const lead = device.thisDevice ? t("homeDevices.removeThisDevice") : t("homeDevices.removeDevice", { name: device.name });
+    if (!window.confirm(others ? t("homeDevices.removeWithPaired", { lead }) : lead)) return;
+    const rotate = !device.thisDevice && window.confirm(t("homeDevices.rotateOnion"));
     setDevices(await revokeDevice(device.id, rotate));
     if (device.thisDevice && served) {
       signOut();
       location.reload();
     }
-  }, "The device could not be removed.");
+  }, t("homeDevices.removeFailed"));
 
-  const nameOf = (id: string | null) => (!id ? "the node itself" : id.startsWith("passkey:") ? "a passkey" : devices?.find(d => d.id === id)?.name ?? "a removed device");
+  const nameOf = (id: string | null) => (!id ? t("homeDevices.nameNodeItself") : id.startsWith("passkey:") ? t("homeDevices.namePasskey") : devices?.find(d => d.id === id)?.name ?? t("homeDevices.nameRemovedDevice"));
   const setupFlow = <>
-    {naming !== null && <form className="ob-pairing-offer" aria-label="Set up Tor Browser" onSubmit={e => { e.preventDefault(); void browser(naming.trim()); }}>
+    {naming !== null && <form className="ob-pairing-offer" aria-label={t("homeDevices.setupTor")} onSubmit={e => { e.preventDefault(); void browser(naming.trim()); }}>
       <div>
-        <h3>Set up Tor Browser</h3>
-        <label className="ob-field"><span>Name this browser</span>
+        <h3>{t("homeDevices.setupTor")}</h3>
+        <label className="ob-field"><span>{t("homeDevices.nameBrowser")}</span>
           <input value={naming} onChange={e => setNaming(e.target.value)} autoComplete="off" autoFocus/>
         </label>
         <div className="ob-form-actions">
-          <button type="submit" className="ob-primary" disabled={busy || !naming.trim()}>Create keys</button>
-          <button type="button" className="ob-secondary" disabled={busy} onClick={() => setNaming(null)}>Cancel</button>
+          <button type="submit" className="ob-primary" disabled={busy || !naming.trim()}>{t("homeDevices.createKeys")}</button>
+          <button type="button" className="ob-secondary" disabled={busy} onClick={() => setNaming(null)}>{t("common.cancel")}</button>
         </div>
       </div>
     </form>}
@@ -126,44 +134,44 @@ export function HomeDevicesCard({ presentation = "default" }: { presentation?: "
     {credential && <BrowserCredentialOffer credential={credential} onDone={() => setCredential(null)}/>}
   </>;
   // On the desk the pairing code is in a modal dialog, which covers the card: show the requests in it.
-  const requests = pending.map(request => <div key={request.requestId} className="ob-pairing-offer" role="group" aria-label={`${request.name} wants to pair`}>
+  const requests = pending.map(request => <div key={request.requestId} className="ob-pairing-offer" role="group" aria-label={t("homeDevices.wantsPairAria", { name: request.name })}>
     <div>
-      <h3>“{request.name}” ({PLATFORMS[request.platform] ?? request.platform}) wants to pair</h3>
+      <h3>{t("homeDevices.wantsPair", { name: request.name, platform: platformLabel(request.platform) })}</h3>
       <Sas sas={request.sas} names={request.sasNames}/>
-      <p>Approve only if the new device shows these same four emoji.</p>
+      <p>{t("homeDevices.approveHint")}</p>
       <div className="ob-form-actions">
-        <button className="ob-primary" disabled={busy} onClick={() => void decide(request, true)}>Approve</button>
-        <button className="ob-secondary" disabled={busy} onClick={() => void decide(request, false)}>Reject</button>
+        <button className="ob-primary" disabled={busy} onClick={() => void decide(request, true)}>{t("homeDevices.approve")}</button>
+        <button className="ob-secondary" disabled={busy} onClick={() => void decide(request, false)}>{t("homeDevices.reject")}</button>
       </div>
     </div>
   </div>);
   const torTrouble = torWarning(status?.tor ?? null, when);
   return <div className={`ob-settings-card ${presentation === "desk" ? "ob-moderator-devices" : ""}`}>
     <div className="ob-settings-card-heading">
-      <h2>{presentation === "desk" ? "Paired devices" : remoteTarget ? "Devices paired with your home node" : "Devices paired with this node"}</h2>
-      <p>Each device holds its own key. Remove a lost or stolen device here; anything it paired is removed with it. Paying from the wallet still needs the wallet passphrase on every device.</p>
+      <h2>{presentation === "desk" ? t("homeDevices.pairedDevices") : remoteTarget ? t("homeDevices.devicesHome") : t("homeDevices.devicesThis")}</h2>
+      <p>{t("homeDevices.description")}</p>
     </div>
-    {status && !status.enabled && <p className="ob-settings-notice">Remote access is off on this node. Start it with <code>ob-node serve --remote --lan</code>, or turn on Run this computer as a home node, to pair devices.</p>}
-    {status?.moving && <p className="ob-settings-notice">The node is moving to a new onion address. Paired devices switch over the next time they connect.</p>}
+    {status && !status.enabled && <p className="ob-settings-notice">{t("homeDevices.remoteOffPrefix")} <code>ob-node serve --remote --lan</code>{t("homeDevices.remoteOffSuffix")}</p>}
+    {status?.moving && <p className="ob-settings-notice">{t("homeDevices.moving")}</p>}
     {torTrouble && <p className="ob-settings-notice" role="status">{torTrouble}</p>}
-    {status?.onion && <CopyPaymentValue label="Onion address" value={`http://${status.onion}/`}/>}
+    {status?.onion && <CopyPaymentValue label={t("homeDevices.onionAddress")} value={`http://${status.onion}/`}/>}
     {!(presentation === "desk" && offer) && requests}
     {devices === null ? null : devices.length === 0
-      ? <div className="ob-settings-empty">No device is paired yet.</div>
+      ? <div className="ob-settings-empty">{t("homeDevices.noDevices")}</div>
       : <ul className="ob-labeler-list ob-device-list">{devices.map(device => <li key={device.id}>
           <div>
-            <strong>{device.name}{device.thisDevice && <span className="ob-device-tag">This device</span>}</strong>
-            <span>{PLATFORMS[device.platform] ?? device.platform} · paired {when(device.pairedAt)} by {nameOf(device.pairedBy)} · last seen {when(device.lastSeen)}{device.lastVia ? ` ${VIA[device.lastVia] ?? device.lastVia}` : ""} · push {device.push ? "on" : "off"}</span>
+            <strong>{device.name}{device.thisDevice && <span className="ob-device-tag">{t("homeDevices.thisDevice")}</span>}</strong>
+            <span>{t("homeDevices.deviceMeta", { platform: platformLabel(device.platform), paired: when(device.pairedAt), by: nameOf(device.pairedBy), seen: when(device.lastSeen), via: device.lastVia ? ` ${viaLabel(device.lastVia)}` : "", push: device.push ? t("homeDevices.pushOn") : t("homeDevices.pushOff") })}</span>
             <code>{device.id}</code>
           </div>
-          <button className="ob-secondary" disabled={busy} onClick={() => void remove(device)}>Remove</button>
+          <button className="ob-secondary" disabled={busy} onClick={() => void remove(device)}>{t("homeDevices.remove")}</button>
         </li>)}</ul>}
     {status?.enabled && <div className="ob-form-actions ob-device-actions">
-      <button className="ob-primary" disabled={busy} onClick={() => void pairAnother()}>Pair a new device</button>
-      {status.webShop && <button className="ob-secondary" disabled={busy} onClick={() => setNaming("Tor Browser")}>Set up Tor Browser</button>}
-      <button className="ob-secondary" disabled={busy} onClick={() => void refresh()}>Refresh</button>
+      <button className="ob-primary" disabled={busy} onClick={() => void pairAnother()}>{t("homeDevices.pairNewDevice")}</button>
+      {status.webShop && <button className="ob-secondary" disabled={busy} onClick={() => setNaming("Tor Browser")}>{t("homeDevices.setupTor")}</button>}
+      <button className="ob-secondary" disabled={busy} onClick={() => void refresh()}>{t("homeDevices.refresh")}</button>
     </div>}
-    {presentation === "desk" ? (naming !== null || offer || credential) && <Dialog className="ob-moderator-dialog" label={credential ? "Browser access keys" : offer ? "Pair a new device" : "Set up Tor Browser"} onCancel={() => { if (!busy) { setNaming(null); setOffer(null); setCredential(null); } }}>
+    {presentation === "desk" ? (naming !== null || offer || credential) && <Dialog className="ob-moderator-dialog" label={credential ? t("homeDevices.browserKeysDialog") : offer ? t("homeDevices.pairNewDevice") : t("homeDevices.setupTor")} onCancel={() => { if (!busy) { setNaming(null); setOffer(null); setCredential(null); } }}>
       {setupFlow}
       {offer && requests}
       {error && <p className="ob-form-error" role="alert">{error}</p>}

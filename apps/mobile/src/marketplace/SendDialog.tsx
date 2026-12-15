@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { t } from '../i18n'
 import { isLocked, type LockStatus } from '../walletLock'
 import { heldBack, quoteExpired, sendError } from '../walletSend'
 import { EXTERNAL_TX_NOTE } from '../nodeWallet'
@@ -58,7 +59,7 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       } catch (e) {
         if (isLocked(e)) { await lock.refresh(); setStep({ kind: 'unlock' }); return }
         setStep({ kind: 'form' })
-        setError(sendError(e, 'The send could not be reviewed.'))
+        setError(sendError(e, t('sendDialog.reviewFailed')))
       }
     })
   }
@@ -72,7 +73,7 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       } catch (e) {
         if (isLocked(e)) { await lock.refresh(); setStep({ kind: 'unlock' }); return }
         if (quoteExpired(e)) setExpired(true)
-        setError(sendError(e, 'The send failed.'))
+        setError(sendError(e, t('sendDialog.sendFailed')))
       }
     })
   }
@@ -92,9 +93,9 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
   return <Dialog label={config.title} onCancel={busy ? () => undefined : onCancel} className='ob-send-dialog'>
     {step.kind === 'unlock' && lock.data && <>
       {lock.data.state === 'setup'
-        ? <p>Set a wallet passphrase in wallet settings before sending.</p>
-        : <UnlockForm status={lock.data} onStatus={unlocked} reason='Unlock the wallet to review this send. Sending still asks for the passphrase.'/>}
-      <div className='ob-form-actions'><button type='button' className='ob-secondary' onClick={() => setStep({ kind: 'form' })}>Back</button></div>
+        ? <p>{t('sendDialog.setPassphrase')}</p>
+        : <UnlockForm status={lock.data} onStatus={unlocked} reason={t('sendDialog.unlockReview')}/>}
+      <div className='ob-form-actions'><button type='button' className='ob-secondary' onClick={() => setStep({ kind: 'form' })}>{t('sendDialog.back')}</button></div>
     </>}
 
     {step.kind === 'form' && <form className='ob-send-form' onSubmit={(e: FormEvent) => { e.preventDefault(); review() }}>
@@ -109,16 +110,16 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       {config.amount && <div className='ob-send-amount'>
         <label className='ob-field'>
           <span>{config.amount.label}</span>
-          <input inputMode='decimal' value={input.max ? '' : input.amount} disabled={input.max} placeholder={input.max ? 'Everything you can spend' : config.amount.unit} onChange={e => field('amount')(e.target.value)} autoComplete='off'/>
+          <input inputMode='decimal' value={input.max ? '' : input.amount} disabled={input.max} placeholder={input.max ? t('sendDialog.everything') : config.amount.unit} onChange={e => field('amount')(e.target.value)} autoComplete='off'/>
         </label>
-        {config.amount.max && <label className='ob-checkbox'><input type='checkbox' checked={input.max} onChange={e => setInput(current => ({ ...current, max: e.target.checked }))}/> Send max</label>}
+        {config.amount.max && <label className='ob-checkbox'><input type='checkbox' checked={input.max} onChange={e => setInput(current => ({ ...current, max: e.target.checked }))}/> {t('sendDialog.sendMax')}</label>}
       </div>}
-      {config.linkable && input.linkCoins && <p className='ob-page-intro'>Change from earlier payments is included. Spending it links those payments to this send on chain.</p>}
+      {config.linkable && input.linkCoins && <p className='ob-page-intro'>{t('sendDialog.changeIncluded')}</p>}
       <FormError message={error}/>
-      {config.linkable && !input.linkCoins && heldBack(error) && <button type='button' className='ob-text-link' onClick={linkAndReview}>Include that change and review again</button>}
+      {config.linkable && !input.linkCoins && heldBack(error) && <button type='button' className='ob-text-link' onClick={linkAndReview}>{t('sendDialog.includeChange')}</button>}
       <div className='ob-form-actions'>
-        <button type='button' className='ob-secondary' onClick={onCancel}>Cancel</button>
-        <button className='ob-primary' disabled={busy || !input.destination.trim()}>{busy ? 'Checking…' : 'Review'}</button>
+        <button type='button' className='ob-secondary' onClick={onCancel}>{t('common.cancel')}</button>
+        <button className='ob-primary' disabled={busy || !input.destination.trim()}>{busy ? t('sendDialog.checking') : t('sendDialog.review')}</button>
       </div>
     </form>}
 
@@ -127,15 +128,15 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       return <form className='ob-spend-confirm' onSubmit={(e: FormEvent) => { e.preventDefault(); send(step.quote) }}>
         {heading}
         <dl className='ob-spend-terms'>{shown.rows.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}</dl>
-        {config.linkable && !!shown.heldBackSats && <p className='ob-page-intro'>{shown.heldBackSats.toLocaleString('en-US')} sats of change from earlier payments was left out so those payments stay unlinked. <button type='button' className='ob-text-link' onClick={linkAndReview}>Include it</button></p>}
-        <p className='ob-page-intro'>{shown.note} This review expires in {shown.expiresInSecs} seconds.</p>
-        <Passphrase label='Wallet passphrase' value={passphrase} onChange={setPassphrase} autoFocus/>
+        {config.linkable && !!shown.heldBackSats && <p className='ob-page-intro'>{t('sendDialog.leftOut', { sats: shown.heldBackSats.toLocaleString('en-US') })} <button type='button' className='ob-text-link' onClick={linkAndReview}>{t('sendDialog.includeIt')}</button></p>}
+        <p className='ob-page-intro'>{t('sendDialog.expires', { note: shown.note, seconds: shown.expiresInSecs })}</p>
+        <Passphrase label={t('walletLock.passphraseLabel')} value={passphrase} onChange={setPassphrase} autoFocus/>
         <FormError message={error}/>
         <div className='ob-form-actions'>
-          <button type='button' className='ob-secondary' disabled={busy} onClick={() => { setError(''); setStep({ kind: 'form' }) }}>Back</button>
+          <button type='button' className='ob-secondary' disabled={busy} onClick={() => { setError(''); setStep({ kind: 'form' }) }}>{t('sendDialog.back')}</button>
           {expired
-            ? <button type='button' className='ob-primary' disabled={busy} onClick={() => review()}>{busy ? 'Checking…' : 'Review again'}</button>
-            : <button className='ob-primary' disabled={busy || !passphrase}>{busy ? 'Sending…' : config.sendLabel}</button>}
+            ? <button type='button' className='ob-primary' disabled={busy} onClick={() => review()}>{busy ? t('sendDialog.checking') : t('sendDialog.reviewAgain')}</button>
+            : <button className='ob-primary' disabled={busy || !passphrase}>{busy ? t('sendDialog.sending') : config.sendLabel}</button>}
         </div>
       </form>
     })()}
@@ -145,7 +146,7 @@ export function SendDialog<Q>({ config, lock, onCancel, onSent }: { config: Send
       <p><strong>{step.done.summary}</strong></p>
       <CopyPaymentValue label={step.done.idLabel} value={step.done.id} help={EXTERNAL_TX_NOTE}/>
       {step.done.note && <p className='ob-page-intro'>{step.done.note}</p>}
-      <div className='ob-form-actions'><button type='button' className='ob-primary' onClick={onCancel}>Done</button></div>
+      <div className='ob-form-actions'><button type='button' className='ob-primary' onClick={onCancel}>{t('common.done')}</button></div>
     </div>}
   </Dialog>
 }

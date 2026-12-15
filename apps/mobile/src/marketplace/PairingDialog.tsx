@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { t } from "../i18n";
 import { afterShopPair, onShopAwaitingCode, onThisComputer, pairShop, shopAwaitingCode, shopPairingMessage, showPairingWith } from "../catalog";
 import { pairingBanner, pairingDialog, pairingKind, type PairingKind } from "../pairingUi";
 import { Dialog, FormError, useSubmit } from "./WalletLock";
@@ -22,7 +23,7 @@ export function PairingDialog() {
     setAsk(null);
     ask.done(paired);
   };
-  return <Dialog label="Pair this browser" onCancel={() => finish(false)}><PairingForm ask={ask} onFinish={finish}/></Dialog>;
+  return <Dialog label={t("pairingDialog.label")} onCancel={() => finish(false)}><PairingForm ask={ask} onFinish={finish}/></Dialog>;
 }
 
 /// Opens the dialog from a button. `error` is why the node could not ask for a code.
@@ -33,7 +34,7 @@ function usePairShop() {
     setError("");
     void pairShop().catch((e: unknown) => {
       if (e instanceof Error && shopPairingMessage(e.message)) return;
-      setError(e instanceof Error ? e.message : "The shop could not be paired.");
+      setError(e instanceof Error ? e.message : t("pairingDialog.pairFailed"));
     });
   }
   return { error, pair };
@@ -81,18 +82,18 @@ function PairingForm({ ask, onFinish }: { ask: Ask; onFinish: (paired: boolean) 
         if (kind === "loopback") setKind("code");
         throw err;
       }
-    }, "The shop could not be paired.");
+    }, t("pairingDialog.pairFailed"));
   }
   return <form className="ob-wallet-lock" onSubmit={submit}>
     <h2>{copy.title}</h2>
     <p>{copy.body}</p>
-    {kind === "code" && <label className="ob-field"><span>Pairing code</span>
+    {kind === "code" && <label className="ob-field"><span>{t("pairingDialog.pairingCode")}</span>
       <input value={code} onChange={event => setCode(event.target.value)} placeholder="XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus/>
     </label>}
     <FormError message={error}/>
     <div className="ob-form-actions">
-      <button type="button" className="ob-secondary" disabled={busy} onClick={() => onFinish(false)}>Not now</button>
-      <button type="submit" className="ob-primary" disabled={busy || (kind === "code" && !code.trim())}>{busy ? "Pairing…" : copy.action}</button>
+      <button type="button" className="ob-secondary" disabled={busy} onClick={() => onFinish(false)}>{t("common.notNow")}</button>
+      <button type="submit" className="ob-primary" disabled={busy || (kind === "code" && !code.trim())}>{busy ? t("pairingDialog.pairing") : copy.action}</button>
     </div>
   </form>;
 }

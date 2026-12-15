@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { StoreSummary } from "../records";
 import { isDemoStore } from "../demoStores";
 import { formatRating, listingCountLabel, monogram, railLabels } from "../storeDirectory";
@@ -16,18 +17,18 @@ export function StoreDirectoryCard({ store, onOpen, onFollowChanged, directory }
       <div className="ob-directory-head">
         <span className="ob-directory-avatar" aria-hidden="true">{store.avatar ? <MediaImage hash={store.avatar} alt="" fallback={monogram(store.name)}/> : monogram(store.name)}</span>
         <div className="ob-directory-title">
-          <h2><button type="button" className="ob-directory-open" aria-label={`Open store ${store.name}`} onClick={() => onOpen(store.key)}>{store.name}</button></h2>
-          {store.own && <span className="ob-directory-own">Your store</span>}
-          {isDemoStore(store) && <span className="ob-directory-demo">Demo</span>}
+          <h2><button type="button" className="ob-directory-open" aria-label={t("directory.openStore", { name: store.name })} onClick={() => onOpen(store.key)}>{store.name}</button></h2>
+          {store.own && <span className="ob-directory-own">{t("nav.yourStore")}</span>}
+          {isDemoStore(store) && <span className="ob-directory-demo">{t("common.demo")}</span>}
         </div>
         {!store.own && <div className="ob-directory-follow" onClick={event => event.stopPropagation()}><FollowButton storeId={store.key} onChanged={onFollowChanged} shared={directory}/></div>}
       </div>
       {store.tagline && <p className="ob-directory-tagline">{store.tagline}</p>}
       <p className="ob-directory-meta">
         {meta.map(part => <span key={part}>{part}</span>)}
-        {hasRating && <span className="ob-directory-rating" role="img" aria-label={`Rated ${formatRating(store.reviewAverage ?? 0)} out of 5 from ${store.reviewCount} review${store.reviewCount === 1 ? "" : "s"}`}>★ {formatRating(store.reviewAverage ?? 0)} <span>({store.reviewCount.toLocaleString("en-US")})</span></span>}
+        {hasRating && <span className="ob-directory-rating" role="img" aria-label={t("storeDirectoryCard.rated", { rating: formatRating(store.reviewAverage ?? 0), count: store.reviewCount })}>★ {formatRating(store.reviewAverage ?? 0)} <span>({store.reviewCount.toLocaleString("en-US")})</span></span>}
       </p>
-      <ul className="ob-directory-pills" aria-label="Payment methods and categories">
+      <ul className="ob-directory-pills" aria-label={t("storeDirectoryCard.pillsAria")}>
         {railLabels(store).map(rail => <li key={rail} className="ob-directory-pill is-rail">{rail}</li>)}
         {store.categories.slice(0, MAX_CATEGORY_PILLS).map(name => <li key={name} className="ob-directory-pill">{name}</li>)}
       </ul>

@@ -68,7 +68,7 @@ export function CatalogStore({ storeId, followable, onFollowChanged, store, list
       <div>
         <div className="ob-storefront-title">
           <h1 id="ob-store-page-name">{name}</h1>
-          {isDemoStoreId(storeId) && <span className="ob-demo-pill">Demo</span>}
+          {isDemoStoreId(storeId) && <span className="ob-demo-pill">{t("common.demo")}</span>}
         </div>
         {tagline && <p className="ob-storefront-tagline">{tagline}</p>}
         <p className="ob-meta">{meta}</p>

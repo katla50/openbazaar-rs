@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
+import { t } from '../i18n'
 import { enableZcash, fetchZecBackend, fetchZecStores, setStoreAcceptsZec, type ZecBackend, type ZecStores } from '../zec'
 import { useNodeResource } from '../useNodeResource'
 import { RailMark } from './RailMark'
 import { FormError, useSubmit } from './WalletLock'
 
 const BACKEND_LABEL: Record<ZecBackend['backend'], string> = {
-  none: 'Off',
-  'own-node': 'Your own indexer',
-  'remote-indexer': 'A remote indexer',
-  mock: 'A test chain'
+  none: 'zcashSettings.backendOff',
+  'own-node': 'zcashSettings.backendOwnNode',
+  'remote-indexer': 'zcashSettings.backendRemoteIndexer',
+  mock: 'zcashSettings.backendMock'
 }
 
 /** Seller settings: which stores take Zcash, and the indexer the node reads blocks from. */
@@ -23,39 +24,39 @@ export function ZcashSettings() {
     void toggle.run(async () => {
       backend.update(await enableZcash(indexerUrl))
       await stores.refresh()
-    }, 'Zcash could not be enabled.')
+    }, t('zcashSettings.enableFailed'))
   }
   async function accept(seller: string, on: boolean) {
     await toggle.run(async () => {
       stores.update(await setStoreAcceptsZec(seller, on))
-    }, 'The store could not be signed again.')
+    }, t('lightningSettings.storeSignFailed'))
   }
   return (
     <div className='ob-settings-page'>
       <header className='ob-settings-heading'>
         <h1 className='ob-rail'><RailMark rail='zcash' /> Zcash</h1>
-        <p>Take Zcash for direct orders. Each order gets its own shielded address, and the payment lands in Ironwood. Escrow stays on bitcoin.</p>
+        <p>{t('zcashSettings.description')}</p>
       </header>
       {(backend.error || stores.error) && <p className='ob-form-error' role='alert'>{backend.error || stores.error}</p>}
       {!zec ? (
-        <p className='ob-page-intro' role='status'>{backend.loading ? 'Checking Zcash…' : 'Zcash status unavailable.'}</p>
+        <p className='ob-page-intro' role='status'>{backend.loading ? t('zcashSettings.checking') : t('zcashSettings.unavailable')}</p>
       ) : !zec.enabled ? (
         <>
         <section className='ob-settings-card'>
-          <h2>Zcash is off on this node</h2>
+          <h2>{t('zcashSettings.offNode')}</h2>
           <p>
-            Connect a Zcash indexer URL (Zebra + Zaino locally, or a public indexer over Tor) to enable Zcash on the fly.
-            {zec.network === 'testnet' ? ' On testnet4 the node pays on Zcash testnet.' : ''}
+            {t('zcashSettings.enableHint')}
+            {zec.network === 'testnet' ? t('zcashSettings.testnetNote') : ''}
           </p>
           <form onSubmit={submitEnable} className='ob-form-stack'>
             <label className='ob-field'>
-              <span>Zcash indexer URL</span>
+              <span>{t('zcashSettings.indexerUrlLabel')}</span>
               <input value={indexerUrl} onChange={e => setIndexerUrl(e.target.value)} placeholder='http://127.0.0.1:8137' required />
             </label>
             <FormError message={toggle.error} />
             <div className='ob-form-actions'>
               <button type='submit' className='ob-primary' disabled={toggle.busy || !indexerUrl.trim()}>
-                {toggle.busy ? 'Enabling…' : 'Enable Zcash'}
+                {toggle.busy ? t('lightningSettings.enabling') : t('zcashSettings.enable')}
               </button>
             </div>
           </form>
@@ -70,10 +71,10 @@ export function ZcashSettings() {
           <IndexerCard zec={zec} />
           {stores.data && <StoresCard stores={stores.data.stores} busy={toggle.busy} error={toggle.error} onAccept={accept} />}
           <section className='ob-settings-card' aria-labelledby='ob-zec-reveals'>
-            <h2 id='ob-zec-reveals'>Who sees what</h2>
+            <h2 id='ob-zec-reveals'>{t('lightningSettings.whoSees')}</h2>
             <p>{zec.reveals}</p>
             <p className='ob-settings-footnote'>
-              The node finds payments by trying every new output with its viewing key, which stays on this node. Buyers see one address per order, and addresses are not linkable to each other.
+              {t('zcashSettings.whoSeesNote')}
             </p>
           </section>
         </>
@@ -86,17 +87,17 @@ function StoresCard({ stores, busy, error, onAccept }: { stores: ZecStores['stor
   return (
     <section className='ob-settings-card' aria-labelledby='ob-zec-stores'>
       <header className='ob-settings-card-heading'>
-        <h2 id='ob-zec-stores'>Stores that take Zcash</h2>
-        <p>Turning Zcash on signs the store record again so buyers see it at checkout.</p>
+        <h2 id='ob-zec-stores'>{t('zcashSettings.storesTitle')}</h2>
+        <p>{t('zcashSettings.storesNote')}</p>
       </header>
-      {stores.length === 0 && <p className='ob-page-intro'>No store on this node can take Zcash yet.</p>}
-      {!stores.some(store => store.own) && <p className='ob-page-intro'>Your store shows here once it is open. Open it in Store settings.</p>}
+      {stores.length === 0 && <p className='ob-page-intro'>{t('zcashSettings.noStoreCanTake')}</p>}
+      {!stores.some(store => store.own) && <p className='ob-page-intro'>{t('lightningSettings.noStore')}</p>}
       {stores.map(store => (
         <div className='ob-setting-row' key={store.seller}>
           <label htmlFor={`ob-zec-${store.seller}`}>
             <strong>{store.seller}</strong>
-            <span>{store.own ? 'Your store. People still on the first release, v0.1.0-alpha.1, will not see it while Zcash is on, until they update.' : 'Demo store on this node'}</span>
-            {store.problem && <span className='ob-form-error' role='alert'>Zcash orders are declined for now. {store.problem}</span>}
+            <span>{store.own ? t('zcashSettings.yourStoreOldClients') : t('lightningSettings.demoStore')}</span>
+            {store.problem && <span className='ob-form-error' role='alert'>{t('zcashSettings.ordersDeclined', { problem: store.problem })}</span>}
           </label>
           <span className='ob-setting-switch'>
             <input id={`ob-zec-${store.seller}`} type='checkbox' role='switch' checked={store.acceptsZec} disabled={busy} onChange={e => void onAccept(store.seller, e.target.checked)} />
@@ -106,7 +107,7 @@ function StoresCard({ stores, busy, error, onAccept }: { stores: ZecStores['stor
       ))}
       <FormError message={error} />
       <p className='ob-settings-footnote'>
-        A buyer on another node who chooses Zcash gets a shielded address and a ZEC amount from this node, at this node's rate, good for one hour. This node watches the address and marks the sale paid after 30 confirmations.
+        {t('zcashSettings.storesFootnote')}
       </p>
     </section>
   )
@@ -117,33 +118,35 @@ function IndexerCard({ zec }: { zec: ZecBackend }) {
   return (
     <section className='ob-settings-card' aria-labelledby='ob-zec-indexer'>
       <header className='ob-settings-card-heading'>
-        <h2 id='ob-zec-indexer'>Indexer</h2>
-        <p>Zcash {zec.network}</p>
+        <h2 id='ob-zec-indexer'>{t('zcashSettings.indexer')}</h2>
+        <p>{t('zcashSettings.indexerNetwork', { network: zec.network })}</p>
       </header>
       <dl className='ob-spend-terms'>
-        <dt>Source</dt>
+        <dt>{t('zcashSettings.source')}</dt>
         <dd>
-          {BACKEND_LABEL[zec.backend]}
-          {zec.proxied ? ' over Tor' : ''}
+          {t(BACKEND_LABEL[zec.backend])}
+          {zec.proxied ? t('zcashSettings.overTor') : ''}
         </dd>
         {zec.servers.length > 0 && (
           <>
-            <dt>Servers</dt>
+            <dt>{t('zcashSettings.servers')}</dt>
             <dd><code>{zec.servers.join(', ')}</code></dd>
           </>
         )}
         {zec.software && (
           <>
-            <dt>Runs</dt>
+            <dt>{t('zcashSettings.runs')}</dt>
             <dd>{zec.software}</dd>
           </>
         )}
-        <dt>Scanned</dt>
+        <dt>{t('zcashSettings.scanned')}</dt>
         <dd>
           <span className={`ob-status-dot ${zec.error ? 'is-offline' : behind === 0 ? '' : 'is-loading'}`} aria-hidden='true' />{' '}
           {zec.scannedHeight == null
-            ? 'Not yet'
-            : `Block ${zec.scannedHeight.toLocaleString()}${zec.tip != null ? ` of ${zec.tip.toLocaleString()}` : ''}`}
+            ? t('zcashSettings.notYet')
+            : zec.tip != null
+              ? t('zcashSettings.scannedBlockOf', { height: zec.scannedHeight.toLocaleString(), tip: zec.tip.toLocaleString() })
+              : t('zcashSettings.scannedBlock', { height: zec.scannedHeight.toLocaleString() })}
         </dd>
       </dl>
       {zec.error && <p className='ob-form-error' role='alert'>{zec.error}</p>}

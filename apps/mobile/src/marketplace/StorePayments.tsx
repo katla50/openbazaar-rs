@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import { fetchLnStores, setStoreAcceptsLightning, type LnStores } from "../lightning";
 import { lightningOffer, moneroOffer, zcashOffer, type DirectRail, type LightningRail, type RailOffer } from "../paymentRails";
 import { fetchProfile, type SellerProfile } from "../seller";
@@ -47,8 +48,8 @@ export function StorePayments({ profile, onChanged }: { profile: SellerProfile; 
       else if (rail === "zcash") zec.update(await setStoreAcceptsZec(seller, on));
       else ln.update(await setStoreAcceptsLightning(seller, on, acknowledgeLsp));
       setAck(false);
-      onChanged(await fetchProfile(), on ? `Your store takes ${label}.` : `Your store no longer takes ${label}.`);
-    }, "The store could not be signed again.");
+      onChanged(await fetchProfile(), on ? t("storePayments.acceptsOn", { rail: label }) : t("storePayments.acceptsOff", { rail: label }));
+    }, t("lightningSettings.storeSignFailed"));
   }
 
   function choose(rail: Choice, on: boolean) {
@@ -61,30 +62,30 @@ export function StorePayments({ profile, onChanged }: { profile: SellerProfile; 
 
   return (
     <fieldset className="ob-store-section">
-      <legend>Payments</legend>
+      <legend>{t("storePayments.title")}</legend>
       <ul className="ob-payment-rails">
         <li className="is-on">
           <strong className="ob-rail"><RailMark rail="bitcoin" />Bitcoin</strong>
-          <p>{testnet ? "Testnet4 wallet. " : ""}Each accepted order receives a fresh payment address. New sellers must satisfy the node's escrow and reputation requirements before accepting orders.</p>
+          <p>{testnet ? t("storePayments.testnet4Prefix") : ""}{t("storePayments.bitcoinNote")}</p>
         </li>
-        <ChoiceRow rail="monero" title="Monero" offer={monero} busy={toggle.busy} onToggle={(on) => choose("monero", on)} detail={`${testnet ? "Stagenet test coins. " : ""}Buyers pay a subaddress that your node watches. Direct pay only, no escrow. Experimental.`} />
-        <ChoiceRow rail="lightning" title="Lightning" offer={lightning} busy={toggle.busy} onToggle={(on) => choose("lightning", on)} detail={`${testnet ? "Mutinynet signet test coins, a test network separate from your testnet4 bitcoin. " : ""}Buyers pay a Lightning invoice. It stays off on mainnet until connections run over Tor. Direct pay only, no escrow. Experimental.`} />
-        <ChoiceRow rail="zcash" title="Zcash" offer={zcash} busy={toggle.busy} onToggle={(on) => choose("zcash", on)} detail={`${testnet ? "Zcash testnet coins. " : ""}Buyers pay a shielded address that your node watches. Your own store takes Zcash on testnet4 only for now. Direct pay only, no escrow.`} />
+        <ChoiceRow rail="monero" title="Monero" offer={monero} busy={toggle.busy} onToggle={(on) => choose("monero", on)} detail={`${testnet ? t("storePayments.moneroTestPrefix") : ""}${t("storePayments.moneroDetail")}`} />
+        <ChoiceRow rail="lightning" title="Lightning" offer={lightning} busy={toggle.busy} onToggle={(on) => choose("lightning", on)} detail={`${testnet ? t("storePayments.lightningTestPrefix") : ""}${t("storePayments.lightningDetail")}`} />
+        <ChoiceRow rail="zcash" title="Zcash" offer={zcash} busy={toggle.busy} onToggle={(on) => choose("zcash", on)} detail={`${testnet ? t("storePayments.zcashTestPrefix") : ""}${t("storePayments.zcashDetail")}`} />
         <li className={profile.escrowAvailable ? "" : "is-off"}>
-          <strong className="ob-rail"><EscrowMark />Moderated escrow</strong>
-          <p>{profile.escrowAvailable ? "Buyers can choose a moderator. Your listings take escrow on testnet4. Escrow pays in bitcoin." : "Moderated escrow runs on the test network only. Escrow pays in bitcoin."}</p>
+          <strong className="ob-rail"><EscrowMark />{t("checkout.escrow")}</strong>
+          <p>{profile.escrowAvailable ? t("storePayments.escrowAvailable") : t("storePayments.escrowUnavailable")}</p>
         </li>
       </ul>
       <FormError message={toggle.error} />
       {ack && ln.data?.lspNotice && (
-        <Dialog label="How the LSP sees your payments" onCancel={() => setAck(false)}>
+        <Dialog label={t("lightningSettings.lspTitle")} onCancel={() => setAck(false)}>
           <div className="ob-spend-confirm">
-            <h2>How the LSP sees your payments</h2>
+            <h2>{t("lightningSettings.lspTitle")}</h2>
             <p className="ob-page-intro">{ln.data.lspNotice}</p>
             <FormError message={toggle.error} />
             <div className="ob-form-actions">
-              <button className="ob-secondary" type="button" onClick={() => setAck(false)}>Cancel</button>
-              <button className="ob-primary" disabled={toggle.busy} onClick={() => void commit("lightning", true, true)}>{toggle.busy ? "Signing…" : "I understand, take Lightning"}</button>
+              <button className="ob-secondary" type="button" onClick={() => setAck(false)}>{t("common.cancel")}</button>
+              <button className="ob-primary" disabled={toggle.busy} onClick={() => void commit("lightning", true, true)}>{toggle.busy ? t("lightningSettings.signing") : t("lightningSettings.understand")}</button>
             </div>
           </div>
         </Dialog>

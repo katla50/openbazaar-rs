@@ -1,4 +1,5 @@
 import type { Progress } from '../updateView'
+import { t } from '../i18n'
 import { bannerView, pillText, type BannerView } from '../updateView'
 import type { DesktopUpdater } from './useDesktopUpdater'
 
@@ -26,7 +27,7 @@ function Body({ view, updater }: { view: BannerView; updater: DesktopUpdater }) 
       <strong>{view.title}</strong>
       {view.kind === 'available' && view.warning && <p>{view.warning}</p>}
       {view.kind === 'available' && view.notes && <details className='ob-update-notes'>
-        <summary>Release notes</summary>
+        <summary>{t("update.releaseNotes")}</summary>
         <p>{view.notes}</p>
       </details>}
       {view.kind === 'downloading' && <>
@@ -43,10 +44,10 @@ function Body({ view, updater }: { view: BannerView; updater: DesktopUpdater }) 
       {view.kind === 'error' && <p>{view.message}</p>}
     </div>
     {view.actions.length > 0 && <div className='ob-update-actions'>
-      {has('install') && <button type='button' className='ob-primary' disabled={busy} onClick={() => void updater.install()}>Download &amp; install</button>}
-      {has('retry') && <button type='button' className='ob-primary' disabled={busy} onClick={() => void updater.retry()}>Retry</button>}
-      {has('cancel') && <button type='button' className='ob-secondary' disabled={busy} onClick={() => void updater.cancel()}>Cancel</button>}
-      {(has('later') || has('dismiss')) && <button type='button' className='ob-secondary' onClick={updater.dismissBanner}>{has('later') ? 'Later' : 'Dismiss'}</button>}
+      {has('install') && <button type='button' className='ob-primary' disabled={busy} onClick={() => void updater.install()}>{t("update.downloadInstall")}</button>}
+      {has('retry') && <button type='button' className='ob-primary' disabled={busy} onClick={() => void updater.retry()}>{t("update.retry")}</button>}
+      {has('cancel') && <button type='button' className='ob-secondary' disabled={busy} onClick={() => void updater.cancel()}>{t("common.cancel")}</button>}
+      {(has('later') || has('dismiss')) && <button type='button' className='ob-secondary' onClick={updater.dismissBanner}>{has('later') ? t('update.later') : t('update.dismiss')}</button>}
     </div>}
   </>
 }
@@ -70,7 +71,7 @@ export function UpdateBanner({ updater }: { updater: DesktopUpdater }) {
 export function UpdatePill({ updater, onOpen }: { updater: DesktopUpdater; onOpen: () => void }) {
   const text = updater.available ? pillText(updater.status) : null
   if (!text) return null
-  return <button type='button' className='ob-update-pill' title='Open App updates' onClick={onOpen}>
+  return <button type='button' className='ob-update-pill' title={t('update.pillTitle')} onClick={onOpen}>
     <span className={`ob-status-dot${updater.status?.stage === 'downloading' ? ' is-loading' : ''}`} aria-hidden='true'/>
     <strong>{text}</strong>
   </button>
