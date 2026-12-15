@@ -43,7 +43,7 @@ async function dispute(page: Page, payment: ReturnType<Page['getByRole']>, { mod
 // settlement confirms on the simulated chain.
 test('an escrow order is disputed, ruled for the buyer, and settled on chain', async ({ page, market, chain }) => {
   const { moderator, buyer } = market
-  const { payment } = await fundedEscrow(page, market, chain, /Built-in test moderator/)
+  const { payment } = await fundedEscrow(page, market, chain, /Innebygd testmekler/)
   await dispute(page, payment, market)
   // https://github.com/OpenBazaar/openbazaar-rs/issues/173: no "waiting for the node" beside a confirmed payment.
   await expect(payment).toContainText('Bekreftelser: 1 / 1', { timeout: 20000 })
@@ -92,7 +92,7 @@ test('a moderator with a filing fee asks for it, the buyer pays it, and the ruli
   expect(held.spendableSats).toBe(0)
   expect(held.heldBackSats).toBeGreaterThan(180000)
   const panel = payment.getByRole('region', { name: 'Saksgebyr for tvist' })
-  await expect(panel).toContainText('asks 2,000 sats', { timeout: 45000 })
+  await expect(panel).toContainText('ber om 2,000 sats', { timeout: 45000 })
   await panel.getByRole('button', { name: 'Betal 2,000 sats i saksgebyr' }).click({ timeout: 45000 })
   const fee = page.getByRole('dialog', { name: 'Betal saksgebyret' })
   await expect(fee).toContainText('2,000 sats')

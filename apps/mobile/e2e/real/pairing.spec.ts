@@ -10,7 +10,7 @@ test('a code made in Browsers settings pairs another client once', async ({ page
   await page.getByRole('button', { name: 'Innstillinger' }).click()
   await page.getByRole('button', { name: 'Nettlesere', exact: true }).click()
   await page.getByRole('button', { name: 'Lag paret kode' }).click()
-  const code = (await page.getByRole('status', { name: 'Paret kode' }).locator('code').first().textContent())?.trim()
+  const code = (await page.getByRole('status', { name: 'Parekode' }).locator('code').first().textContent())?.trim()
   expect(code).toMatch(/\S{4,}/)
 
   const pair = (body: object) => fetch(`${node.address}/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
