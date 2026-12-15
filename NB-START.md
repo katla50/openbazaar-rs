@@ -5,39 +5,57 @@ bare hvor arbeidet står og hva som er neste steg.
 
 ## Status
 
-- Gren: `nb-i18n-infra`, base `0c978de` (i `NB-BASE.txt`), 29 commits over `main`.
+- Gren: `nb-i18n-infra`, base `0c978de` (i `NB-BASE.txt`), 33 commits over `main`.
 - `origin` = https://github.com/katla50/openbazaar-rs (forken). `upstream` =
   OpenBazaar/openbazaar-rs med `DISABLED-no-push` som push-URL.
   **Ingen PR er åpnet, og ingenting er pushet til upstream.**
-- `npm run typecheck` + `npm test` er grønne: 447 tester.
+- `npm run typecheck` + `npm test` er grønne: 453 tester (inkl. `format.test.ts`).
 - `npx expo export --platform web` er grønn og `apps/mobile/dist` er bygget.
 - **Fase 2 er ferdig for UI og e2e:** alle synlige strenger i TSX/native/logikk
   går gjennom `t()`, og e2e-forventningene er oppdatert til bokmål.
-  - Mocked e2e (`npx playwright test`): 115 passed, 1 skipped
-    (`sales-preview` krever `OB_SALES_PREVIEW_COUNT`).
+- **Fase 3 (NOK og valuta) er implementert:**
+  - Node `/rates` tar nå NOK fra Coinbase-kilden og `/rates`-svaret; XMR/ZEC
+    fiat skaleres fra samme BTC-kart. `fiat::CURRENCIES` og eier-listinger
+    godtar NOK. Ingen betalings-/escrow-/protokollkode er berørt.
+  - `src/format.ts` samler norsk tallformattering (mellomrom, komma),
+    `kr 1 234,50`, breddegradsparsing (både «12,50» og «12.50»), og
+    `money.approx` («Ca» / «≈»).
+  - NOK er forvalgt visningsvaluta (lagret valg respekteres fortsatt), og
+    `PRICE_CURRENCIES`/coupons tilbyr NOK for selgere. Feltet `currency` kan
+    lagre «NOK» uten at betalingsflyten endres (alt gjøres opp i sats).
+  - Alle numeriske `toLocaleString`-kall i UI er byttet til `formatNumber`
+    (prisperker, frakt, fiatestimat, ordresummer, balanser, lister).
+  - Mocked e2e (`npx playwright test`): 116 passed, 1 skipped
+    (`sales-preview` krever `OB_SALES_PREVIEW_COUNT`). Ny `e2e/currency.spec.ts`
+    dekker NOK som standard, kr-estimat og lagring av valgt visningsvaluta.
   - Real-node e2e (`--project=real`): 21 passed, 3 skipped (krever
     `bitcoind`/`monerod`). Kjør `npm run test:ui` for full bygging + kjøring.
   - Crawl-selftest (`--project=crawl e2e/crawl/selftest.spec.ts`): 3 passed.
     Full crawl (`npm run test:crawl`) er ikke kjørt etter norske strenger;
     `e2e/crawl/known.ts` er oppdatert til norske kontrollnavn.
+  - Node-tester kjørt målrettet: `cargo test -p ob-node --lib rates`, `fiat`,
+    `seller_store`, `fiat_price_is_signed`, `cargo build -p ob-node --locked`.
+- Merk: `--fixed-rates` er fortsatt USD-basert for deterministiske tester;
+  NOK-kursen kommer fra Coinbase i vanlig drift (og dekkes av parse-/format-/
+  listingtester). Vurder `BTCNOK` i `--fixed-rates` bare hvis real-node e2e
+  skal vise NOK-estimater.
 - Norske visningshjelpere: `orderStatusText()`, `returnStateLabel()`,
   `categoryDisplayName()`, `choiceDisplayName()`, `countryName()`
-  (`Intl.DisplayNames`), lokaliserte sikkerhetsetiketter i filterårsaker.
+  (`Intl.DisplayNames`), `formatNumber()`, `formatCurrency()`,
+  lokaliserte sikkerhetsetiketter i filterårsaker.
   Lagrede/protokollverdier er fortsatt engelske.
 
 ## Neste steg (i rekkefølge)
 
-1. **Valgfri fase 2-opprydding:** interne parserfeilmeldinger i
-   `src/commerce.ts` (og ev. `throw new Error` som ikke når UI) er ikke
-   kartlagt; sjekk om noen kan vises og trekk dem gjennom `t()`.
-2. **Kjør full crawl:** `npm run test:crawl` mot bygget node/eksport og se om
+1. **Kjør full crawl:** `npm run test:crawl` mot bygget node/eksport og se om
    norske navn avdekker nye kjente funn i `e2e/crawl/known.ts`.
-3. **Fase 3 (NOK)** er ikke startet: BTCNOK/NOK i kurstabell og valgliste,
-   NOK som forvalgt visning, norsk tallformatering/kr-notasjon.
-4. **Fase 4 (frakt/land)** gjenstår å kvalitetssikre: land vises nå lokalisert
+2. **Fase 4 (frakt/land)** gjenstår å kvalitetssikre: land vises nå lokalisert
    via `Intl.DisplayNames`, men frakt-terminologi/placement og ev. Posten/Bring-
    hints må gjennomgås mot `AGENT.md` og `i18n/TERMS.md`.
-5. **Fase 5**: PR-serie til upstream (infrastruktur først), og `NB-SYNC.md`.
+3. **Valgfri fase 2-opprydding:** noen eldre engelske strenger i `App.tsx`
+   (utenom valuta-menyen som nå er lokalisert) og interne parserfeilmeldinger
+   i `src/commerce.ts` bør kartlegges og ev. gjennom `t()`.
+4. **Fase 5**: PR-serie til upstream (infrastruktur først), og `NB-SYNC.md`.
 
 ## Mønsteret som er brukt (følg det)
 
