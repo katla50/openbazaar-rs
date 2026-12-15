@@ -7,6 +7,7 @@ import { deviceIdOf } from "../homeNode/protocol.ts";
 import { batchBody, emptyQueue, enqueue, nextBatch, settleBatch, type Mutation, type Outcome, type QueueState } from "../homeNode/queue.ts";
 import { applySync, emptyReplica, haveOf, type Replica, type SyncChanges } from "../homeNode/replica.ts";
 import { setNativeHomeFetch } from "../homeNode/transport.ts";
+import { t } from "../i18n/index.ts";
 import { bodyBytes, headerOf, responseFromAnswer } from "./bytes.ts";
 import { channels, ensureTor, insertDiscoveryKey, log, torStatus } from "./channels.ts";
 import { forgetEverything, loadPairing, readSealed, savePairing, writeSealed, type Pairing } from "./storage.ts";
@@ -145,7 +146,7 @@ async function followNode(node: Record<string, unknown> | null) {
 
 async function pull(signer?: Signer): Promise<SyncChanges> {
   const answer = await homeClient().request("POST", "/remote/sync", jsonBody({ have: haveOf(state.replica) }), { signer, idempotent: true });
-  if (answer.status !== 200) throw new Error(String(jsonOf(answer.body).error ?? `The node answered ${answer.status}.`));
+  if (answer.status !== 200) throw new Error(String(jsonOf(answer.body).error ?? t("native.node.answered", { status: answer.status })));
   const { replica, changes } = applySync(state.replica, JSON.parse(new TextDecoder().decode(answer.body)));
   await writeSealed("replica.obs", replica);
   set({ replica, lastSyncAt: Date.now(), lastError: null });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
+import { t } from "../../i18n";
 import { confirmBackup, passphraseError, setupWallet } from "../../walletLock.ts";
 import { Button, Card, Notice, ui } from "../ui.tsx";
 
@@ -46,12 +47,12 @@ export function WalletSetup({ minChars, onChange }: { minChars: number; onChange
       run(async () => {
         if (words.length) await confirmBackup(words);
         keep(null);
-      }, "The words could not be checked.");
+      }, t("walletLock.wordsCheckFailed"));
     return <BackupWords backup={backup} busy={busy} message={message} onConfirm={words => void confirm(words)} />;
   }
 
   // The screen drops this card once the node's new lock state has synced.
-  if (done) return <Notice text="The wallet passphrase is set, and the wallet is unlocked." />;
+  if (done) return <Notice text={t("native.walletSetup.done")} />;
 
   const short = passphrase.length < minChars;
   const create = () =>
@@ -60,16 +61,16 @@ export function WalletSetup({ minChars, onChange }: { minChars: number; onChange
       setPassphrase("");
       setRepeat("");
       keep({ phrase: created.phrase, confirmWords: created.confirmWords });
-    }, "The wallet passphrase could not be set.");
+    }, t("walletLock.setPassphraseFailed"));
   return (
-    <Card title="Protect this node's wallet">
-      <Text style={ui.muted}>Choose a wallet passphrase. Your node asks for it to unlock the wallet and before anything is spent or ruled on. Until it is set, the node does neither.</Text>
-      <TextInput style={ui.input} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" placeholder="Wallet passphrase" accessibilityLabel="Wallet passphrase" />
-      <TextInput style={ui.input} value={repeat} onChangeText={setRepeat} secureTextEntry autoCapitalize="none" placeholder="Repeat passphrase" accessibilityLabel="Repeat passphrase" />
-      {passphrase && short ? <Text style={ui.muted}>Use at least {minChars} characters.</Text> : null}
-      {repeat && passphrase !== repeat ? <Text style={ui.muted}>The passphrases do not match.</Text> : null}
+    <Card title={t("native.walletSetup.protectTitle")}>
+      <Text style={ui.muted}>{t("native.walletSetup.protectBody")}</Text>
+      <TextInput style={ui.input} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" placeholder={t("walletLock.passphraseLabel")} accessibilityLabel={t("walletLock.passphraseLabel")} />
+      <TextInput style={ui.input} value={repeat} onChangeText={setRepeat} secureTextEntry autoCapitalize="none" placeholder={t("walletLock.repeatPassphrase")} accessibilityLabel={t("walletLock.repeatPassphrase")} />
+      {passphrase && short ? <Text style={ui.muted}>{t("walletLock.minChars", { count: minChars })}</Text> : null}
+      {repeat && passphrase !== repeat ? <Text style={ui.muted}>{t("walletLock.mismatch")}</Text> : null}
       {message ? <Notice tone="error" text={message} /> : null}
-      <Button label="Set passphrase" busy={busy} disabled={short || passphrase !== repeat} onPress={() => void create()} />
+      <Button label={t("walletLock.setPassphrase")} busy={busy} disabled={short || passphrase !== repeat} onPress={() => void create()} />
     </Card>
   );
 }
@@ -79,8 +80,8 @@ function BackupWords({ backup, busy, message, onConfirm }: { backup: Backup; bus
   const [words, setWords] = useState(() => backup.confirmWords.map(() => ""));
   if (!written) {
     return (
-      <Card title="Write down the backup phrase">
-        <Text style={ui.muted}>These {backup.phrase.length} words restore this node's wallet. Anyone with them can spend from it. A phone is shown them only now, so write them down before you leave the app.</Text>
+      <Card title={t("native.walletSetup.backupTitle")}>
+        <Text style={ui.muted}>{t("native.walletSetup.backupBody", { count: backup.phrase.length })}</Text>
         <View style={{ gap: 6 }}>
           {backup.phrase.map((word, index) => (
             <Text key={index} style={ui.subtitle} selectable>
@@ -88,12 +89,12 @@ function BackupWords({ backup, busy, message, onConfirm }: { backup: Backup; bus
             </Text>
           ))}
         </View>
-        <Button label="I wrote it down" onPress={() => (backup.confirmWords.length ? setWritten(true) : onConfirm([]))} />
+        <Button label={t("walletLock.wroteItDown")} onPress={() => (backup.confirmWords.length ? setWritten(true) : onConfirm([]))} />
       </Card>
     );
   }
   return (
-    <Card title="Confirm the backup">
+    <Card title={t("native.walletSetup.confirmTitle")}>
       {backup.confirmWords.map((position, index) => (
         <TextInput
           key={position}
@@ -102,13 +103,13 @@ function BackupWords({ backup, busy, message, onConfirm }: { backup: Backup; bus
           onChangeText={text => setWords(all => all.map((word, i) => (i === index ? text : word)))}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder={`Word ${position}`}
-          accessibilityLabel={`Word ${position}`}
+          placeholder={t("walletLock.word", { number: position })}
+          accessibilityLabel={t("walletLock.word", { number: position })}
         />
       ))}
       {message ? <Notice tone="error" text={message} /> : null}
-      <Button label="Confirm backup" busy={busy} disabled={words.some(word => !word.trim())} onPress={() => onConfirm(words.map(word => word.trim()))} />
-      <Button label="Show the words again" kind="plain" onPress={() => setWritten(false)} />
+      <Button label={t("walletLock.confirmBackupAction")} busy={busy} disabled={words.some(word => !word.trim())} onPress={() => onConfirm(words.map(word => word.trim()))} />
+      <Button label={t("walletLock.showWordsAgain")} kind="plain" onPress={() => setWritten(false)} />
     </Card>
   );
 }

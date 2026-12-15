@@ -3,6 +3,7 @@ import { base64 } from "@scure/base";
 
 import { deviceLog, insertDiscoveryKey, startTor, torExchange, torStatus, type TorStatus } from "../../modules/ob-tor";
 import { MAX_ANSWER, type Channels } from "../homeNode/client.ts";
+import { t } from "../i18n/index.ts";
 import { logLine } from "./logLine.ts";
 
 /** A line in the device log. Never pass a pairing code, link, token or key. */
@@ -31,7 +32,7 @@ export async function waitForTor(timeoutMs = 120_000, onStatus?: (status: TorSta
     if (status.state === "ready") return;
     if (Date.now() > until) {
       log(`tor: not connected after ${Math.round(timeoutMs / 1000)}s (${status.state}, ${Math.round(status.progress * 100)}%: ${status.summary})`);
-      throw new Error("Tor is taking too long to connect. Check this phone's internet connection.");
+      throw new Error(t("native.channels.torTimeout"));
     }
     await new Promise(resolve => setTimeout(resolve, 500));
   }

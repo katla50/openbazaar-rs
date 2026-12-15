@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { t } from "../../i18n";
 import { parseCatalog, type ContentRating, type ListingHeader, type ShopCatalog } from "../../catalog.ts";
 import { collectionValue } from "../../homeNode/replica.ts";
 import { purchaseTerms, type AvailabilityDraft } from "../../commerceDraft.ts";
@@ -22,7 +23,7 @@ function useCatalog(): { catalog: ShopCatalog | null; error: string | null } {
     try {
       return { catalog: parseCatalog(value), error: null };
     } catch (err) {
-      return { catalog: null, error: err instanceof Error ? err.message : "The catalog could not be read." };
+      return { catalog: null, error: err instanceof Error ? err.message : t("native.store.catalogReadFailed") };
     }
   }, [replica]);
 }
@@ -36,24 +37,24 @@ function Listing({ listing, queued, canEdit, ownWithoutId, onRate, onEdit }: { l
         <View style={styles.listingText}>
           <Text style={styles.listingTitle}>{listing.title}</Text>
           <Text style={ui.muted}>
-            {formatBtc(listing.priceSats)} · {listing.stock} in stock · {listing.contentRating}
-            {queued ? " · change waiting" : ""}
+            {formatBtc(listing.priceSats)} · {t("native.store.inStockCount", { count: listing.stock })} · {t(`listingEditor.rating.${listing.contentRating}`)}
+            {queued ? t("native.store.changeWaiting") : ""}
           </Text>
         </View>
         <Text style={styles.chevron}>{open ? "–" : "+"}</Text>
       </Pressable>
       {open ? (
         <View style={styles.rating}>
-          <Text style={ui.muted}>Content rating (your store signs it again):</Text>
+          <Text style={ui.muted}>{t("native.store.contentRatingNote")}</Text>
           <View style={styles.choices}>
             {RATINGS.map(rating => (
               <Pressable key={rating} accessibilityRole="button" onPress={() => onRate(rating)} style={[styles.choice, listing.contentRating === rating && styles.choiceOn]}>
-                <Text style={[styles.choiceText, listing.contentRating === rating && styles.choiceTextOn]}>{rating}</Text>
+                <Text style={[styles.choiceText, listing.contentRating === rating && styles.choiceTextOn]}>{t(`listingEditor.rating.${rating}`)}</Text>
               </Pressable>
             ))}
           </View>
-          {canEdit ? <Button label="Edit listing" kind="plain" onPress={onEdit} /> : null}
-          {ownWithoutId ? <Text style={ui.muted}>This listing has no stable id, so the node cannot update it.</Text> : null}
+          {canEdit ? <Button label={t("native.listingEdit.editTitle")} kind="plain" onPress={onEdit} /> : null}
+          {ownWithoutId ? <Text style={ui.muted}>{t("native.store.noStableId")}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -91,31 +92,31 @@ function CouponEditor({ onDone }: { onDone: () => void }) {
     } catch (err) {
       if (isLocked(err)) {
         setNeedsUnlock(true);
-        setError("Unlock the wallet on your node so it can sign this coupon.");
-      } else setError(passphraseError(err, "The coupon was not signed."));
+        setError(t("native.store.unlockCoupon"));
+      } else setError(passphraseError(err, t("native.store.couponFailed")));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Card title="Coupons">
-      <Text style={ui.muted}>A code the store signs. Buyers type it at checkout. It is not part of a listing.</Text>
-      <TextInput accessibilityLabel="Coupon code" value={form.code} onChangeText={code => setForm({ ...form, code })} autoCapitalize="characters" maxLength={24} placeholder="FALL10" style={ui.input} />
+    <Card title={t("nav.coupons")}>
+      <Text style={ui.muted}>{t("native.store.couponNote")}</Text>
+      <TextInput accessibilityLabel={t("native.store.couponCode")} value={form.code} onChangeText={code => setForm({ ...form, code })} autoCapitalize="characters" maxLength={24} placeholder={t("coupons.codePlaceholder")} style={ui.input} />
       <View style={styles.choices}>
         <Pressable accessibilityRole="button" onPress={() => setForm({ ...form, kind: "percent" })} style={[styles.choice, form.kind === "percent" && styles.choiceOn]}>
-          <Text style={[styles.choiceText, form.kind === "percent" && styles.choiceTextOn]}>Percent</Text>
+          <Text style={[styles.choiceText, form.kind === "percent" && styles.choiceTextOn]}>{t("native.store.percent")}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setForm({ ...form, kind: "fixed" })} style={[styles.choice, form.kind === "fixed" && styles.choiceOn]}>
-          <Text style={[styles.choiceText, form.kind === "fixed" && styles.choiceTextOn]}>Fixed</Text>
+          <Text style={[styles.choiceText, form.kind === "fixed" && styles.choiceTextOn]}>{t("native.store.fixed")}</Text>
         </Pressable>
       </View>
-      <TextInput accessibilityLabel={form.kind === "percent" ? "Basis points" : "Amount"} value={form.amount} onChangeText={amount => setForm({ ...form, amount })} keyboardType="number-pad" placeholder={form.kind === "percent" ? "1000" : "500"} style={ui.input} />
-      <TextInput accessibilityLabel="Currency" value={form.currency} onChangeText={currency => setForm({ ...form, currency })} autoCapitalize="characters" maxLength={3} style={ui.input} />
-      <TextInput accessibilityLabel="Starts" value={form.startsOn} onChangeText={startsOn => setForm({ ...form, startsOn })} placeholder="YYYY-MM-DD" style={ui.input} />
-      <TextInput accessibilityLabel="Ends" value={form.endsOn} onChangeText={endsOn => setForm({ ...form, endsOn })} placeholder="YYYY-MM-DD" style={ui.input} />
-      {needsUnlock ? <TextInput accessibilityLabel="Wallet passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
+      <TextInput accessibilityLabel={form.kind === "percent" ? t("native.store.basisPoints") : t("native.store.amount")} value={form.amount} onChangeText={amount => setForm({ ...form, amount })} keyboardType="number-pad" placeholder={form.kind === "percent" ? "1000" : "500"} style={ui.input} />
+      <TextInput accessibilityLabel={t("coupons.currency")} value={form.currency} onChangeText={currency => setForm({ ...form, currency })} autoCapitalize="characters" maxLength={3} style={ui.input} />
+      <TextInput accessibilityLabel={t("coupons.starts")} value={form.startsOn} onChangeText={startsOn => setForm({ ...form, startsOn })} placeholder="YYYY-MM-DD" style={ui.input} />
+      <TextInput accessibilityLabel={t("coupons.ends")} value={form.endsOn} onChangeText={endsOn => setForm({ ...form, endsOn })} placeholder="YYYY-MM-DD" style={ui.input} />
+      {needsUnlock ? <TextInput accessibilityLabel={t("walletLock.passphraseLabel")} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
       {error ? <Notice tone="error" text={error} /> : null}
-      <Button label={busy ? "Signing…" : "Sign coupon"} busy={busy} onPress={() => void save()} />
+      <Button label={busy ? t("storeSetup.signing") : t("native.store.signCoupon")} busy={busy} onPress={() => void save()} />
       {coupons.map(coupon => (
         <Text key={coupon.code} style={ui.muted}>{coupon.code} · {coupon.percentBps != null ? `${coupon.percentBps} bps` : coupon.fixed} {coupon.currency}</Text>
       ))}
@@ -140,7 +141,7 @@ function BulkEdit({ listings, onDone }: { listings: ListingHeader[]; onDone: () 
     let change: Parameters<typeof bulkEditListings>[1];
     if (bulk === "price") {
       if (!/^\d+$/.test(price.trim()) || Number(price) === 0) {
-        setError(price.trim() === "0" ? "Enter a price above zero." : "The price must be a whole number of the smallest unit.");
+        setError(price.trim() === "0" ? t("native.store.priceAboveZero") : t("native.store.priceWhole"));
         return;
       }
       change = { price: Number(price) };
@@ -166,44 +167,44 @@ function BulkEdit({ listings, onDone }: { listings: ListingHeader[]; onDone: () 
     } catch (err) {
       if (isLocked(err)) {
         setNeedsUnlock(true);
-        setError("Unlock the wallet on your node so it can sign these listings.");
-      } else setError(passphraseError(err, "Those listings were not changed."));
+        setError(t("native.store.unlockListings"));
+      } else setError(passphraseError(err, t("native.store.listingsNotChanged")));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Card title="Edit selected">
-      <Text style={ui.muted}>One price or one availability. A draft stays a draft.</Text>
+    <Card title={t("native.store.editSelected")}>
+      <Text style={ui.muted}>{t("native.store.bulkNote")}</Text>
       <View style={styles.choices}>
         <Pressable accessibilityRole="button" onPress={() => setBulk("price")} style={[styles.choice, bulk === "price" && styles.choiceOn]}>
-          <Text style={[styles.choiceText, bulk === "price" && styles.choiceTextOn]}>Price</Text>
+          <Text style={[styles.choiceText, bulk === "price" && styles.choiceTextOn]}>{t("native.store.price")}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setBulk("availability")} style={[styles.choice, bulk === "availability" && styles.choiceOn]}>
-          <Text style={[styles.choiceText, bulk === "availability" && styles.choiceTextOn]}>Availability</Text>
+          <Text style={[styles.choiceText, bulk === "availability" && styles.choiceTextOn]}>{t("listingEditor.availability")}</Text>
         </Pressable>
       </View>
       {bulk === "price" ? (
-        <TextInput accessibilityLabel="Regular price" value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder="1800" style={ui.input} />
+        <TextInput accessibilityLabel={t("variant.regularPrice")} value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder="1800" style={ui.input} />
       ) : (
         <View style={styles.choices}>
           {(["in-stock", "pre-order", "made-to-order", "away"] as const).map(kind => (
             <Pressable key={kind} accessibilityRole="button" onPress={() => setAvailability({ ...availability, kind })} style={[styles.choice, availability.kind === kind && styles.choiceOn]}>
-              <Text style={[styles.choiceText, availability.kind === kind && styles.choiceTextOn]}>{kind}</Text>
+              <Text style={[styles.choiceText, availability.kind === kind && styles.choiceTextOn]}>{t(kind === "in-stock" ? "listingEditor.avail.inStock" : kind === "pre-order" ? "listingEditor.avail.preOrder" : kind === "made-to-order" ? "listingEditor.avail.madeToOrder" : "listingEditor.avail.away")}</Text>
             </Pressable>
           ))}
         </View>
       )}
-      {availability.kind === "pre-order" && bulk === "availability" ? <TextInput accessibilityLabel="Ships on" value={availability.shipsOn} onChangeText={shipsOn => setAvailability({ ...availability, shipsOn })} placeholder="YYYY-MM-DD" style={ui.input} /> : null}
-      {availability.kind === "made-to-order" && bulk === "availability" ? <TextInput accessibilityLabel="Ready in days" value={availability.days} onChangeText={days => setAvailability({ ...availability, days })} keyboardType="number-pad" placeholder="14" style={ui.input} /> : null}
+      {availability.kind === "pre-order" && bulk === "availability" ? <TextInput accessibilityLabel={t("listingEditor.shipsOn")} value={availability.shipsOn} onChangeText={shipsOn => setAvailability({ ...availability, shipsOn })} placeholder="YYYY-MM-DD" style={ui.input} /> : null}
+      {availability.kind === "made-to-order" && bulk === "availability" ? <TextInput accessibilityLabel={t("native.store.readyInDays")} value={availability.days} onChangeText={days => setAvailability({ ...availability, days })} keyboardType="number-pad" placeholder="14" style={ui.input} /> : null}
       {choices.map(listing => (
         <Pressable key={listing.listingId} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(listing.listingId!) }} onPress={() => setSelected(current => current.includes(listing.listingId!) ? current.filter(id => id !== listing.listingId) : [...current, listing.listingId!])}>
-          <Text style={ui.muted}>{selected.includes(listing.listingId!) ? "Selected" : "Select"} {listing.title}</Text>
+          <Text style={ui.muted}>{t(selected.includes(listing.listingId!) ? "native.store.selectedItem" : "native.store.selectItem", { title: listing.title })}</Text>
         </Pressable>
       ))}
-      {needsUnlock ? <TextInput accessibilityLabel="Wallet passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
+      {needsUnlock ? <TextInput accessibilityLabel={t("walletLock.passphraseLabel")} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
       {error ? <Notice tone="error" text={error} /> : null}
-      <Button label={busy ? "Signing…" : "Apply to selected"} busy={busy} disabled={!selected.length} onPress={() => void apply()} />
+      <Button label={busy ? t("storeSetup.signing") : t("native.store.applySelected")} busy={busy} disabled={!selected.length} onPress={() => void apply()} />
     </Card>
   );
 }
@@ -234,20 +235,20 @@ function DisplayName({ saved }: { saved: string }) {
     } catch (err) {
       if (isLocked(err)) {
         setNeedsUnlock(true);
-        setError("Unlock the wallet on your node so it can sign this name.");
-      } else setError(passphraseError(err, "The name was not saved."));
+        setError(t("native.store.unlockName"));
+      } else setError(passphraseError(err, t("native.store.nameNotSaved")));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Card title="Display name">
-      <Text style={ui.muted}>Buyers see this name on your listings. Saved name: {saved}</Text>
-      <TextInput accessibilityLabel="Display name" value={name} onChangeText={setName} maxLength={64} autoCapitalize="words" style={ui.input} />
+    <Card title={t("storeSetup.displayName")}>
+      <Text style={ui.muted}>{t("native.store.displayNameHint", { name: saved })}</Text>
+      <TextInput accessibilityLabel={t("storeSetup.displayName")} value={name} onChangeText={setName} maxLength={64} autoCapitalize="words" style={ui.input} />
       {refused ? <Notice tone="error" text={refused} /> : null}
-      {needsUnlock ? <TextInput accessibilityLabel="Wallet passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
+      {needsUnlock ? <TextInput accessibilityLabel={t("walletLock.passphraseLabel")} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" style={ui.input} /> : null}
       {error && error !== refused ? <Notice tone="error" text={error} /> : null}
-      <Button label={busy ? "Signing…" : "Save name"} busy={busy} disabled={refused !== null} onPress={() => void save()} />
+      <Button label={busy ? t("storeSetup.signing") : t("native.store.saveName")} busy={busy} disabled={refused !== null} onPress={() => void save()} />
     </Card>
   );
 }
@@ -271,43 +272,43 @@ export function StoreScreen({ onRefresh }: { onRefresh: () => void }) {
   }
   return (
     <ScrollView contentContainerStyle={ui.screen}>
-      <Text style={ui.title}>{own?.name || catalog?.store.name || "Your store"}</Text>
+      <Text style={ui.title}>{own?.name || catalog?.store.name || t("nav.yourStore")}</Text>
       {session.lastError ? <Notice tone="error" text={session.lastError} /> : null}
       {error ? <Notice tone="error" text={error} /> : null}
       {session.refused.length ? (
-        <Card title="Changes the node refused">
+        <Card title={t("native.store.refusedChanges")}>
           {session.refused.map((outcome, i) => (
             <Text key={i} style={ui.muted}>
               {outcome.mutation.label}: {String((outcome.result.body as { error?: string } | null)?.error ?? outcome.result.status)}
             </Text>
           ))}
-          <Button label="Dismiss" kind="plain" onPress={dismissRefused} />
+          <Button label={t("update.dismiss")} kind="plain" onPress={dismissRefused} />
         </Card>
       ) : null}
-      {!catalog && !error ? <Notice text={session.syncing ? "Loading your store from your node…" : "Your store has not synced to this phone yet."} /> : null}
+      {!catalog && !error ? <Notice text={session.syncing ? t("native.store.loadingStore") : t("native.store.notSynced")} /> : null}
       {catalog ? (
         <>
           {own ? <DisplayName key={own.key} saved={own.name} /> : null}
-          <Card title="Overview">
-            <Row label="Stores" value={String(catalog.stores.length)} />
-            <Row label="Listings" value={String(catalog.listings.length)} />
-            <Row label="Rating" value={catalog.store.contentRating} />
-            {catalog.rejected ? <Row label="Failed signature check" value={String(catalog.rejected)} /> : null}
-            {collection?.error ? <Row label="Last sync" value={`failed (${collection.error.code})`} /> : null}
+          <Card title={t("native.store.overview")}>
+            <Row label={t("nav.stores")} value={String(catalog.stores.length)} />
+            <Row label={t("nav.listings")} value={String(catalog.listings.length)} />
+            <Row label={t("listingEditor.rating")} value={t(`listingEditor.rating.${catalog.store.contentRating}`)} />
+            {catalog.rejected ? <Row label={t("native.store.failedSignature")} value={String(catalog.rejected)} /> : null}
+            {collection?.error ? <Row label={t("native.node.lastSync")} value={t("native.store.lastSyncFailed", { code: collection.error.code })} /> : null}
           </Card>
           {drafts.length ? (
-            <Card title="Drafts">
-              <Text style={ui.muted}>Saved on this node. Buyers do not see them until you publish.</Text>
+            <Card title={t("native.store.drafts")}>
+              <Text style={ui.muted}>{t("native.store.draftsNote")}</Text>
               {drafts.map((draft) => (
-                <Button key={draft.draftId} label={draft.listing.title || "Untitled draft"} kind="plain" onPress={() => setEditing(draft)} />
+                <Button key={draft.draftId} label={draft.listing.title || t("listings.untitledDraft")} kind="plain" onPress={() => setEditing(draft)} />
               ))}
             </Card>
           ) : null}
           {own ? <CouponEditor onDone={onRefresh} /> : null}
           <BulkEdit listings={catalog.listings.filter(listing => own && listing.storeId === own.key)} onDone={onRefresh} />
-          <Card title="Listings">
-            {own ? <Button label="New listing" onPress={() => setEditing("new")} /> : <Text style={ui.muted}>This node has no storefront yet. Set the store up in the web shop, then you can add listings here.</Text>}
-            {catalog.listings.length === 0 ? <Text style={ui.muted}>No listings yet.</Text> : null}
+          <Card title={t("nav.listings")}>
+            {own ? <Button label={t("listingEditor.newListing")} onPress={() => setEditing("new")} /> : <Text style={ui.muted}>{t("native.store.noStorefront")}</Text>}
+            {catalog.listings.length === 0 ? <Text style={ui.muted}>{t("native.store.noListings")}</Text> : null}
             {catalog.listings.map(listing => (
               <Listing
                 key={listing.hash}
@@ -321,7 +322,7 @@ export function StoreScreen({ onRefresh }: { onRefresh: () => void }) {
                     method: "POST",
                     path: "/content-labels",
                     body: { target: listing.hash, rating, tags: listing.contentTags },
-                    label: `Rate “${listing.title}” ${rating}`,
+                    label: t("native.store.rateLabel", { title: listing.title, rating: t(`listingEditor.rating.${rating}`) }),
                   })
                 }
               />
@@ -329,7 +330,7 @@ export function StoreScreen({ onRefresh }: { onRefresh: () => void }) {
           </Card>
         </>
       ) : null}
-      <Button label={session.syncing ? "Syncing…" : "Sync now"} kind="plain" busy={session.syncing} onPress={onRefresh} />
+      <Button label={session.syncing ? t("native.orders.syncing") : t("native.orders.syncNow")} kind="plain" busy={session.syncing} onPress={onRefresh} />
     </ScrollView>
   );
 }

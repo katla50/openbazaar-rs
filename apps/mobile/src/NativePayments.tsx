@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { t } from './i18n'
+import { orderStatusText } from './orderStatus'
 import {
   Alert,
   Pressable,
@@ -98,16 +100,16 @@ function Copy({ label, value, help }: { label: string; value: string; help?: str
   }, [value])
   return (
     <View style={s.copy}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={s.label}>{label}</Text>{help && <Pressable accessibilityRole='button' accessibilityLabel='Transaction privacy' onPress={() => Alert.alert('Transaction privacy', help)} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#1062a9', fontSize: 18 }}>ⓘ</Text></Pressable>}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={s.label}>{label}</Text>{help && <Pressable accessibilityRole='button' accessibilityLabel={t('nodePayments.transactionPrivacy')} onPress={() => Alert.alert(t('nodePayments.transactionPrivacy'), help)} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#1062a9', fontSize: 18 }}>ⓘ</Text></Pressable>}</View>
       <Text selectable style={s.code}>
         {value}
       </Text>
       <Action
-        label={message || `Copy ${label.toLowerCase()}`}
+        label={message || t('nativePayments.copyLabel', { label: label.toLowerCase() })}
         onPress={() => {
           void Clipboard.setStringAsync(value).then(
-            () => { setMessage('Copied'); clearTimeout(timer.current); timer.current = setTimeout(() => setMessage(''), 2000) },
-            () => setMessage('Copy failed; select the text above')
+            () => { setMessage(t('copyAddress.copied')); clearTimeout(timer.current); timer.current = setTimeout(() => setMessage(''), 2000) },
+            () => setMessage(t('nativePayments.copyFailed'))
           )
         }}
       />
@@ -123,7 +125,7 @@ export function Qr({ value }: { value: string }) {
     }
   }, [value])
   if (!matrix)
-    return <Text style={s.body}>QR unavailable. Copy the address instead.</Text>
+    return <Text style={s.body}>{t('nodePayments.qrUnavailable')}</Text>
   const unit = 224 / (matrix.size + 8),
     runs = []
   for (let row = 0; row < matrix.size; row++)
@@ -148,7 +150,7 @@ export function Qr({ value }: { value: string }) {
     }
   return (
     <View
-      accessibilityLabel='Bitcoin payment QR code'
+      accessibilityLabel={t('nodePayments.bitcoinQr')}
       accessibilityRole='image'
       style={{
         width: 224,
@@ -178,7 +180,7 @@ function Amount({
         {bitcoinAmount(sats)} BTC
         {rate
           ? ` ≈ ${new Intl.NumberFormat('en-US', { style: 'currency', currency }).format((sats / 1e8) * rate)}`
-          : ' · fiat estimate unavailable'}
+          : ` · ${t('nativePayments.fiatUnavailable')}`}
       </Text>
     </View>
   )
@@ -191,12 +193,12 @@ export function NativeNetworkBadge() {
       style={[s.badge, network.data?.network === 'testnet4' && s.testnet]}
     >
       {network.error
-        ? 'Network unavailable · payments disabled'
+        ? t('nodePayments.networkUnavailable')
         : !network.data
-          ? 'Checking bitcoin network…'
+          ? t('nodePayments.checkingNetwork')
           : network.data.network === 'testnet4'
-            ? 'Testnet4 · test coins, no value'
-            : 'Mainnet'}
+            ? t('nodePayments.testnet4NoValue')
+            : t('nodePayments.mainnet')}
       {network.data && privacyStatus(network.data)
         ? ` · ${privacyStatus(network.data)}`
         : ''}
@@ -214,7 +216,7 @@ function PrivacyLines({ info }: { info: NetworkInfo }) {
       {info.privacyWarning ?? ''}
       {backend?.reveals ? ` ${backend.reveals}` : ''}
       {backend?.error ? ` ${backend.error}` : ''}
-      {backend?.fallbackActive ? ' Public fallback is active.' : ''}
+      {backend?.fallbackActive ? ` ${t('nativePayments.publicFallbackActive')}` : ''}
     </Text>
   )
 }
@@ -248,7 +250,7 @@ export function NativeWallet({
       setFresh(await newWalletAddress())
       await wallet.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Address unavailable')
+      setError(e instanceof Error ? e.message : t('nativePayments.addressUnavailable'))
     } finally {
       setBusy(false)
     }
@@ -262,9 +264,9 @@ export function NativeWallet({
       : current?.receiveAddress
   return (
     <ScrollView contentContainerStyle={s.page}>
-      <Text style={s.heading}>Node wallet</Text>
+      <Text style={s.heading}>{t('nodePayments.nodeWallet')}</Text>
       <Action
-        label='Refresh wallet'
+        label={t('nodePayments.refreshWallet')}
         onPress={() =>
           void Promise.all([
             wallet.refresh(),
@@ -275,8 +277,7 @@ export function NativeWallet({
       />
       {lock.data?.state === 'setup' && (
         <Text style={s.error}>
-          Set a wallet passphrase on the desktop or web wallet page. Until then
-          this node will not spend.
+          {t('nativePayments.passphraseBeforeSpend')}
         </Text>
       )}
       {error || wallet.error || network.error ? (
@@ -287,45 +288,46 @@ export function NativeWallet({
       {network.data ? <PrivacyLines info={network.data} /> : null}
       {current ? (
         <>
-          <Text style={s.section}>Spendable</Text>
+          <Text style={s.section}>{t('nativePayments.spendable')}</Text>
           <Amount
             sats={current.balance.spendableSats}
             rates={rates}
             currency={currency}
           />
-          <Text style={s.section}>Pending</Text>
+          <Text style={s.section}>{t('nodePayments.pending')}</Text>
           <Amount
             sats={current.balance.pendingSats}
             rates={rates}
             currency={currency}
           />
-          <Text style={s.section}>Receive bitcoin</Text>
+          <Text style={s.section}>{t('nodePayments.receiveBitcoin')}</Text>
           <Text style={s.body}>
             {current.network === 'testnet4'
-              ? 'Fund with testnet4 coins from a faucet or test wallet.'
-              : 'Fund with mainnet bitcoin.'}
+              ? t('nativePayments.fundTestnet')
+              : t('nativePayments.fundMainnet')}
           </Text>
           {mismatch ? (
-            <Text style={s.error}>Wallet and node networks do not match.</Text>
+            <Text style={s.error}>{t('nativePayments.networkMismatch')}</Text>
           ) : address ? (
             <>
               <Qr value={bitcoinUri(address)} />
-              <Copy label='Receive address' value={address} />
+              <Copy label={t('wallet.receiveAddress')} value={address} />
               <Action
-                label={busy ? 'Creating address…' : 'New address'}
+                label={busy ? t('wallet.creatingAddress') : t('nodePayments.newAddress')}
                 disabled={busy || !!wallet.error || !!network.error}
                 onPress={() => void next()}
               />
             </>
           ) : null}
           <Text style={s.body}>
-            Last sync:{' '}
-            {current.lastSync
-              ? new Date(current.lastSync * 1000).toLocaleString()
-              : 'Not synced yet'}
+            {t('nativePayments.lastSync', {
+              when: current.lastSync
+                ? new Date(current.lastSync * 1000).toLocaleString()
+                : t('wallet.notSyncedYet')
+            })}
           </Text>
           {current.syncError && (
-            <Text style={s.error}>Wallet sync: {current.syncError}</Text>
+            <Text style={s.error}>{t('nativePayments.walletSyncError', { error: current.syncError })}</Text>
           )}
           {moneroEnabled && (
             <CoinBalance
@@ -333,8 +335,8 @@ export function NativeWallet({
               unit='XMR'
               network={
                 network.data?.xmrBackend?.network === 'stagenet'
-                  ? 'Stagenet'
-                  : 'Mainnet'
+                  ? t('nativePayments.stagenet')
+                  : t('nodePayments.mainnet')
               }
               keys={monero.data?.keys}
               loading={monero.loading}
@@ -359,8 +361,8 @@ export function NativeWallet({
               unit='ZEC'
               network={
                 network.data?.zecBackend?.network === 'testnet'
-                  ? 'Testnet'
-                  : 'Mainnet'
+                  ? t('nativePayments.testnet')
+                  : t('nodePayments.mainnet')
               }
               keys={zcash.data?.keys}
               loading={zcash.loading}
@@ -377,7 +379,7 @@ export function NativeWallet({
               }
               extra={
                 zcash.data?.balance && zcash.data.balance.orchard > 0n
-                  ? `${formatZec(zcash.data.balance.orchard)} ZEC still in notes this wallet is scanning`
+                  ? t('wallet.orchardNote', { amount: formatZec(zcash.data.balance.orchard) })
                   : null
               }
               address={zcash.data?.receiveAddress ?? null}
@@ -386,7 +388,7 @@ export function NativeWallet({
           )}
         </>
       ) : (
-        <Text style={s.body}>Loading node wallet…</Text>
+        <Text style={s.body}>{t('nativePayments.loadingWallet')}</Text>
       )}
     </ScrollView>
   )
@@ -426,25 +428,25 @@ function CoinBalance({
         {confirmed != null
           ? `${confirmed} ${unit}`
           : loading
-            ? 'Loading balance…'
-            : 'Balance unavailable'}
+            ? t('wallet.loadingBalance')
+            : t('wallet.balanceUnavailable')}
       </Text>
       <Text style={s.body}>
-        {pending != null ? `${pending} ${unit} pending` : ''}
+        {pending != null ? t('nativePayments.pendingAmount', { amount: pending, unit }) : ''}
       </Text>
       {extra ? <Text style={s.body}>{extra}</Text> : null}
       {keys === 'unlock-to-create' ? (
         <Text style={s.body}>
-          Unlock the wallet to create the {name} keys and receive address.
+          {t('nativePayments.unlockToCreate', { name })}
         </Text>
       ) : address ? (
         <>
           <Qr value={`${uriPrefix}${address}`} />
-          <Copy label={`${name} receive address`} value={address} />
+          <Copy label={t('nativePayments.receiveAddressName', { name })} value={address} />
         </>
       ) : (
         <Text style={s.body}>
-          A receive address will appear when this wallet is ready.
+          {t('wallet.addressWillAppear')}
         </Text>
       )}
     </View>
@@ -502,7 +504,7 @@ function NativeShieldedPay({
         setStep(
           rail === 'xmr' ? await quoteXmrPayment(id) : await quoteZecPayment(id)
         ),
-      `The ${name} payment could not be quoted.`
+      t('shieldedPay.quoteFailed', { name })
     )
   }
   const quote = step && step !== 'unlock' ? step : null
@@ -522,10 +524,10 @@ function NativeShieldedPay({
       {step === 'unlock' ? (
         <View>
           <Text style={s.body}>
-            Unlock the wallet to pay {seller} in {name}.
+            {t('nativePayments.shieldedUnlock', { seller, name })}
           </Text>
           <TextInput
-            accessibilityLabel='Wallet passphrase'
+            accessibilityLabel={t('walletLock.passphraseLabel')}
             secureTextEntry
             autoFocus
             value={passphrase}
@@ -533,7 +535,7 @@ function NativeShieldedPay({
             style={s.input}
           />
           <Action
-            label={busy ? 'Unlocking…' : 'Unlock wallet'}
+            label={busy ? t('walletLock.unlocking') : t('walletLock.unlockWallet')}
             disabled={busy || !passphrase}
             onPress={() =>
               void run(async () => {
@@ -545,24 +547,23 @@ function NativeShieldedPay({
                     ? await quoteXmrPayment(id)
                     : await quoteZecPayment(id)
                 )
-              }, 'The wallet could not be unlocked')
+              }, t('walletLock.unlockFailed'))
             }
           />
-          <Action label='Cancel' onPress={() => setStep(null)} />
+          <Action label={t('common.cancel')} onPress={() => setStep(null)} />
         </View>
       ) : quote ? (
         <View>
           <Text style={s.section}>
             {quote.network === 'mainnet'
-              ? `Send real ${name}?`
-              : `Confirm ${name} payment`}
+              ? t('nativePayments.shieldedConfirmTitleMainnet', { name })
+              : t('shieldedPay.confirmTitle', { name })}
           </Text>
           <Text style={s.body}>
-            Pay {amount} to {seller}. Fee cap {fee}. This confirmation expires
-            in {quote.expiresInSecs} seconds.
+            {t('nativePayments.shieldedConfirmNote', { amount, seller, fee, seconds: quote.expiresInSecs })}
           </Text>
           <TextInput
-            accessibilityLabel='Wallet passphrase'
+            accessibilityLabel={t('walletLock.passphraseLabel')}
             secureTextEntry
             autoFocus
             value={passphrase}
@@ -570,7 +571,7 @@ function NativeShieldedPay({
             style={s.input}
           />
           <Action
-            label={busy ? 'Confirming…' : 'Confirm payment'}
+            label={busy ? t('walletLock.confirming') : t('walletLock.confirmPayment')}
             disabled={busy || !passphrase}
             onPress={() =>
               void run(async () => {
@@ -593,14 +594,14 @@ function NativeShieldedPay({
                     ticket.network === 'mainnet'
                   )
                 onDone()
-              }, `The ${name} payment could not be started.`)
+              }, t('shieldedPay.startFailed', { name }))
             }
           />
-          <Action label='Cancel' onPress={() => setStep(null)} />
+          <Action label={t('common.cancel')} onPress={() => setStep(null)} />
         </View>
       ) : (
         <Action
-          label={paying ? `Paying ${name}…` : 'Pay from your node wallet'}
+          label={paying ? t('nativePayments.payingName', { name }) : t('nodePayments.payFromNode')}
           disabled={disabled || paying || busy}
           onPress={() => start()}
         />
@@ -699,14 +700,14 @@ export function NativeOrderPayment({
       setStep('unlock')
       return
     }
-    void run(async () => setStep(await quotePayment(id)), 'Payment could not be quoted')
+    void run(async () => setStep(await quotePayment(id)), t('nodePayments.quoteFailed'))
   }
   function unlock() {
     void run(async () => {
       walletLock.update(await unlockWallet(passphrase))
       setPassphrase('')
       setStep(await quotePayment(id))
-    }, 'The wallet could not be unlocked')
+    }, t('walletLock.unlockFailed'))
   }
   function confirm(quote: Quote) {
     const active = current.current.net
@@ -721,33 +722,32 @@ export function NativeOrderPayment({
         await resource.refresh()
         await wallet.refresh()
       }
-    }, 'Payment failed')
+    }, t('nativePayments.paymentFailed'))
   }
   const txids = [
     ...new Set([...order.txids, ...(order.payTxid ? [order.payTxid] : [])])
   ]
   return (
     <View style={s.payment}>
-      <Text style={s.section}>{order.status}</Text>
+      <Text style={s.section}>{orderStatusText(order.status)}</Text>
       {monero ? (
         <Text style={s.body}>
-          Received {monero.receivedXmr} / {monero.amountXmr} XMR
+          {t('nodePayments.receivedXmr', { received: monero.receivedXmr, total: monero.amountXmr })}
         </Text>
       ) : zcash ? (
         <Text style={s.body}>
-          Received {zcash.receivedZec} / {zcash.amountZec} ZEC
+          {t('nodePayments.receivedZec', { received: zcash.receivedZec, total: zcash.amountZec })}
         </Text>
       ) : !['Shipped', ORDER_STATUS.completed].includes(order.status) || order.receivedSats > 0 ? (
         <Text style={s.body}>
-          Received {order.receivedSats.toLocaleString()} /{' '}
-          {order.totalSats.toLocaleString()} sats
+          {t('nodePayments.receivedSats', { received: order.receivedSats.toLocaleString(), total: order.totalSats.toLocaleString() })}
         </Text>
       ) : null}
       <Text style={s.body}>{view.confirmations}</Text>
       {txids.map(txid => (
         <Copy
           key={txid}
-          label={order.payTxid === txid ? 'Sent transaction' : 'Transaction'}
+          label={order.payTxid === txid ? t('nodePayments.sentTransaction') : t('nodePayments.transaction')}
           value={txid}
           help={EXTERNAL_TX_NOTE}
         />
@@ -769,8 +769,8 @@ export function NativeOrderPayment({
       {escrow && !offerBitcoinPay ? (
         <Text style={s.body}>
           {order.status === ORDER_STATUS.awaitingTerms
-            ? 'Waiting for the seller to name the escrow address and amounts. You can pay from this node or another wallet once those terms arrive.'
-            : 'Track this escrow here. Fund it when the seller’s terms name an address.'}
+            ? t('nodePayments.awaitingTerms')
+            : t('nativePayments.trackEscrow')}
         </Text>
       ) : kind === 'xmr' ? (
         <>
@@ -778,10 +778,10 @@ export function NativeOrderPayment({
           {monero && monero.awaiting && order.status === ORDER_STATUS.awaitingPayment && !order.payTxid ? (
             <>
               <Qr value={monero.uri} />
-              <Copy label='Monero subaddress' value={monero.subaddress} />
-              <Copy label='Amount in XMR' value={monero.remainingXmr} />
+              <Copy label={t('nodePayments.moneroSubaddress')} value={monero.subaddress} />
+              <Copy label={t('nodePayments.amountXmr')} value={monero.remainingXmr} />
               <Text style={s.body}>
-                Send only {monero.network} Monero to this subaddress.
+                {t('nativePayments.sendOnlyMonero', { network: monero.network })}
               </Text>
               <NativeShieldedPay
                 id={id}
@@ -793,7 +793,7 @@ export function NativeOrderPayment({
               />
             </>
           ) : monero ? null : (
-            <Text style={s.body}>This Monero payment could not be read.</Text>
+            <Text style={s.body}>{t('nodePayments.moneroUnreadable')}</Text>
           )}
         </>
       ) : kind === 'zec' ? (
@@ -801,17 +801,17 @@ export function NativeOrderPayment({
           {view.progress ? <Text style={s.body}>{view.progress}</Text> : null}
           {zcash?.expired ? (
             <Text style={s.body}>
-              This Zcash quote has expired. Do not pay it. Place the order again for a new one.
-              {zcash.receivedZec !== '0' ? ` ${zcash.receivedZec} ZEC arrived and is recorded on this order, but the order was not marked paid.` : ''}
+              {t('nodePayments.zcashExpired')}
+              {zcash.receivedZec !== '0' ? t('nodePayments.zcashArrived', { amount: zcash.receivedZec }) : ''}
             </Text>
           ) : zcash && zcash.awaiting && order.status === ORDER_STATUS.awaitingPayment ? (
             <>
               <Qr value={zcash.uri} />
-              <Copy label='Zcash address' value={zcash.address} />
-              <Copy label='Amount in ZEC' value={zcash.remainingZec} />
+              <Copy label={t('nodePayments.zcashAddress')} value={zcash.address} />
+              <Copy label={t('nodePayments.amountZec')} value={zcash.remainingZec} />
               <Text style={s.body}>
-                Send only {zcash.network} Zcash to this shielded address, from any Zcash wallet.
-                {zcash.expiresAt != null ? ` The quote expires ${new Date(zcash.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' })}.` : ''}
+                {t('nativePayments.sendOnlyZcash', { network: zcash.network })}
+                {zcash.expiresAt != null ? t('nodePayments.quoteExpires', { time: new Date(zcash.expiresAt * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' }) }) : ''}
               </Text>
               {sellerZcashNote(order) ? <Text style={s.body}>{sellerZcashNote(order)}</Text> : null}
               <NativeShieldedPay
@@ -824,17 +824,17 @@ export function NativeOrderPayment({
               />
             </>
           ) : zcash ? null : (
-            <Text style={s.body}>This Zcash payment could not be read.</Text>
+            <Text style={s.body}>{t('nodePayments.zcashUnreadable')}</Text>
           )}
         </>
       ) : (
         <>
           {(order.status === ORDER_STATUS.awaitingPayment || order.status === ORDER_STATUS.paymentSeen) && <Text style={s.body}>
-            Still owed: {due.toLocaleString()} sats ({bitcoinAmount(due)} BTC)
+            {t('nodePayments.stillOwed', { sats: due.toLocaleString(), btc: bitcoinAmount(due) })}
           </Text>}
           {mismatch && (
             <Text style={s.error}>
-              Order, wallet, and node networks must match.
+              {t('nodePayments.networksMustMatch')}
             </Text>
           )}
           {view.progress && <Text style={s.body}>{view.progress}</Text>}
@@ -842,16 +842,15 @@ export function NativeOrderPayment({
             <>
               {step === 'unlock' ? (
                 <View style={s.copy}>
-                  <Text style={s.section}>Unlock wallet</Text>
+                  <Text style={s.section}>{t('walletLock.unlockWallet')}</Text>
                   {walletLock.data?.state === 'setup' ? (
                     <Text style={s.body}>
-                      Set a wallet passphrase on the desktop or web wallet page
-                      first.
+                      {t('nativePayments.setPassphraseFirst')}
                     </Text>
                   ) : (
                     <>
                       <TextInput
-                        accessibilityLabel='Wallet passphrase'
+                        accessibilityLabel={t('walletLock.passphraseLabel')}
                         secureTextEntry
                         autoFocus
                         value={passphrase}
@@ -859,33 +858,30 @@ export function NativeOrderPayment({
                         style={s.input}
                       />
                       <Action
-                        label={busy ? 'Unlocking…' : 'Unlock wallet'}
+                        label={busy ? t('walletLock.unlocking') : t('walletLock.unlockWallet')}
                         disabled={busy || !passphrase}
                         onPress={unlock}
                       />
                     </>
                   )}
-                  <Action label='Cancel' onPress={() => setStep(null)} />
+                  <Action label={t('common.cancel')} onPress={() => setStep(null)} />
                 </View>
               ) : step ? (
                 <View style={s.copy}>
                   <Text style={s.section}>
                     {step.network === 'mainnet'
-                      ? 'Send real bitcoin?'
-                      : 'Confirm payment'}
+                      ? t('walletLock.sendRealBitcoin')
+                      : t('walletLock.confirmPayment')}
                   </Text>
                   <Text style={s.body}>
-                    Pay {step.amountSats.toLocaleString()} sats (
-                    {bitcoinAmount(step.amountSats)} BTC) to {order.seller}.
-                    Network fee at most {step.feeCapSats.toLocaleString()} sats.
+                    {t('nativePayments.payQuote', { sats: step.amountSats.toLocaleString(), btc: bitcoinAmount(step.amountSats), seller: order.seller, fee: step.feeCapSats.toLocaleString() })}
                   </Text>
-                  <Copy label='Payment address' value={step.address} />
+                  <Copy label={t('sales.paymentAddress')} value={step.address} />
                   <Text style={s.body}>
-                    Your node will refuse to send anything else. This expires in{' '}
-                    {step.expiresInSecs} seconds.
+                    {t('nativePayments.nodeRefuseQuote', { seconds: step.expiresInSecs })}
                   </Text>
                   <TextInput
-                    accessibilityLabel='Wallet passphrase'
+                    accessibilityLabel={t('walletLock.passphraseLabel')}
                     secureTextEntry
                     autoFocus
                     value={passphrase}
@@ -893,15 +889,15 @@ export function NativeOrderPayment({
                     style={s.input}
                   />
                   <Action
-                    label={busy ? 'Confirming…' : 'Confirm payment'}
+                    label={busy ? t('walletLock.confirming') : t('walletLock.confirmPayment')}
                     disabled={busy || !passphrase}
                     onPress={() => confirm(step)}
                   />
-                  <Action label='Cancel' onPress={() => setStep(null)} />
+                  <Action label={t('common.cancel')} onPress={() => setStep(null)} />
                 </View>
               ) : (
                 <Action
-                  label='Pay from your node wallet'
+                  label={t('nodePayments.payFromNode')}
                   disabled={disabled}
                   onPress={start}
                 />
@@ -909,13 +905,13 @@ export function NativeOrderPayment({
               {view.balance && (
                 <Text style={s.body}>{view.balance.message}</Text>
               )}
-              <Action label='Open node wallet' onPress={onWallet} />
+              <Action label={t('nativePayments.openNodeWallet')} onPress={onWallet} />
               {payAddress && !mismatch && (
                 <>
-                  <Text style={s.section}>Pay from another wallet</Text>
+                  <Text style={s.section}>{t('nodePayments.payFromOther')}</Text>
                   <Qr value={bitcoinUri(payAddress, due)} />
-                  <Copy label='Payment address' value={payAddress} />
-                  <Copy label='Amount in BTC' value={bitcoinAmount(due)} />
+                  <Copy label={t('sales.paymentAddress')} value={payAddress} />
+                  <Copy label={t('nodePayments.amountBtc')} value={bitcoinAmount(due)} />
                 </>
               )}
             </>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { t } from "../../i18n";
 import { canDecide, caseFeeText, denyDispute, disputeState, fetchDisputes, partyName, ruleDispute, type Dispute } from "../../moderator.ts";
 import { isLocked } from "../../walletLock.ts";
 import { Button, Card, Notice, Row, ui } from "../ui.tsx";
@@ -19,7 +20,7 @@ export function Disputes({ unlocked }: { unlocked: boolean }) {
     try {
       setDisputes(await fetchDisputes());
     } catch (err) {
-      setMessage(failure(err, "The disputes could not be read."));
+      setMessage(failure(err, t("native.disputes.readFailed")));
     }
   }, []);
   useEffect(() => void load(), [load]);
@@ -30,36 +31,36 @@ export function Disputes({ unlocked }: { unlocked: boolean }) {
     try {
       await (deny ? denyDispute : ruleDispute)(dispute);
     } catch (err) {
-      setMessage(isLocked(err) ? "Unlock the node's wallet, then decide." : failure(err, deny ? "The denial was not sent." : "The ruling was not sent."));
+      setMessage(isLocked(err) ? t("native.disputes.lockedDecide") : failure(err, deny ? t("native.disputes.denialFailed") : t("native.disputes.rulingFailed")));
     }
     await load();
     setRuling(null);
   };
   const confirm = (dispute: Dispute) => {
     const party = partyName(dispute.favors);
-    const effect = dispute.favors === "buyer" ? "The buyer can then take the escrowed coins back." : "The seller can then take the escrowed coins.";
-    Alert.alert(`Rule for the ${party}?`, `${effect} A ruling cannot be changed, and it closes the other party's letter about this escrow.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: `Rule for the ${party}`, style: "destructive", onPress: () => void decide(dispute, false) },
+    const effect = dispute.favors === "buyer" ? t("native.disputes.buyerEffect") : t("native.disputes.sellerEffect");
+    Alert.alert(t("native.disputes.confirmTitle", { party }), t("native.disputes.confirmBody", { effect }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("native.disputes.ruleFor", { party }), style: "destructive", onPress: () => void decide(dispute, false) },
     ]);
   };
   const confirmDenial = (dispute: Dispute) => {
-    Alert.alert(`Deny the ${partyName(dispute.favors)}'s letter?`, "A denial is final and the filing fee is kept. Nothing is paid from the escrow, and the other party's letter stays open.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Deny", style: "destructive", onPress: () => void decide(dispute, true) },
+    Alert.alert(t("native.disputes.denyTitle", { party: partyName(dispute.favors) }), t("native.disputes.denyBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("native.disputes.deny"), style: "destructive", onPress: () => void decide(dispute, true) },
     ]);
   };
 
   return (
-    <Card title="Disputes">
-      <Text style={ui.muted}>This node is a moderator. Each letter below passed its checks: the escrow terms, the writer's signature, and the funding on chain.</Text>
+    <Card title={t("native.disputes.title")}>
+      <Text style={ui.muted}>{t("native.disputes.intro")}</Text>
       {message ? <Notice tone="error" text={message} /> : null}
-      {disputes && !disputes.length ? <Notice text="No dispute has reached this node." /> : null}
+      {disputes && !disputes.length ? <Notice text={t("native.disputes.empty")} /> : null}
       {disputes?.map(dispute => (
         <DisputeItem key={keyOf(dispute)} dispute={dispute} all={disputes} unlocked={unlocked} busy={ruling === keyOf(dispute)} onRule={() => confirm(dispute)} onDeny={() => confirmDenial(dispute)} />
       ))}
-      {disputes?.some(dispute => disputeState(dispute, disputes) === "open") && !unlocked ? <Text style={ui.muted}>Unlock the node's wallet above to rule.</Text> : null}
-      <Button label="Check for new disputes" kind="plain" onPress={() => void load()} />
+      {disputes?.some(dispute => disputeState(dispute, disputes) === "open") && !unlocked ? <Text style={ui.muted}>{t("native.disputes.unlockToRule")}</Text> : null}
+      <Button label={t("native.disputes.checkNew")} kind="plain" onPress={() => void load()} />
     </Card>
   );
 }
@@ -69,21 +70,21 @@ function DisputeItem({ dispute, all, unlocked, busy, onRule, onDeny }: { dispute
   const state = disputeState(dispute, all);
   return (
     <View style={{ gap: 10 }}>
-      <Text style={ui.cardTitle}>{dispute.favors === "buyer" ? "The buyer asks for a refund" : "The seller asks for the payment"}</Text>
+      <Text style={ui.cardTitle}>{dispute.favors === "buyer" ? t("native.disputes.buyerAsks") : t("native.disputes.sellerAsks")}</Text>
       <Text style={ui.subtitle} selectable>
-        {dispute.memo || "The letter has no message."}
+        {dispute.memo || t("native.disputes.noMessage")}
       </Text>
-      <Row label="Escrow" value={shortId(dispute.id)} />
-      <Row label="Funding" value={shortId(dispute.outpoint)} />
-      <Row label="Arrived at block" value={String(dispute.receivedHeight)} />
-      {dispute.fee ? <Row label="Filing fee" value={caseFeeText(dispute.fee)} /> : null}
-      {state === "granted" ? <Notice text={`Ruled for the ${party}.`} /> : null}
-      {state === "denied" ? <Notice text="Denied. Final; the filing fee is kept." /> : null}
-      {state === "lost" ? <Notice text="Closed. The ruling on this escrow went to the other party." /> : null}
-      {state === "recused" ? <Notice text="Recused. The filing fee was paid back." /> : null}
-      {state === "open" && !canDecide(dispute) ? <Text style={ui.muted}>Waiting for the {party} to pay the filing fee.</Text> : null}
-      {state === "open" && canDecide(dispute) ? <Button label={`Rule for the ${party}`} busy={busy} disabled={!unlocked} onPress={onRule} /> : null}
-      {state === "open" && canDecide(dispute) && dispute.fee ? <Button label="Deny this letter" kind="plain" busy={busy} disabled={!unlocked} onPress={onDeny} /> : null}
+      <Row label={t("native.disputes.rowEscrow")} value={shortId(dispute.id)} />
+      <Row label={t("native.disputes.rowFunding")} value={shortId(dispute.outpoint)} />
+      <Row label={t("native.disputes.rowBlock")} value={String(dispute.receivedHeight)} />
+      {dispute.fee ? <Row label={t("native.disputes.rowFee")} value={caseFeeText(dispute.fee)} /> : null}
+      {state === "granted" ? <Notice text={t("native.disputes.ruledFor", { party })} /> : null}
+      {state === "denied" ? <Notice text={t("native.disputes.deniedFinal")} /> : null}
+      {state === "lost" ? <Notice text={t("native.disputes.closed")} /> : null}
+      {state === "recused" ? <Notice text={t("native.disputes.recused")} /> : null}
+      {state === "open" && !canDecide(dispute) ? <Text style={ui.muted}>{t("native.disputes.waitingFee", { party })}</Text> : null}
+      {state === "open" && canDecide(dispute) ? <Button label={t("native.disputes.ruleFor", { party })} busy={busy} disabled={!unlocked} onPress={onRule} /> : null}
+      {state === "open" && canDecide(dispute) && dispute.fee ? <Button label={t("native.disputes.denyLetter")} kind="plain" busy={busy} disabled={!unlocked} onPress={onDeny} /> : null}
     </View>
   );
 }

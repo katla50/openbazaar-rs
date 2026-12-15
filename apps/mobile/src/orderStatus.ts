@@ -8,6 +8,8 @@ const KEYS: Record<string, string> = {
   "Awaiting review": "orderStatus.awaitingReview",
   "Payment seen": "orderStatus.paymentSeen",
   "Paid": "orderStatus.paid",
+  "Funded": "orderStatus.funded",
+  "Disputed": "orderStatus.disputed",
   "Shipped": "orderStatus.shipped",
   "Delivered": "orderStatus.delivered",
   "Completed": "orderStatus.completed",

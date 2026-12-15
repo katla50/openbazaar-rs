@@ -5,6 +5,7 @@ import { randomBytes } from "@noble/hashes/utils.js";
 import { createKey, signWith } from "../../modules/ob-device-key";
 import { pollPairing, requestPairing, type PairingCode, type PendingPairing } from "../homeNode/pairing.ts";
 import { base32, discoveryKeyText } from "../homeNode/protocol.ts";
+import { t } from "../i18n/index.ts";
 import { channels, ensureTor, insertDiscoveryKey, log, waitForTor } from "./channels.ts";
 import { DEVICE_ALIAS, WATCH_ALIAS, boot } from "./session.ts";
 import { savePairing } from "./storage.ts";
@@ -43,7 +44,7 @@ export async function beginPairing(code: PairingCode, name: string, onStep: (ste
   log("pairing: asking the node");
   const clock = setInterval(() => {
     const secs = waited();
-    onStep("request", `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${ended && ` (try ${tries}; the last one ended: ${ended})`}`);
+    onStep("request", `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${ended ? t("native.pairFlow.lastTryEnded", { try: tries, reason: ended }) : ""}`);
   }, 1000);
   try {
     const pending = await requestPairing(channels, code, {

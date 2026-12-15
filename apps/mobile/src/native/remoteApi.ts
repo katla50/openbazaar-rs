@@ -1,4 +1,5 @@
 import { jsonBody, jsonOf } from "../homeNode/client.ts";
+import { t } from "../i18n/index.ts";
 import { homeClient } from "./session.ts";
 
 // The /remote/* routes a paired device uses (docs/home-node-protocol.md, "Devices and push").
@@ -22,7 +23,7 @@ async function call(method: string, path: string, body?: unknown): Promise<Recor
   const answer = await homeClient().request(method, path, body === undefined ? undefined : jsonBody(body));
   const value = jsonOf(answer.body);
   if (answer.status < 200 || answer.status >= 300) {
-    throw new Error(typeof value.error === "string" ? value.error : `The node answered ${answer.status}.`);
+    throw new Error(typeof value.error === "string" ? value.error : t("native.node.answered", { status: answer.status }));
   }
   return value;
 }
@@ -36,7 +37,7 @@ function parseDevice(value: unknown): Device {
   const via = item.lastVia;
   return {
     id: text(item.id) ?? "",
-    name: text(item.name) ?? "Unnamed device",
+    name: text(item.name) ?? t("native.remoteApi.unnamedDevice"),
     platform: text(item.platform) ?? "",
     kind: item.kind === "browser" ? "browser" : "app",
     pairedAt: num(item.pairedAt) ?? 0,

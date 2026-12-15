@@ -1,4 +1,5 @@
 import "./polyfills.ts";
+import { t } from "../i18n";
 import "./push.ts";
 import "./background.ts";
 
@@ -24,12 +25,12 @@ import { useAppLock } from "./useAppLock.ts";
 
 type Tab = "shop" | "store" | "orders" | "wallet" | "node" | "settings";
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: "shop", label: "Shop", icon: "compass" },
-  { id: "store", label: "Store", icon: "bag" },
-  { id: "orders", label: "Orders", icon: "book" },
-  { id: "wallet", label: "Wallet", icon: "wallet" },
-  { id: "node", label: "Node", icon: "globe" },
-  { id: "settings", label: "Settings", icon: "settings" },
+  { id: "shop", label: "native.tabs.shop", icon: "compass" },
+  { id: "store", label: "native.tabs.store", icon: "bag" },
+  { id: "orders", label: "native.tabs.orders", icon: "book" },
+  { id: "wallet", label: "native.tabs.wallet", icon: "wallet" },
+  { id: "node", label: "native.tabs.node", icon: "globe" },
+  { id: "settings", label: "native.tabs.settings", icon: "settings" },
 ];
 const SYNC_EVERY_MS = 2 * 60 * 1000;
 
@@ -64,8 +65,8 @@ function Locked({ onUnlock }: { onUnlock: () => void }) {
   return (
     <View style={styles.center}>
       <Image source={require("../../public/brand/ob-market-logo-256.png")} style={styles.logo} accessibilityLabel="OpenBazaar" />
-      <Text style={ui.title}>OpenBazaar is locked</Text>
-      <Button label="Unlock" onPress={onUnlock} />
+      <Text style={ui.title}>{t("native.locked.title")}</Text>
+      <Button label={t("native.locked.unlock")} onPress={onUnlock} />
     </View>
   );
 }
@@ -89,19 +90,19 @@ export function HomeNodeApp({ Market }: { Market: ComponentType<{ withoutNode?: 
     <View style={styles.fill}>
       <Text style={styles.remote}>{remoteRoleNotice(false)}</Text>
       <View style={styles.fill}><Market withoutNode /></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Pair with your home node" onPress={() => setUnpairedMode("pair")} style={styles.guestBack}>
-        <Text style={styles.guestBackText}>Pair with your home node</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("native.pairWithHomeNode")} onPress={() => setUnpairedMode("pair")} style={styles.guestBack}>
+        <Text style={styles.guestBackText}>{t("native.pairWithHomeNode")}</Text>
       </Pressable>
     </View>
   );
   else if (session.status === "unpaired") body = (
     <View style={styles.fill}>
       <View style={styles.fill}><Onboarding initialLink={link} /></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Buy without a home node (Buyer-only mode)" onPress={() => setUnpairedMode("buyer-light")} style={styles.guestBack}>
-        <Text style={styles.guestBackText}>Buy without a home node (Buyer-only mode)</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("native.buyerOnly")} onPress={() => setUnpairedMode("buyer-light")} style={styles.guestBack}>
+        <Text style={styles.guestBackText}>{t("native.buyerOnly")}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open a store address" onPress={() => setUnpairedMode("browse")} style={styles.guestBack}>
-        <Text style={styles.guestBackText}>Browse a store address only</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("native.openStoreAddress")} onPress={() => setUnpairedMode("browse")} style={styles.guestBack}>
+        <Text style={styles.guestBackText}>{t("native.browseOnly")}</Text>
       </Pressable>
     </View>
   );
@@ -125,9 +126,9 @@ export function HomeNodeApp({ Market }: { Market: ComponentType<{ withoutNode?: 
           {TABS.map(item => {
             const selected = tab === item.id;
             return (
-              <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected }} onPress={() => setTab(item.id)} style={styles.tab}>
+              <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={t(item.label)} accessibilityState={{ selected }} onPress={() => setTab(item.id)} style={styles.tab}>
                 <NativeIcon name={item.icon} size={22} color={selected ? NAVY : MUTED} />
-                <Text style={[styles.tabText, selected && styles.tabOn]}>{item.label}</Text>
+                <Text style={[styles.tabText, selected && styles.tabOn]}>{t(item.label)}</Text>
               </Pressable>
             );
           })}

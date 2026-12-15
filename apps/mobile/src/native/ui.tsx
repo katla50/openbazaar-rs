@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../i18n";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
 // Colors and small building blocks shared by the native home node screens,
@@ -60,12 +61,12 @@ export function formatBtc(sats: number): string {
 }
 
 export function ago(unixSecs: number | null | undefined): string {
-  if (!unixSecs) return "never";
+  if (!unixSecs) return t("native.ago.never");
   const secs = Math.max(0, Math.floor(Date.now() / 1000) - unixSecs);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)} min ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)} h ago`;
-  return `${Math.floor(secs / 86400)} days ago`;
+  if (secs < 60) return t("native.ago.justNow");
+  if (secs < 3600) return t("native.ago.minutes", { count: Math.floor(secs / 60) });
+  if (secs < 86400) return t("native.ago.hours", { count: Math.floor(secs / 3600) });
+  return t("native.ago.days", { count: Math.floor(secs / 86400) });
 }
 
 export const ui = StyleSheet.create({

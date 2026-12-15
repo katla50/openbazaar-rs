@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Device from "expo-device";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 
+import { t } from "../i18n";
 import { PairingError, type PairingCode } from "../homeNode/pairing.ts";
 import { parsePairingLink } from "../homeNode/protocol.ts";
 import { wordsToSecret } from "../homeNode/words.ts";
@@ -19,13 +20,13 @@ type Phase =
   | { name: "ended"; message: string };
 
 const STEPS: Record<PairStep, string> = {
-  keys: "Making this phone's key…",
-  tor: "Connecting privately to your node over Tor…",
-  request: "Asking your node to pair. Over Tor a new code can take a few minutes to reach, so this phone keeps trying…",
+  keys: "native.onboarding.step.keys",
+  tor: "native.onboarding.step.tor",
+  request: "native.onboarding.step.request",
 };
 
 function defaultName(): string {
-  return (Device.deviceName ?? Device.modelName ?? "My phone").slice(0, 40);
+  return (Device.deviceName ?? Device.modelName ?? t("native.onboarding.defaultName")).slice(0, 40);
 }
 
 export function Onboarding({ initialLink }: { initialLink: string | null }) {
@@ -52,7 +53,7 @@ export function Onboarding({ initialLink }: { initialLink: string | null }) {
     setError(null);
     const label = name.trim();
     if (!label || label.length > 40) {
-      setError("Give this phone a name of 1 to 40 characters.");
+      setError(t("native.onboarding.nameInvalid"));
       return;
     }
     cancelled.current = false;
@@ -60,18 +61,18 @@ export function Onboarding({ initialLink }: { initialLink: string | null }) {
       const draft = await beginPairing(code, label, (step, detail) => setPhase({ name: "working", step, detail }));
       setPhase({ name: "sas", draft });
       const outcome = await awaitApproval(draft, () => cancelled.current);
-      if (outcome === "rejected") setPhase({ name: "ended", message: "Your node turned this phone down. Make a new code on the node to try again." });
-      if (outcome === "expired") setPhase({ name: "ended", message: "The code ran out before it was approved. Make a new one on your node." });
+      if (outcome === "rejected") setPhase({ name: "ended", message: t("native.onboarding.rejected") });
+      if (outcome === "expired") setPhase({ name: "ended", message: t("native.onboarding.expired") });
     } catch (err) {
       setPhase({ name: "start" });
-      setError(err instanceof PairingError || err instanceof Error ? err.message : "Pairing failed.");
+      setError(err instanceof PairingError || err instanceof Error ? err.message : t("native.onboarding.pairingFailed"));
     }
   };
 
   const fromLink = (text: string) => {
     const link = parsePairingLink(text);
     if (!link) {
-      setError("That QR code is not an OpenBazaar pairing code.");
+      setError(t("native.onboarding.notPairingCode"));
       setPhase({ name: "start" });
       return;
     }
@@ -111,8 +112,8 @@ export function Onboarding({ initialLink }: { initialLink: string | null }) {
           }}
         />
         <View style={styles.scanFooter}>
-          <Text style={styles.scanText}>Point the camera at the QR code your node shows.</Text>
-          <Button label="Cancel" kind="plain" onPress={() => setPhase({ name: "start" })} />
+          <Text style={styles.scanText}>{t("native.onboarding.scanHint")}</Text>
+          <Button label={t("common.cancel")} kind="plain" onPress={() => setPhase({ name: "start" })} />
         </View>
       </View>
     );
@@ -121,41 +122,41 @@ export function Onboarding({ initialLink }: { initialLink: string | null }) {
   const working = phase.name === "working";
   return (
     <ScrollView contentContainerStyle={ui.screen} keyboardShouldPersistTaps="handled">
-      <Text style={ui.title}>Connect to your home node</Text>
+      <Text style={ui.title}>{t("native.onboarding.title")}</Text>
       <Text style={ui.subtitle}>
-        On the computer that runs your store, run <Text style={styles.code}>ob-node pair</Text> or open Pair a device. It shows a QR code and 8 words.
+        {t("native.onboarding.introBefore")}<Text style={styles.code}>ob-node pair</Text>{t("native.onboarding.introAfter")}
       </Text>
-      <Text style={ui.muted}>This phone is not a node, and it is not a shop you can hand to someone. They would still need this home node.</Text>
+      <Text style={ui.muted}>{t("native.onboarding.muted")}</Text>
       {phase.name === "ended" ? <Notice text={phase.message} /> : null}
       {error ? <Notice text={error} tone="error" /> : null}
-      <Card title="This phone's name">
-        <TextInput style={ui.input} value={name} onChangeText={setName} maxLength={40} editable={!working} accessibilityLabel="This phone's name" />
+      <Card title={t("native.onboarding.nameTitle")}>
+        <TextInput style={ui.input} value={name} onChangeText={setName} maxLength={40} editable={!working} accessibilityLabel={t("native.onboarding.nameTitle")} />
       </Card>
-      <Card title="Scan">
+      <Card title={t("native.onboarding.scanTitle")}>
         <Button
-          label="Scan the QR code"
+          label={t("native.onboarding.scanAction")}
           disabled={working}
           onPress={async () => {
             const granted = permission?.granted || (await requestPermission()).granted;
             if (granted) setPhase({ name: "scan" });
-            else setError("Allow camera access in Settings to scan, or type the 8 words instead.");
+            else setError(t("native.onboarding.cameraDenied"));
           }}
         />
       </Card>
-      <Card title="Or type the 8 words">
+      <Card title={t("native.onboarding.wordsTitle")}>
         <TextInput
           style={[ui.input, styles.words]}
           value={words}
           onChangeText={setWords}
-          placeholder="first four letters of each word are enough"
+          placeholder={t("native.onboarding.wordsPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           multiline
           editable={!working}
-          accessibilityLabel="Pairing words"
+          accessibilityLabel={t("native.onboarding.wordsAria")}
         />
         <Button
-          label="Pair with these words"
+          label={t("native.onboarding.wordsAction")}
           disabled={working || !words.trim()}
           onPress={() => {
             const result = wordsToSecret(words);
@@ -164,9 +165,9 @@ export function Onboarding({ initialLink }: { initialLink: string | null }) {
           }}
         />
       </Card>
-      {working ? <Notice text={`${STEPS[phase.step]}${phase.detail ? ` ${phase.detail}` : ""}`} /> : null}
+      {working ? <Notice text={`${t(STEPS[phase.step])}${phase.detail ? ` ${phase.detail}` : ""}`} /> : null}
       <Text style={ui.muted}>
-        Your phone talks to your node over Tor, or directly on your home Wi-Fi when it can. There is no account and no OpenBazaar server in between.
+        {t("native.onboarding.footer")}
       </Text>
     </ScrollView>
   );
